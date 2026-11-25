@@ -338,11 +338,11 @@ export const ABILITIES = {
 };
 
 ABILITIES.kaida = {
-  a1: { id: 'crescentCut', name: 'Crescent cut', icon: 'CC', iconImage: '/assets/kaida/icons/a1.png', cooldown: 6000, desc: 'Launch a short wind blade: 12–20 damage, 360 range.' },
-  a2: { id: 'deflect', name: 'Deflect', icon: 'DF', iconImage: '/assets/kaida/icons/a2.png', cooldown: 9000, desc: 'Parry one frontal melee or projectile hit within 0.42 seconds. Counter nearby enemies for 10–16 damage. Cannot parry area attacks.' },
-  a3: { id: 'windStep', name: 'Wind step', icon: 'WS', iconImage: '/assets/kaida/icons/a3.png', cooldown: 8000, desc: 'Dash 190 pixels, dealing 8–12 damage to the first enemy. Stops at ledges. No invulnerability or stun break.' },
-  a4: { id: 'fallingStar', name: 'Falling star', icon: 'FS', iconImage: '/assets/kaida/icons/a4.png', cooldown: 13000, desc: 'Leap and dive diagonally: 18–28 on direct contact, 6–10 on landing. Each enemy is hit once.' },
-  a5: { id: 'silentHorizon', name: 'Silent horizon', icon: 'SH', iconImage: '/assets/kaida/icons/a5.png', cooldown: 60000, desc: 'Prepare for 0.9 seconds, then slash through a 460-pixel line for 45–60 damage. Stun interrupts preparation (15-second cooldown).' },
+  a1: { id: 'crescentCut', name: 'Crescent cut', icon: 'CC', iconImage: '/assets/kaida/ui-v2/crescent-cut.png', cooldown: 6000, desc: 'Launch a swift blade of wind that deals 12–20 damage to the first enemy it hits.' },
+  a2: { id: 'deflect', name: 'Deflect', icon: 'DF', iconImage: '/assets/kaida/ui-v2/deflect.png', cooldown: 9000, desc: 'Deflect an incoming attack and counter nearby enemies for 10–16 damage. Area attacks cannot be deflected.' },
+  a3: { id: 'windStep', name: 'Wind step', icon: 'WS', iconImage: '/assets/kaida/ui-v2/wind-step.png', cooldown: 30000, charges: 3, desc: 'Dash forward, dealing 8–12 damage to the first enemy in your path. Holds 3 charges that recharge over time.' },
+  a4: { id: 'fallingStar', name: 'Falling star', icon: 'FS', iconImage: '/assets/kaida/ui-v2/falling-star.png', cooldown: 13000, desc: 'Leap forward and dive into your enemies. Direct hits deal 18–28 damage, and the landing deals 6–10 damage. Longer falls deal more damage.' },
+  a5: { id: 'silentHorizon', name: 'Silent horizon', icon: 'SH', iconImage: '/assets/kaida/ui-v2/silent-horizon.png', cooldown: 30000, desc: 'Focus briefly, then slash through enemies ahead for 45–60 damage. Being stunned interrupts the attack.' },
 };
 
 export const ABILITY_BINDS = [

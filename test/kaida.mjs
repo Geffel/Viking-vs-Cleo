@@ -22,14 +22,18 @@ function advance(g,ms) { const end=clock+ms;while(clock<end){clock+=TICK_MS;g.up
 }
 {
   const {g,k,enemy}=scenario();enemy.x=240;g.action(k,'a2');
+  assert.ok(g.fx.some(e=>e.k==='kaida_cast' && e.slot==='a2' && e.id===k.id),'deflect activation emits its visual cue');
   g.action(enemy,'m1');advance(g,100);
   assert.equal(k.hp,300);assert.ok(enemy.hp<300);assert.equal(k.kaida.frame,2);
+  assert.ok(g.fx.some(e=>e.k==='kaida_deflect' && e.id===k.id),'successful parry emits its own visual cue');
   assert.equal(enemy.comboSeq.length,0);
   g.damage(k,enemy,10,0,0,clock,{cause:'melee'});assert.ok(k.hp<300,'parry only blocks one hit');
 }
 {
   const {g,k,enemy}=scenario();g.action(k,'a2');
+  assert.ok(g.fx.some(e=>e.k==='kaida_cast' && e.slot==='a2'),'deflect cue appears without a successful parry');
   g.damage(k,enemy,10,0,0,clock,{cause:'sandBlast',abilityId:'sandBlast'});
+  assert.ok(!g.fx.some(e=>e.k==='kaida_deflect'),'failed parry does not emit the success flash');
   assert.equal(k.hp,290,'area attacks bypass parry');
   advance(g,450);g.damage(k,enemy,10,0,0,clock,{cause:'axeThrow'});assert.equal(k.hp,280);
 }
@@ -39,6 +43,29 @@ function advance(g,ms) { const end=clock+ms;while(clock<end){clock+=TICK_MS;g.up
   assert.equal(k.invulnUntil,0);assert.equal(k.kaida,null);
 }
 {
+  const {g,k}=scenario();
+  assert.equal(g.snapshot().players.find(p=>p.i===k.id).wc,3);
+  const uses=()=>k.stats.abilityUses.windStep ?? 0;
+  for(let available=2;available>=0;available--) {
+    g.action(k,'a3');
+    assert.equal(g.snapshot().players.find(p=>p.i===k.id).wc,available);
+    advance(g,500);
+  }
+  g.action(k,'a3');assert.equal(uses(),3,'a fourth charge cannot be used');
+  assert.ok(g.snapshot().players.find(p=>p.i===k.id).cd.a3>0);
+  advance(g,30000-1500);
+  assert.equal(g.snapshot().players.find(p=>p.i===k.id).wc,1,'first charge returns after its own cooldown');
+  g.action(k,'a3');assert.equal(uses(),4);
+  assert.equal(g.snapshot().players.find(p=>p.i===k.id).wc,0);
+}
+{
+  const {g,k}=scenario();g.abilityCooldownCap=5000;
+  g.action(k,'a3');
+  assert.equal(g.snapshot().players.find(p=>p.i===k.id).cd.a3,5000,'each wind step charge uses the training cooldown');
+  advance(g,5000);
+  assert.equal(g.snapshot().players.find(p=>p.i===k.id).wc,3,'wind step charge returns after the training cooldown');
+}
+{
   const {g,k}=scenario();g.layout.platforms=[{x:0,y:700,w:300,h:20}];k.x=260;
   g.action(k,'a3');advance(g,400);assert.ok(k.x<=270,'wind step stops at ledge');
 }
@@ -46,6 +73,20 @@ function advance(g,ms) { const end=clock+ms;while(clock<end){clock+=TICK_MS;g.up
   const {g,k,enemy}=scenario();enemy.x=250;g.action(k,'a4');advance(g,800);
   assert.ok(enemy.hp<300,'falling star hits');assert.equal(k.kaida,null);
   assert.ok(g.events.some(e=>e.k==='hit' && e.abilityId==='fallingStar'));
+}
+{
+  const fallDamage=(height)=>{
+    const {g,k,enemy}=scenario();enemy.x=250;
+    k.y=height;k.onGround=height===656;
+    g.action(k,'a4');advance(g,900);
+    return 300-enemy.hp;
+  };
+  assert.ok(fallDamage(500)>fallDamage(656),'starting higher increases falling star damage');
+  const {g,k,enemy}=scenario();enemy.x=250;
+  g.action(k,'jump');advance(g,350);
+  assert.ok(k.y<656,'jump raises Kaida before falling star');
+  g.action(k,'a4');advance(g,900);
+  assert.ok(300-enemy.hp>fallDamage(656),'jumping before falling star increases damage');
 }
 {
   const {g,k,enemy}=scenario();const second=g.addPlayer('Another Kaida','kaida');second.x=500;second.y=656;second.invulnUntil=0;second.facing=-1;

@@ -126,6 +126,128 @@ const SOUNDS = {
     interruptGroup: 'cleoMelee',
     interruptFadeMs: 12,
   },
+  kaidaCrescentCutShoot: {
+    urls: ['/assets/audio/kaida/kaida_crescent_cut_shoot.wav'],
+    volume: 0.74,
+    cooldownMs: 70,
+    rate: [0.98, 1.03],
+    spatial: true,
+    maxDistance: 1300,
+    panDistance: 740,
+    room: 0.13,
+  },
+  kaidaCrescentCutImpact: {
+    urls: ['/assets/audio/kaida/kaida_crescent_cut_impact.wav'],
+    volume: 0.8,
+    cooldownMs: 70,
+    rate: [0.98, 1.03],
+    spatial: true,
+    maxDistance: 1400,
+    panDistance: 800,
+    room: 0.16,
+  },
+  kaidaDeflect: {
+    urls: ['/assets/audio/kaida/kaida_deflect.wav'],
+    volume: 0.72,
+    cooldownMs: 80,
+    rate: [0.98, 1.03],
+    spatial: true,
+    maxDistance: 1200,
+    panDistance: 700,
+    room: 0.12,
+  },
+  kaidaMeleeSword: {
+    urls: [
+      '/assets/audio/kaida/kaida_melee_sword_01.wav',
+      '/assets/audio/kaida/kaida_melee_sword_02.wav',
+      '/assets/audio/kaida/kaida_melee_sword_03.wav',
+    ],
+    volume: 0.68,
+    cooldownMs: 35,
+    rate: [0.99, 1.02],
+    lowpassHz: 5000,
+    lowpassQ: 0.55,
+    spatial: true,
+    maxDistance: 1100,
+    panDistance: 650,
+    room: 0.1,
+    distanceRoom: 0.035,
+    interruptGroup: 'kaidaMelee',
+    interruptFadeMs: 12,
+  },
+  kaidaMeleeSheath: {
+    urls: ['/assets/audio/kaida/kaida_melee_sheath.wav'],
+    volume: 0.68,
+    cooldownMs: 35,
+    rate: [0.99, 1.02],
+    lowpassHz: 4700,
+    lowpassQ: 0.55,
+    spatial: true,
+    maxDistance: 1100,
+    panDistance: 650,
+    room: 0.1,
+    distanceRoom: 0.035,
+    interruptGroup: 'kaidaMelee',
+    interruptFadeMs: 12,
+  },
+  kaidaWindStep: {
+    urls: [
+      '/assets/audio/kaida/kaida_wind_step_01.wav',
+      '/assets/audio/kaida/kaida_wind_step_02.wav',
+      '/assets/audio/kaida/kaida_wind_step_03.wav',
+      '/assets/audio/kaida/kaida_wind_step_04.wav',
+    ],
+    volume: 0.72,
+    cooldownMs: 45,
+    rate: [0.99, 1.02],
+    spatial: true,
+    maxDistance: 1250,
+    panDistance: 720,
+    room: 0.22,
+    distanceRoom: 0.08,
+  },
+  kaidaWindStepSlice: {
+    urls: ['/assets/audio/kaida/kaida_wind_step_slice.wav'],
+    volume: 0.76,
+    cooldownMs: 70,
+    startOffsetMs: 460,
+    rate: [0.99, 1.02],
+    spatial: true,
+    maxDistance: 1300,
+    panDistance: 740,
+    room: 0.14,
+  },
+  kaidaFallingStarJump: {
+    urls: ['/assets/audio/kaida/kaida_falling_star_jump.wav'],
+    volume: 0.72,
+    cooldownMs: 80,
+    rate: [0.99, 1.02],
+    spatial: true,
+    maxDistance: 1250,
+    panDistance: 720,
+    room: 0.13,
+  },
+  kaidaFallingStarImpact: {
+    urls: ['/assets/audio/kaida/kaida_falling_star_impact.wav'],
+    volume: 0.9,
+    cooldownMs: 100,
+    rate: [0.98, 1.02],
+    spatial: true,
+    maxDistance: 1500,
+    panDistance: 850,
+    strengthGain: 0.25,
+    room: 0.19,
+  },
+  kaidaSilentHorizon: {
+    urls: ['/assets/audio/kaida/kaida_silent_horizon.wav'],
+    volume: 0.86,
+    cooldownMs: 150,
+    rate: [0.995, 1.005],
+    spatial: true,
+    maxDistance: 1500,
+    panDistance: 850,
+    room: 0.17,
+  },
   vikingAxeFlying: {
     urls: ['/assets/audio/viking/viking_axe_throw_flying.ogg'],
     volume: 0.44,
@@ -334,6 +456,7 @@ const FX_SOUND = {
   blink: 'cleoBlink',
   power_shield: 'cleoShield',
   charged_uppercut: 'cleoUppercut',
+  kaida_crescent_hit: 'kaidaCrescentCutImpact',
   lasso_throw: 'vikingHarpoonFire',
   lasso_hit: 'vikingHarpoonHit',
   ice_spikes: 'vikingIceSpikes',
@@ -528,6 +651,18 @@ export class AudioManager {
     if (!fx?.k) return;
 
     if (fx.k === 'sun_fire_release' && fx.id) this.stopLoop('sunFireChannel', fx.id);
+    if (fx.k === 'swing' && fx.team === 'kaida') {
+      this.playKaidaMeleeSwing(fx);
+      return;
+    }
+    if (fx.k === 'kaida_cast' && fx.team === 'kaida') {
+      this.playKaidaCast(fx);
+      return;
+    }
+    if (fx.k === 'kaida_impact' && fx.team === 'kaida') {
+      this.play('kaidaFallingStarImpact', fx);
+      return;
+    }
     if (fx.k === 'axe_throw' && fx.team === 'viking') {
       this.startLoop('vikingAxeFlying', withAudioId(fx, fx.pr ?? fx.id));
       return;
@@ -539,7 +674,15 @@ export class AudioManager {
     }
     if (fx.k === 'hit') {
       if (fx.cause === 'melee') {
+        if (fx.team === 'kaida') {
+          this.playKaidaMeleeHit(fx);
+          return;
+        }
         if (!fx.comboId) this.playMeleeHit(fx);
+        return;
+      }
+      if (fx.team === 'kaida' && fx.abilityId === 'windStep') {
+        this.play('kaidaWindStepSlice', fx);
         return;
       }
       this.playVikingHit(fx);
@@ -551,6 +694,12 @@ export class AudioManager {
     }
     if (fx.k === 'combo' && fx.team === 'cleo') {
       this.play('cleoMeleeComboEnd', fx);
+      return;
+    }
+    if (fx.k === 'combo' && fx.team === 'kaida') {
+      // Kaida saknar annu ett eget combo-finisher-ljud. Vikings vapenaccent
+      // ligger narmast hennes klingattacker och fungerar som tillfallig fallback.
+      this.play('vikingMeleeComboEnd', fx);
       return;
     }
 
@@ -597,6 +746,25 @@ export class AudioManager {
     else if (fx.team === 'cleo') this.playCleoMeleeHit(fx);
   }
 
+  playKaidaMeleeSwing(fx) {
+    if (fx.slot === 'm1') this.play('kaidaMeleeSword', fx);
+  }
+
+  playKaidaMeleeHit(fx) {
+    if (fx.meleeSlot === 'm2') this.play('kaidaMeleeSheath', fx);
+  }
+
+  playKaidaCast(fx) {
+    const sound = {
+      a1: 'kaidaCrescentCutShoot',
+      a2: 'kaidaDeflect',
+      a3: 'kaidaWindStep',
+      a4: 'kaidaFallingStarJump',
+      a5: 'kaidaSilentHorizon',
+    }[fx.slot];
+    if (sound) this.play(sound, fx);
+  }
+
   playVikingMeleeHit(fx) {
     const slot = fx.meleeSlot ?? fx.slot;
     if (slot === 'm2') {
@@ -641,7 +809,8 @@ export class AudioManager {
     const voice = { source, filter, gain, panner, roomSend, group: sound.interruptGroup, stopping: false, ended: false };
     this.trackOneShot(voice);
     source.onended = () => this.finishOneShot(voice);
-    source.start();
+    const startOffset = clamp(msToSec(sound.startOffsetMs), 0, Math.max(0, buffer.duration - 0.001));
+    source.start(0, startOffset);
   }
 
   trackOneShot(voice) {
@@ -880,10 +1049,13 @@ export class AudioManager {
 
     const spatial = this.spatialize(fx, sound);
     const audio = new Audio(url);
+    audio.preload = 'auto';
     audio.volume = this.htmlVolume(sound, fx, spatial);
     audio.playbackRate = randomRange(sound.rate);
 
     try {
+      const startOffset = msToSec(sound.startOffsetMs);
+      if (startOffset > 0) await seekAudio(audio, startOffset);
       await audio.play();
       this.htmlOneShots.add(audio);
       if (sound.interruptGroup) this.trackHtmlOneShot(audio, sound.interruptGroup);
@@ -1724,6 +1896,31 @@ function randomRange(range) {
 
 function msToSec(ms) {
   return Math.max(0, Number(ms) || 0) / 1000;
+}
+
+function seekAudio(audio, seconds) {
+  const apply = () => {
+    const duration = Number(audio.duration);
+    const max = Number.isFinite(duration) ? Math.max(0, duration - 0.001) : seconds;
+    audio.currentTime = clamp(seconds, 0, max);
+  };
+  if (audio.readyState >= 1) {
+    apply();
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    const finish = (seek) => {
+      audio.removeEventListener('loadedmetadata', onMetadata);
+      audio.removeEventListener('error', onError);
+      if (seek) apply();
+      resolve();
+    };
+    const onMetadata = () => finish(true);
+    const onError = () => finish(false);
+    audio.addEventListener('loadedmetadata', onMetadata);
+    audio.addEventListener('error', onError);
+    audio.load();
+  });
 }
 
 function finite(value) {

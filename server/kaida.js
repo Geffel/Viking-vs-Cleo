@@ -9,12 +9,13 @@ export function useKaida(g,p,id,t) {
   p.swing = null;
   p.kaida = { id, slot:slots[id], started:t, until:t+240, facing:p.facing, frame:0, hits:new Set(), distance:0 };
   const s=p.kaida;
+  g.fx.push({k:'kaida_cast',id:p.id,slot:s.slot,x:p.x+PLAYER.w/2,y:p.y+PLAYER.h/2,f:p.facing,team:p.team});
   if(id==='crescentCut') {
     const x=p.x+PLAYER.w/2+p.facing*25,y=p.y+PLAYER.h/2;
     g.projectiles.push({id:g.nextProjectileId++,kind:'crescent',ownerId:p.id,team:p.team,x,y,px:x,py:y,sx:x,sy:y,vx:p.facing*14,vy:0,f:p.facing,angle:0,born:t,lifeMs:900,maxRange:360,w:22,h:28,damageMin:12,damageMax:20,knockbackX:3,knockbackY:-1,rotationSpeed:0});
   } else if(id==='deflect') { s.until=t+770; s.parryUntil=t+420; }
   else if(id==='windStep') { s.until=t+300; s.limit=190; }
-  else if(id==='fallingStar') { s.until=t+1800; p.vy=p.onGround?-9:Math.min(p.vy,-3); p.onGround=false; }
+  else if(id==='fallingStar') { s.until=t+1800; s.startY=p.y; p.vy=p.onGround?-9:Math.min(p.vy,-3); p.onGround=false; }
   else { s.until=t+1450; s.limit=460; }
   return true;
 }
@@ -31,7 +32,7 @@ export function parryKaida(g,target,source,t,meta) {
   if(!['melee','axeThrow','lasso','harpoon','shieldCharge','sunFire','crescentCut','katanaCut','scabbardStrike'].includes(cause)) return false;
   if((source.x-target.x)*s.facing < -PLAYER.w) return false;
   s.parryUntil=0; s.frame=2; s.until=t+160; s.success=true;
-  g.fx.push({k:'block',id:target.id,x:target.x+PLAYER.w/2,y:target.y+PLAYER.h/2});
+  g.fx.push({k:'kaida_deflect',id:target.id,x:target.x+PLAYER.w/2,y:target.y+PLAYER.h/2,f:s.facing,team:target.team});
   if(Math.hypot(source.x-target.x,source.y-target.y)<90) {
     g.stun(source,180,t,{source:target,cause:'deflect'});
     hit(g,target,source,t,10,16,s.facing*3,-1,'deflect');
@@ -53,6 +54,10 @@ export function updateKaida(g,p,t,after=false) {
     if(s.id==='crescentCut') { s.frame=Math.min(2,Math.floor(age/80)); return; }
     if(s.id==='deflect') { s.frame=s.success?2:age<80?0:age<420?1:3; p.vx=0; p.dashUntil=t+20; return; }
     if(s.id==='silentHorizon' && age<900) { s.frame=age<180?0:1; p.vx=0; p.dashUntil=t+20; return; }
+    if(s.id==='silentHorizon' && !s.released) {
+      s.released=true;
+      g.fx.push({k:'kaida_horizon',id:p.id,x:p.x+PLAYER.w/2,y:p.y+PLAYER.h/2,f:s.facing,team:p.team});
+    }
     if(s.id==='fallingStar') {
       s.frame=s.landed?3:age<90?0:age<180?1:2;
       if(s.landed) { p.vx=0; return; }
@@ -77,14 +82,16 @@ export function updateKaida(g,p,t,after=false) {
     if(s.hits.has(o.id) || !g.isEnemy(p,o) || o.dead || !overlaps(sweep,box(o))) continue;
     if(s.id==='windStep' && s.hits.size) break;
     s.hits.add(o.id);
-    const damage=dive?[18,28]:s.id==='windStep'?[8,12]:[45,60];
+    const bonus=dive?Math.floor(Math.max(0,p.y-s.startY)/12):0;
+    const damage=dive?[18+bonus,28+bonus]:s.id==='windStep'?[8,12]:[45,60];
     hit(g,p,o,t,...damage,s.facing*(s.id==='silentHorizon'?14:2),dive?7:-2,s.id);
   }
   if(dive) {
     if(p.onGround && age>=180 && !s.landed) {
       s.landed=true; s.frame=3; s.until=t+240; p.vx=0;
-      for(const o of g.players.values()) if(!s.hits.has(o.id) && Math.hypot(o.x-p.x,o.y-p.y)<70) hit(g,p,o,t,6,10,s.facing*2,-1,s.id);
-      g.fx.push({k:'slam',id:p.id,x:p.x+PLAYER.w/2,y:p.y+PLAYER.h,r:70,team:p.team});
+      const bonus=Math.floor(Math.max(0,p.y-s.startY)/12);
+      for(const o of g.players.values()) if(!s.hits.has(o.id) && Math.hypot(o.x-p.x,o.y-p.y)<70) hit(g,p,o,t,6+bonus,10+bonus,s.facing*2,-1,s.id);
+      g.fx.push({k:'kaida_impact',id:p.id,x:p.x+PLAYER.w/2,y:p.y+PLAYER.h,f:s.facing,team:p.team});
     }
   } else {
     s.distance+=Math.abs(p.x-s.prev.x);

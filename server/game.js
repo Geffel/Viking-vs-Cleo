@@ -149,6 +149,7 @@ export class Game {
       deaths: 0,
       input: { left: false, right: false },
       cd: baseCooldowns(), // absoluta tidsstamplar (ms) nar formagan ar redo
+      windStepRecharges: [], // en sluttid per anvand charge
       swingUntil: 0, // bara for grafiken - sager att en attack pagar
       swing: null, // slag i luften: { resolveAt, viewTime, box }
       halfRtt: 0, // halva rundtursstiden, matt med WebSocket-ping
@@ -508,7 +509,10 @@ export class Game {
       // Alla lag har inte alla rutor - saknas formagan gor tangenten ingenting.
       const ability = ABILITIES[p.team][kind];
       if (!ability) return;
-      if (t < p.cd[kind]) return;
+      if (ability.id === 'windStep') {
+        p.windStepRecharges = p.windStepRecharges.filter((readyAt) => readyAt > t);
+        if (p.windStepRecharges.length >= ability.charges) return;
+      } else if (t < p.cd[kind]) return;
       if (ability.id === 'sunFire') {
         if (this.startSunFire(p, kind, t)) this.noteAbilityUse(p, ability.id, t, { slot: kind, phase: 'start' });
         return;
@@ -516,7 +520,10 @@ export class Game {
       const used = this.useAbility(p, ability.id, t);
       if (!used) return;
       this.noteAbilityUse(p, ability.id, t, { slot: kind, ...(used === true ? {} : used) });
-      p.cd[kind] = t + this.abilityCooldown(ability);
+      if (ability.id === 'windStep') {
+        p.windStepRecharges.push(t + this.abilityCooldown(ability));
+        p.cd[kind] = p.windStepRecharges.length === ability.charges ? Math.min(...p.windStepRecharges) : 0;
+      } else p.cd[kind] = t + this.abilityCooldown(ability);
     }
   }
 
@@ -1181,7 +1188,9 @@ export class Game {
 
       const dmg = randInt(cfg.damageMin, cfg.damageMax);
       const hitFx =
-        pr.kind === 'sun_fire'
+        pr.kind === 'crescent'
+          ? { k: 'kaida_crescent_hit', id: hit.id, by: pr.ownerId, x: pr.x, y: pr.y, f: pr.f, team: pr.team }
+          : pr.kind === 'sun_fire'
           ? { k: 'sun_fire_hit', x: pr.x, y: pr.y, team: pr.team, s: pr.strength ?? 0 }
           : { k: 'axe_hit', id: hit.id, by: pr.ownerId, pr: pr.id, x: pr.x, y: pr.y, team: pr.team };
       this.fx.push(hitFx);
@@ -2108,6 +2117,7 @@ export class Game {
         ps: this.hasPowerShield(p, t) ? p.shieldCharges : 0,
         sc: p.chargeType === 'shield' && p.chargeUntil > t ? 1 : 0,
         ka: p.kaida ? { slot:p.kaida.slot, frame:p.kaida.frame, preparing:p.kaida.id==='silentHorizon' && t-p.kaida.started<900 } : null,
+        wc: p.team === 'kaida' ? ABILITIES.kaida.a3.charges - p.windStepRecharges.filter((readyAt) => readyAt > t).length : undefined,
         ds: p.dashUntil > t || p.chargeUntil > t ? 1 : 0,
         db: Math.max(0, Math.round(p.dmgBuffUntil - t)), // ms kvar pa kebab-buffen, 0 = ingen
         cl: Math.max(0, Math.round(p.colaUntil - t)), // ms kvar pa cola-farten
@@ -2303,6 +2313,10 @@ function cooldownSnapshot(p, t) {
   for (const slot of ACTION_SLOTS) {
     const left = Math.max(0, Math.round(p.cd[slot] - t));
     if (left > 0) out[slot] = left;
+  }
+  if (p.team === 'kaida') {
+    const next = Math.min(...p.windStepRecharges.filter((readyAt) => readyAt > t));
+    if (Number.isFinite(next)) out.a3 = Math.max(0, Math.round(next - t));
   }
   return out;
 }

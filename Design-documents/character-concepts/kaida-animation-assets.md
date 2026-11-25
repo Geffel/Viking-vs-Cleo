@@ -1,7 +1,9 @@
 # Assetlista: Kaida - The Exiled Ronin
 
-> Status: Produktionsunderlag för ett designförslag. Inga bilder är ännu
-> beställda, genererade eller kopplade till spelet.
+> Status: Alla 71 listade bilder är levererade. De 34 ursprungliga
+> kroppsrutorna används redan i spelet; `stunned.png` är kopplad via manifestet.
+> Separata FX-bilder och de 11 valfria polish-rutorna finns som filer och
+> manifestreferenser, men saknar ännu särskild uppspelning i renderaren.
 
 ## Mål och kataloger
 
@@ -15,6 +17,14 @@ Vikingen.
 - Färdiga effektbilder: `public/assets/kaida/fx/`
 - Färdiga HUD-bilder: `public/assets/kaida/icons/`
 - Manifest: `public/assets/kaida/manifest.json`
+
+De ursprungliga animationskällorna finns i
+`source-images/kaida/animation-sheets-v1/`. Källbilderna till `stunned`, hopp,
+hurt, KO och seger finns i `source-images/kaida/additional-v1/`. Kör
+`npm run sprites:kaida` för att återskapa runtime-bilderna, de separata
+effekterna, ikonbilderna och manifestet. De befintliga spelrutorna har kvar
+sina interna `run_1.png`/`m1_1.png`-namn; filerna med namnen i denna lista
+finns också som kopior för export och framtida användning.
 
 ## Gemensam bildspecifikation
 

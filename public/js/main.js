@@ -1562,7 +1562,7 @@ function renderMatchRoom(match) {
         const accent = characterColor(character);
         const displayName = sharedScreen ? player.name ?? player.id : player.n;
         const avatar = character
-          ? `<img src="/assets/${escapeHtml(character)}/idle.png" alt="" />`
+          ? `<img src="${fighterPresentationAsset(character)}" alt="" />`
           : `<span class="avatar-empty">?</span>`;
         const isHostRow = sharedScreen ? player.id === HOST_SEAT_ID : player.id === match.hostId;
         const inputLabel = sharedScreen ? localSeatInputLabel(player) : '';
@@ -2098,7 +2098,7 @@ function resultPodiumCard(player, index, freeForAll = false) {
     <article class="podium-entry rank-${rank}" data-team="${team}">
       <div class="podium-card">
         <div class="podium-place"><b>#${rank}</b><span>${label}</span></div>
-        <div class="podium-art"><img src="/assets/${team}/idle.png" alt="${teamName}" /></div>
+        <div class="podium-art"><img src="${fighterPresentationAsset(team)}" alt="${teamName}" /></div>
         <div class="podium-identity"><small>${teamName}</small><strong>${escapeHtml(player?.name || 'Unknown fighter')}</strong></div>
         <div class="podium-stats">
           <div class="podium-stat"><b>${kills}</b><span>Kills</span></div>
@@ -2548,6 +2548,10 @@ function characterLabel(character) {
   if (character === 'cleo') return 'Cleo';
   if (character === 'viking') return 'Viking';
   return 'Unpicked';
+}
+
+function fighterPresentationAsset(character) {
+  return character === 'kaida' ? '/assets/kaida/ui-v2/showcase.png' : `/assets/${character}/idle.png`;
 }
 
 function playerStatus(player, match) {

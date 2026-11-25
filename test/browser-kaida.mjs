@@ -22,13 +22,35 @@ try {
   await page.locator('#hud').waitFor({state:'visible',timeout:15000});
   await page.waitForFunction(()=>window.vvc.net.selfTeam==='kaida');
   await page.waitForFunction(()=>window.vvc.net.match?.phase==='playing');
+  assert.equal(await page.locator('.ability[data-slot="a3"] .timer').textContent(),'3');
   await page.evaluate(()=>window.vvc.renderer.animationsReady);
   assert.deepEqual(await page.evaluate(()=>window.vvc.renderer.spriteErrors),[]);
+  assert.equal(await page.evaluate(()=>Object.keys(window.vvc.renderer.sprites.kaida.fx).length),18);
   await page.waitForTimeout(1500);
+  assert.equal(await page.evaluate(()=>{
+    const renderer=window.vvc.renderer;
+    const player=[...window.vvc.net.latest.players.values()].find(p=>p.tm==='kaida');
+    renderer.addFx({k:'kaida_cast',slot:'a2',id:player.i,x:player.x+22,y:player.y+22,f:1,team:'kaida'});
+    return renderer.effects.find(e=>e.kind==='float' && e.text==='Deflect')?.text;
+  }),'Deflect');
+  await fs.mkdir('tmp/previews/kaida',{recursive:true});
+  await page.waitForTimeout(100);
+  await page.screenshot({path:'tmp/previews/kaida/deflect.png'});
+  await page.evaluate(()=>{
+    const player=[...window.vvc.net.latest.players.values()].find(p=>p.tm==='kaida');
+    window.vvc.renderer.addFx({k:'kaida_impact',id:player.i,x:player.x+22,y:player.y+44,f:1,team:'kaida'});
+  });
+  await page.waitForTimeout(190);
+  await page.screenshot({path:'tmp/previews/kaida/falling-star-impact.png'});
   for(const [key,slot] of [['q','m1'],['e','m2'],['1','a1'],['2','a2'],['3','a3'],['4','a4'],['5','a5']]) {
     console.log('Testing',slot);
+    if(slot==='m2') await page.waitForFunction(()=>![...window.vvc.net.latest.players.values()].find(p=>p.tm==='kaida')?.cd?.m1);
     await page.keyboard.press(key);
     await page.waitForFunction(slot=>[...window.vvc.net.latest.players.values()].find(p=>p.tm==='kaida')?.cd?.[slot]>0,slot);
+    if(slot==='a3') {
+      await page.waitForFunction(()=>[...window.vvc.net.latest.players.values()].find(p=>p.tm==='kaida')?.wc===2);
+      assert.equal(await page.locator('.ability[data-slot="a3"] .timer').textContent(),'2');
+    }
     await page.waitForTimeout(slot==='a4'?1900:slot==='a2'?900:400);
   }
   await fs.mkdir('tmp/previews/kaida',{recursive:true});
@@ -40,6 +62,7 @@ try {
   await page.locator('[data-map-id]').first().click();
   await page.locator('#hud').waitFor({state:'visible',timeout:15000});
   await page.waitForFunction(()=>window.vvc.net.selfTeam==='kaida');
+  assert.equal(await page.evaluate(()=>window.vvc.hud.slots.a3.total),5000,'Wind step HUD uses training cooldown');
   await page.locator('[data-training-character="cleo"]').click();
   await page.waitForFunction(()=>window.vvc.net.selfTeam==='cleo');
   await page.locator('[data-training-character="kaida"]').click();

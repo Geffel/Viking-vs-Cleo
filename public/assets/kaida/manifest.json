@@ -112,5 +112,63 @@
     "anchorY": 1,
     "facing": "right",
     "frameMs": 85
+  },
+  "stunned": {
+    "file": "stunned.png",
+    "worldWidth": 128,
+    "worldHeight": 64,
+    "anchorX": 0.375,
+    "anchorY": 1,
+    "facing": "right"
+  },
+  "fx": {
+    "crescent_projectile": "fx/crescent_projectile.png",
+    "crescent_hit1": "fx/crescent_hit1.png",
+    "crescent_hit2": "fx/crescent_hit2.png",
+    "crescent_hit3": "fx/crescent_hit3.png",
+    "deflect_flash1": "fx/deflect_flash1.png",
+    "deflect_flash2": "fx/deflect_flash2.png",
+    "deflect_flash3": "fx/deflect_flash3.png",
+    "wind_trail1": "fx/wind_trail1.png",
+    "wind_trail2": "fx/wind_trail2.png",
+    "wind_trail3": "fx/wind_trail3.png",
+    "falling_impact1": "fx/falling_impact1.png",
+    "falling_impact2": "fx/falling_impact2.png",
+    "falling_impact3": "fx/falling_impact3.png",
+    "horizon_telegraph": "fx/horizon_telegraph.png",
+    "horizon_slash1": "fx/horizon_slash1.png",
+    "horizon_slash2": "fx/horizon_slash2.png",
+    "horizon_slash3": "fx/horizon_slash3.png",
+    "horizon_slash4": "fx/horizon_slash4.png"
+  },
+  "icons": {
+    "katana_cut": "icons/katana_cut.png",
+    "scabbard_strike": "icons/scabbard_strike.png",
+    "crescent_cut": "icons/crescent_cut.png",
+    "deflect": "icons/deflect.png",
+    "wind_step": "icons/wind_step.png",
+    "falling_star": "icons/falling_star.png",
+    "silent_horizon": "icons/silent_horizon.png"
+  },
+  "polish": {
+    "jump": [
+      "jump_up.png",
+      "jump_apex.png",
+      "fall.png"
+    ],
+    "hurt": [
+      "hurt1.png",
+      "hurt2.png"
+    ],
+    "ko": [
+      "ko1.png",
+      "ko2.png",
+      "ko3.png"
+    ],
+    "victory": [
+      "victory1.png",
+      "victory2.png",
+      "victory3.png"
+    ]
   }
 }

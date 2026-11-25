@@ -17,11 +17,11 @@ Vanliga rörelse-, hopp- och drop-kontroller gäller. Tangenterna är ombindbara
 | E | Scabbard strike | Alternativ närstrid och befintliga combos |
 | 1 | Crescent cut | Projektil, 12–20 skada, 360 räckvidd, 6 s cooldown |
 | 2 | Deflect | Parerar en frontal närstrids-/projektilträff under 0,42 s; kontrar på nära håll för 10–16 skada; 9 s cooldown |
-| 3 | Wind step | 190 pixlars dash; 8–12 skada på första fienden; stoppar vid plattformskanter; 8 s cooldown |
-| 4 | Falling star | Kort hopp följt av diagonal dykning; 18–28 vid kontakt eller 6–10 vid landning; 13 s cooldown |
+| 3 | Wind step | 190 pixlars dash; 8–12 skada på första fienden; stoppar vid plattformskanter; 3 charges som laddas var för sig på 30 s och visas på knappen |
+| 4 | Falling star | Kort hopp följt av diagonal dykning; 18–28 vid kontakt eller 6–10 vid landning, plus 1 skada per 12 pixlar fallhöjd från aktivering till träff; 13 s cooldown |
 | 5 | Silent horizon | Synlig förberedelse i 0,9 s, sedan 460 pixlars rusning genom fiender för 45–60 skada; 60 s cooldown |
 
-Training använder sitt befintliga cooldown-tak på fem sekunder. Kritiska
+Training använder sitt befintliga cooldown-tak på fem sekunder för övriga förmågor; Wind steps charges tar alltid 30 sekunder. Kritiska
 träffar, ryggträffar och powerups följer spelets befintliga regler.
 
 Förmågorna låser andra attacker medan animationen utförs. Deflect blockerar

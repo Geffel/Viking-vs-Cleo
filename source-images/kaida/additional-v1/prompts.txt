@@ -1,0 +1,20 @@
+Kaida additional animation frames v1
+Mode: built-in image_gen, one generated image per pose, using animation-sheets-v1/idle.png as the identity and style reference.
+Output: transparent source PNGs in this directory. Runtime exports are built with npm run sprites:kaida.
+
+Shared prompt: One isolated full-body Kaida sprite in coarse, chunky pixel art, with navy outlines and the established indigo coat, red rope belt, black ponytail with white forelock, steel shoulder guard, boots, katana and black scabbard. No straw hat. Face screen right. Preserve her proportions and camera angle. Keep all parts inside the canvas on a genuine transparent alpha background. No floor, shadow, particles, labels, UI or other characters.
+
+stunned: Lean backward from a hit, knees bent, guard dropped, katana still in hand.
+jump_up: Just launched upward, both boots off the ground, knees starting to bend.
+jump_apex: Suspended at the apex, knees tucked, katana diagonally forward.
+fall: Descending, legs extending downward, sword ready forward.
+hurt1: First hit recoil, shoulders tense, knees bent, face grimaces.
+hurt2: Deeper backward recoil, off hand raised defensively, still standing.
+ko1: Lose balance, tilt back, one knee buckles, sword arm slack.
+ko2: Collapse to one knee, torso folded, sword lowered.
+ko3: Lie defeated on her side, sword beside her hand, no depicted ground.
+victory1: Stand tall, lift the katana to shoulder height.
+victory2: Hold the katana vertically overhead in a restrained salute.
+victory3: Lower the katana across the front into an upright finishing pose.
+
+FX and symbolic icons: deterministic SVG geometry rasterized as transparent PNGs by tools/complete-kaida-assets.mjs. The FX use white/cyan and separate alpha for runtime tinting.

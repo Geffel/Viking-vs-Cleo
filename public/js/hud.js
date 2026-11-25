@@ -10,6 +10,7 @@ const MELEE_SLOT_SET = new Set(MELEE_BINDS.map((bind) => bind.slot));
 // Tva formagor visar mer an en nedrakning i rutan. Vilken tangent de sitter pa
 // varierar mellan lagen, sa rutorna kanns igen pa formagans id - inte pa key.
 const SHIELD = 'powerShield'; // raknar kvarvarande skoldar i stallet for sekunder
+const WIND_STEP = 'windStep';
 const BERSERK = 'mushrooms'; // rutan glover sa lange raseriet varar
 const HOLD_TO_EDIT_MS = 2000;
 const HOLD_MOVE_TOLERANCE = 10;
@@ -226,6 +227,7 @@ export class Hud {
       const slot = this.slots[key];
       slot.left = me?.cd?.[key] ?? 0;
       if (slot.id === SHIELD) slot.charges = me?.ps ?? 0;
+      if (slot.id === WIND_STEP) slot.charges = me?.wc ?? ABILITIES.kaida.a3.charges;
       // Raseriet pagar: rutan lyser sa lange svampen sitter i.
       if (slot.id === BERSERK) slot.active = (me?.bz ?? 0) > 0;
     }
@@ -286,14 +288,18 @@ export class Hud {
 
       const cooling = slot.left > 0;
       const shielded = slot.id === SHIELD && slot.charges > 0;
+      const windStep = slot.id === WIND_STEP;
       slot.el.classList.toggle('cooling', cooling);
       slot.el.classList.toggle('ready', !cooling);
 
       if (cooling) {
         const frac = slot.left / slot.total;
         slot.sweep.style.setProperty('--deg', `${(frac * 360).toFixed(1)}deg`);
-        slot.timer.textContent = shielded ? String(slot.charges) : MELEE_SLOT_SET.has(key) ? '' : formatSeconds(slot.left);
-        slot.el.classList.toggle('charged', shielded);
+        slot.timer.textContent = windStep || shielded ? String(slot.charges) : MELEE_SLOT_SET.has(key) ? '' : formatSeconds(slot.left);
+        slot.el.classList.toggle('charged', shielded || windStep);
+      } else if (windStep) {
+        slot.timer.textContent = String(slot.charges);
+        slot.el.classList.add('charged');
       } else if (shielded) {
         slot.timer.textContent = String(slot.charges);
         slot.el.classList.add('charged');
@@ -587,18 +593,19 @@ function sharedActionMarkup(info, slot, player, seat, kind, team, keySlot = slot
   const left = Math.max(0, Number(player?.cd?.[slot]) || 0);
   const total = Math.max(1, Number(info.cooldown) || 1);
   const frac = Math.max(0, Math.min(1, left / total));
-  const charges = info.id === SHIELD ? Math.max(0, Number(player?.ps) || 0) : 0;
+  const windStep = info.id === WIND_STEP;
+  const charges = windStep ? Math.max(0, Number(player?.wc ?? info.charges) || 0) : info.id === SHIELD ? Math.max(0, Number(player?.ps) || 0) : 0;
   const active = (info.id === BERSERK && (Number(player?.bz) || 0) > 0) || (info.id === 'sunFire' && (Number(player?.sf) || 0) > 0);
   const cooling = left > 0;
   const ready = !!player && !player.d && !cooling;
   const key = sharedInputCap(seat, keySlot);
-  const status = charges > 0 ? String(charges) : cooling && kind !== 'melee' ? formatSeconds(left) : '';
+  const status = windStep ? String(charges) : charges > 0 ? String(charges) : cooling && kind !== 'melee' ? formatSeconds(left) : '';
   const img = sharedActionIcon(team, slot, info);
-  const title = `${key} - ${info.name}${charges > 0 ? ` (${charges} shield${charges === 1 ? '' : 's'})` : cooling ? ` (${formatSeconds(left)}s)` : ready ? ' (ready)' : ''}`;
+  const title = `${key} - ${info.name}${windStep ? ` (${charges}/${info.charges} charges${left > 0 ? `, next in ${formatSeconds(left)}s` : ''})` : charges > 0 ? ` (${charges} shield${charges === 1 ? '' : 's'})` : cooling ? ` (${formatSeconds(left)}s)` : ready ? ' (ready)' : ''}`;
   const classes = ['shared-action', kind];
   if (cooling) classes.push('cooling');
   if (ready) classes.push('ready');
-  if (charges > 0) classes.push('charged');
+  if (charges > 0 || windStep) classes.push('charged');
   if (active) classes.push('active');
 
   return `

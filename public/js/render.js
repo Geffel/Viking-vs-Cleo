@@ -137,6 +137,8 @@ const CLEO_MELEE_FX = {
   kick: { life: 270, radius: 55, impact: 300 },
 };
 
+const KAIDA_FX = { wind: '#7de3df', core: '#f4ffff', steel: '#a8c4d4' };
+
 const SUN_FIRE_FX = {
   core: '#fffbd1',
   gold: '#ffd166',
@@ -416,6 +418,7 @@ export class Renderer {
             manifest,
             idle,
             attackSets: {},
+            fx: {},
             run: { frames: [], meta: null },
             stunned: null,
             stunnedAboveHead: null,
@@ -478,7 +481,15 @@ export class Renderer {
       }
     });
 
-    await Promise.all([...attackJobs, runJob, ...optionalJobs]);
+    const fxJobs = Object.entries(manifest.fx ?? {}).map(async ([name, file]) => {
+      try {
+        sprite.fx[name] = await loadImage(spriteAssetUrl(`${dir}/${file}`));
+      } catch (error) {
+        this.reportSpriteError(team, `fx ${name}`, error);
+      }
+    });
+
+    await Promise.all([...attackJobs, runJob, ...optionalJobs, ...fxJobs]);
   }
 
   reportSpriteError(team, part, error) {
@@ -514,6 +525,56 @@ export class Renderer {
     const color = fx.team ? TEAMS[fx.team].color : '#ffffff';
 
     switch (fx.k) {
+      case 'kaida_cast': {
+        if (fx.slot === 'a1') {
+          this.effects.push({ kind: 'ring', x: fx.x + fx.f * 24, y: fx.y, born: t, life: 250, r0: 6, r1: 43, color: KAIDA_FX.wind });
+          this.burst(fx.x + fx.f * 22, fx.y, 13, KAIDA_FX.core, 4.2, fx.f * 2.2, -1.1);
+        } else if (fx.slot === 'a2') {
+          this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 420, r0: 12, r1: 42, color: KAIDA_FX.steel });
+          this.effects.push({ kind: 'float', x: fx.x, y: Math.max(55, fx.y - 78), born: t, life: 900, text: 'Deflect', size: 24, color: KAIDA_FX.core, pop: true });
+        } else if (fx.slot === 'a3') {
+          this.behindEffects.push({ kind: 'kaida_sheet', x: fx.x - fx.f * 35, y: fx.y + 8, f: fx.f, born: t, life: 340, prefix: 'wind_trail', count: 3, w: 190, h: 95 });
+          this.burst(fx.x, fx.y + 12, 14, KAIDA_FX.wind, 4.5, -fx.f * 2.4, -0.9);
+        } else if (fx.slot === 'a4') {
+          this.effects.push({ kind: 'ring', x: fx.x, y: fx.y + 10, born: t, life: 360, r0: 8, r1: 48, color: KAIDA_FX.wind });
+          this.burst(fx.x, fx.y + 12, 13, KAIDA_FX.core, 3.8, 0, -3.5);
+        } else {
+          this.effects.push({ kind: 'flash', x: fx.x, y: fx.y, born: t, life: 260, r: 110, color: KAIDA_FX.wind });
+          this.burst(fx.x, fx.y, 16, KAIDA_FX.wind, 3.7, 0, -2);
+        }
+        break;
+      }
+      case 'kaida_deflect':
+        this.effects.push({ kind: 'kaida_sheet', x: fx.x, y: fx.y, f: fx.f, born: t, life: 420, prefix: 'deflect_flash', count: 3, w: 170, h: 85 });
+        this.effects.push({ kind: 'flash', x: fx.x, y: fx.y, born: t, life: 230, r: 145, color: KAIDA_FX.core });
+        this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 350, r0: 8, r1: 55, color: KAIDA_FX.wind });
+        this.burst(fx.x, fx.y, 18, KAIDA_FX.wind, 5.2, 0, -1.8);
+        if (this.isLocalPlayer(fx.id)) this.punch(3);
+        break;
+      case 'kaida_crescent_hit':
+        this.effects.push({ kind: 'kaida_sheet', x: fx.x, y: fx.y, f: fx.f, born: t, life: 380, prefix: 'crescent_hit', count: 3, w: 180, h: 90 });
+        this.effects.push({ kind: 'flash', x: fx.x, y: fx.y, born: t, life: 180, r: 110, color: KAIDA_FX.wind });
+        this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 350, r0: 5, r1: 47, color: KAIDA_FX.core });
+        this.burst(fx.x, fx.y, 16, KAIDA_FX.wind, 5, fx.f, -1.5);
+        if (this.isLocalPlayer(fx.by)) this.punch(2.5);
+        break;
+      case 'kaida_impact':
+        // Bildens marklinje ligger vid pixel 118 av 128, nara nederkanten.
+        // Med 118 px i varlden hamnar den pa fx.y nar bildcentrum ar 50 px ovanfor.
+        this.effects.push({ kind: 'kaida_sheet', x: fx.x, y: fx.y - 50, f: fx.f, born: t, life: 470, prefix: 'falling_impact', count: 3, w: 235, h: 118 });
+        this.effects.push({ kind: 'flash', x: fx.x, y: fx.y - 15, born: t, life: 250, r: 185, color: KAIDA_FX.wind });
+        this.effects.push({ kind: 'ring', x: fx.x, y: fx.y - 5, born: t, life: 500, r0: 12, r1: 90, color: KAIDA_FX.core });
+        this.burst(fx.x, fx.y - 10, 28, KAIDA_FX.wind, 6.2, 0, -3.1);
+        this.burst(fx.x, fx.y - 10, 12, KAIDA_FX.core, 4, 0, -4.3);
+        if (this.isLocalPlayer(fx.id)) this.punch(5);
+        break;
+      case 'kaida_horizon':
+        this.effects.push({ kind: 'kaida_sheet', x: fx.x + fx.f * 230, y: fx.y, f: fx.f, born: t, life: 600, prefix: 'horizon_slash', count: 4, w: 520, h: 130 });
+        this.effects.push({ kind: 'blink_line', x: fx.x, y: fx.y, tx: fx.x + fx.f * 460, ty: fx.y, born: t, life: 400, color: KAIDA_FX.core });
+        this.effects.push({ kind: 'flash', x: fx.x + fx.f * 220, y: fx.y, born: t, life: 280, r: 220, color: KAIDA_FX.wind });
+        this.burst(fx.x + fx.f * 30, fx.y, 24, KAIDA_FX.core, 6.3, fx.f * 3, -1.7);
+        if (this.isLocalPlayer(fx.id)) this.punch(7);
+        break;
       case 'swing':
         // Startar attackanimationen for den spelare som slog. Lag med egen
         // grafik svingar redan sitt vapen - da vore den ritade bagen dubbelt.
@@ -562,6 +623,11 @@ export class Renderer {
             fx.f * 1.6,
             kick ? -0.5 : -1.6,
           );
+        }
+        if (fx.team === 'kaida') {
+          const scabbard = fx.slot === 'm2';
+          this.behindEffects.push({ kind: 'kaida_sheet', x: fx.x + fx.f * 20, y: fx.y, f: fx.f, born: t, life: 240, prefix: 'wind_trail', count: 3, w: scabbard ? 125 : 155, h: scabbard ? 62 : 78, alpha: scabbard ? 0.5 : 0.8 });
+          this.burst(fx.x + fx.f * 22, fx.y, 8, scabbard ? KAIDA_FX.steel : KAIDA_FX.wind, 3.2, fx.f * 1.5, -1.3);
         }
         break;
       case 'axe_throw':
@@ -773,6 +839,13 @@ export class Renderer {
           this.burst(fx.x, fx.y, kick ? 16 : 13, kick ? CLEO_FX.rose : CLEO_FX.gold, kick ? 5.4 : 4.7, fx.f * 1.5, -1.8);
           this.burst(fx.x, fx.y, 6, CLEO_FX.ivory, 3.4, fx.f, -2.5);
           if (this.isLocalPlayer(fx.by)) this.punch(kick ? 2.8 : 2.1);
+        }
+        if (fx.team === 'kaida') {
+          const heavy = fx.abilityId === 'silentHorizon' || fx.abilityId === 'fallingStar';
+          this.effects.push({ kind: 'flash', x: fx.x, y: fx.y, born: t, life: 170, r: heavy ? 135 : 82, color: KAIDA_FX.wind });
+          this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 260, r0: 5, r1: heavy ? 58 : 32, color: KAIDA_FX.core });
+          this.burst(fx.x, fx.y, heavy ? 18 : 10, KAIDA_FX.wind, heavy ? 5.8 : 4, fx.f, -1.4);
+          if (this.isLocalPlayer(fx.by)) this.punch(heavy ? 4 : 1.8);
         }
         this.effects.push({
           kind: 'ring',
@@ -1935,6 +2008,17 @@ export class Renderer {
     }
   }
 
+  drawKaidaImage(ctx, img, x, y, facing, w, h, alpha = 1) {
+    if (!img) return;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(facing || 1, 1);
+    ctx.globalAlpha *= alpha;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  }
+
   drawProjectiles(ctx, projectiles = []) {
     const cfg = ABILITY_TUNING.axeThrow;
     const t = performance.now();
@@ -1954,15 +2038,23 @@ export class Renderer {
       }
 
       if (pr.k === 'crescent') {
-        ctx.save();
-        ctx.translate(pr.x, pr.y);
-        ctx.scale(dir, 1);
-        ctx.fillStyle = '#7de3df';
-        for (let y=-12;y<=12;y+=4) {
-          const x=12-Math.round(Math.abs(y)/4)*4;
-          ctx.fillRect(x-8,y,8,4);
+        const image = this.sprites.kaida?.fx.crescent_projectile;
+        if (image) {
+          for (let ghost = 3; ghost >= 1; ghost--) {
+            this.drawKaidaImage(ctx, image, pr.x - dir * ghost * 15, pr.y, dir, 98, 49, 0.1 + (3 - ghost) * 0.07);
+          }
+          this.drawKaidaImage(ctx, image, pr.x, pr.y, dir, 112, 56, 1);
+        } else {
+          ctx.save();
+          ctx.translate(pr.x, pr.y);
+          ctx.scale(dir, 1);
+          ctx.fillStyle = KAIDA_FX.wind;
+          for (let y = -12; y <= 12; y += 4) {
+            const x = 12 - Math.round(Math.abs(y) / 4) * 4;
+            ctx.fillRect(x - 8, y, 8, 4);
+          }
+          ctx.restore();
         }
-        ctx.restore();
         continue;
       }
 
@@ -2345,12 +2437,22 @@ export class Renderer {
     if (!team || !sprite) return;
 
     if (p.ka?.preparing) {
+      const rangeX = p.f > 0 ? cx : cx - 460;
+      const pulse = 0.65 + Math.sin(performance.now() / 75) * 0.16;
       ctx.save();
-      ctx.fillStyle='rgba(125,227,223,0.22)';
-      ctx.fillRect(p.f>0?cx:cx-460,p.y,460,PLAYER.h);
-      ctx.strokeStyle='#7de3df';
-      ctx.setLineDash([8,8]);
-      ctx.strokeRect(p.f>0?cx:cx-460,p.y,460,PLAYER.h);
+      ctx.globalAlpha = pulse;
+      const warning = ctx.createLinearGradient(rangeX, 0, rangeX + 460, 0);
+      warning.addColorStop(0, 'rgba(125,227,223,0.08)');
+      warning.addColorStop(0.5, 'rgba(125,227,223,0.24)');
+      warning.addColorStop(1, 'rgba(125,227,223,0.08)');
+      ctx.fillStyle = warning;
+      ctx.fillRect(rangeX, p.y, 460, PLAYER.h);
+      ctx.strokeStyle = KAIDA_FX.wind;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([12, 9]);
+      ctx.lineDashOffset = -performance.now() / 45;
+      ctx.strokeRect(rangeX, p.y, 460, PLAYER.h);
+      this.drawKaidaImage(ctx, sprite.fx.horizon_telegraph, rangeX + 230, p.y + PLAYER.h / 2, p.f, 510, 74, 0.9);
       ctx.restore();
     }
 
@@ -2394,6 +2496,24 @@ export class Renderer {
     ctx.beginPath();
     ctx.ellipse(cx, feetY + 3, PLAYER.w * 0.45, 4, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    if (p.ka?.slot === 'a3' && p.ka.frame === 1) {
+      const image = sprite.fx[`wind_trail${1 + Math.floor(performance.now() / 85) % 3}`];
+      this.drawKaidaImage(ctx, image, cx - p.f * 75, p.y + PLAYER.h / 2 + 8, p.f, 210, 105, 0.8);
+    }
+    if (p.ka?.slot === 'a4' && p.ka.frame === 2) {
+      ctx.save();
+      ctx.strokeStyle = KAIDA_FX.wind;
+      ctx.globalAlpha = 0.5;
+      ctx.lineWidth = 3;
+      for (let side = -1; side <= 1; side++) {
+        ctx.beginPath();
+        ctx.moveTo(cx + side * 18, p.y - 42);
+        ctx.lineTo(cx + side * 12 - p.f * 16, p.y - 5);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
 
     // Ritas fore figuren sa att vindbagen verkligen ligger bakom Viking och
     // skold-charge-spriten skar rent framfor den.
@@ -3035,6 +3155,16 @@ export class Renderer {
     return g.shown;
   }
 
+  drawKaidaSheet(ctx, effect, progress) {
+    const frame = Math.min(effect.count - 1, Math.floor(progress * effect.count));
+    const image = this.sprites.kaida?.fx[`${effect.prefix}${frame + 1}`];
+    this.drawKaidaImage(
+      ctx, image, effect.x, effect.y, effect.f,
+      effect.w, effect.h,
+      (effect.alpha ?? 1) * Math.min(1, (1 - progress) * 3),
+    );
+  }
+
   drawBehindEffects(ctx) {
     const t = performance.now();
 
@@ -3043,6 +3173,10 @@ export class Renderer {
       const k = (t - e.born) / e.life;
       if (k >= 1) {
         this.behindEffects.splice(i, 1);
+        continue;
+      }
+      if (e.kind === 'kaida_sheet') {
+        this.drawKaidaSheet(ctx, e, k);
         continue;
       }
       if (e.kind === 'cleo_punch_sweep' || e.kind === 'cleo_kick_sweep') {
@@ -3281,7 +3415,9 @@ export class Renderer {
       }
 
       ctx.save();
-      if (e.kind === 'spark') {
+      if (e.kind === 'kaida_sheet') {
+        this.drawKaidaSheet(ctx, e, k);
+      } else if (e.kind === 'spark') {
         e.x += e.vx * step;
         e.y += e.vy * step;
         e.vy += 0.28 * step;

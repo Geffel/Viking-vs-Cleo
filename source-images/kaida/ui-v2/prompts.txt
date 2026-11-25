@@ -1,0 +1,17 @@
+Kaida UI assets v2
+Mode: built-in image_gen, one generated image per asset, followed by tools/prepare-kaida-ui.mjs.
+Output: transparent source masters in this directory; optimized runtime PNGs in public/assets/kaida/ui-v2.
+
+Shared icon direction: transparent square HUD ability icon; polished coarse low-resolution pixel art; chunky square pixels, crisp hard edges and a near-black navy contour; limited indigo, steel-white, pale-cyan and bright-cyan palette; one centered abstract symbol that reads at 48px. Show the ability effect or weapon symbol only. No Kaida or other humanoid, text, letters, numbers, frame, background tile, scenery, floor, shadow, watermark or decorative clutter.
+
+showcase: Redraw Kaida as one full-body idle presentation sprite beside Cleo and Viking. Preserve her black high ponytail, white forelock, indigo coat, red rope belt, steel shoulder guard, boots, low katana and black scabbard. Match the coarse pixel scale, compact framing, limited flat palette and thick outline of the existing Cleo and Viking lobby sprites. Face screen right. Transparent background; no hat, frame, floor, shadow, glow, text, particles or extra character.
+
+crescent-cut: A luminous curved cyan wind blade sweeping diagonally upward, with a short bright steel slash crossing its inner edge and two tiny pixel fragments showing forward motion. Elegant crescent silhouette, energetic but uncluttered.
+
+deflect: A diagonal steel katana blade intercepting a small incoming cyan projectile at a sharp white starburst. The projectile visibly splits or ricochets away. Defensive timing and impact must read instantly; one blade only and no shield.
+
+wind-step: Three layered cyan wind streaks forming a fast forward chevron/dash, with a small sharp indigo afterimage shard at the trailing edge. Pure horizontal motion symbol; no boot or character.
+
+falling-star: A bright steel katana tip falling diagonally downward like a comet, with a cyan speed trail above it and a compact angular ground-impact starburst below. Strong downward momentum and impact.
+
+silent-horizon: A single brilliant horizontal sword line cutting through a thin cyan circular horizon ring, with the ring separated at the cut. Calm, lethal, symmetrical and minimal.
