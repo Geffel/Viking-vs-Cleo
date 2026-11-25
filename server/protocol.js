@@ -1,4 +1,4 @@
-import { ACTION_SLOTS, GAME_MODE_IDS, LOCAL_SEAT_IDS, MAPS, PERFORMANCE_TEST, TEAM_IDS } from '../shared/constants.js';
+import { ACTION_SLOTS, GAME_MODE_IDS, LOCAL_SEAT_IDS, MAPS, PERFORMANCE_TEST, TEAM_IDS, FIGHTER_IDS } from '../shared/constants.js';
 import { validView } from '../shared/netcode.js';
 
 export const MAX_MESSAGE_BYTES = 4096;
@@ -6,7 +6,7 @@ const record = (value) => value !== null && typeof value === 'object' && !Array.
 const text = (value, max = 80) => typeof value === 'string' && value.length <= max;
 const optional = (msg, key, check) => msg[key] === undefined || check(msg[key]);
 const seat = (value) => LOCAL_SEAT_IDS.includes(value);
-const character = (value) => TEAM_IDS.includes(value);
+const character = (value) => FIGHTER_IDS.includes(value);
 const actionIds = new Set(['jump', 'drop', 'melee', ...ACTION_SLOTS]);
 const action = (value) => actionIds.has(value);
 const device = (value) => record(value)
@@ -17,7 +17,7 @@ const identity = (msg) => text(msg.name) && optional(msg, 'clientId', (id) => id
 const validators = {
   clientPing: (m) => Number.isSafeInteger(m.id) && m.id >= 0,
   identify: identity,
-  join: (m) => identity(m) && optional(m, 'team', character),
+  join: (m) => identity(m) && optional(m, 'team', value => TEAM_IDS.includes(value)),
   createMatch: (m) => optional(m, 'mode', (mode) => ['online', 'training', 'performance'].includes(mode))
     && optional(m, 'maxBots', (count) => Number.isInteger(count)
       && count >= PERFORMANCE_TEST.minBots && count <= PERFORMANCE_TEST.maxBots),

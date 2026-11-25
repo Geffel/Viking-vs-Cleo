@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import fs from 'node:fs/promises';
+import { chromium } from 'playwright-core';
+import { startTestServer } from './test-server.mjs';
+const executablePath=process.env.VVC_BROWSER_PATH || ['C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe','C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'].find(existsSync);
+let server,browser;
+try {
+  server=await startTestServer({authenticatedProfiles:['Kaida Tester']});
+  browser=await chromium.launch({executablePath,headless:true});
+  const context=await browser.newContext({viewport:{width:1280,height:720}});
+  await context.addCookies([{name:'vvc_session',value:decodeURIComponent(server.authCookies[0].split('=',2)[1]),url:server.origin}]);
+  const page=await context.newPage(), errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(server.origin);
+  await page.locator('#create-match').click();
+  assert.equal(await page.locator('[data-character="kaida"]').isVisible(),false);
+  await page.locator('[data-game-mode="freeForAll"]').click();
+  await page.locator('[data-character="kaida"]').click();
+  await page.locator('#start-match').click();
+  await page.locator('[data-map-id]').first().click();
+  await page.locator('#hud').waitFor({state:'visible',timeout:15000});
+  await page.waitForFunction(()=>window.vvc.net.selfTeam==='kaida');
+  await page.waitForFunction(()=>window.vvc.net.match?.phase==='playing');
+  await page.evaluate(()=>window.vvc.renderer.animationsReady);
+  assert.deepEqual(await page.evaluate(()=>window.vvc.renderer.spriteErrors),[]);
+  await page.waitForTimeout(1500);
+  for(const [key,slot] of [['q','m1'],['e','m2'],['1','a1'],['2','a2'],['3','a3'],['4','a4'],['5','a5']]) {
+    console.log('Testing',slot);
+    await page.keyboard.press(key);
+    await page.waitForFunction(slot=>[...window.vvc.net.latest.players.values()].find(p=>p.tm==='kaida')?.cd?.[slot]>0,slot);
+    await page.waitForTimeout(slot==='a4'?1900:slot==='a2'?900:400);
+  }
+  await fs.mkdir('tmp/previews/kaida',{recursive:true});
+  await page.screenshot({path:'tmp/previews/kaida/playable.png'});
+  // Return through the real lobby and test the separate training entry path.
+  await page.getByRole('button',{name:'Return to menu',exact:true}).click();
+  await page.locator('#training-mode').click();
+  await page.locator('[data-character="kaida"]').click();
+  await page.locator('[data-map-id]').first().click();
+  await page.locator('#hud').waitFor({state:'visible',timeout:15000});
+  await page.waitForFunction(()=>window.vvc.net.selfTeam==='kaida');
+  await page.locator('[data-training-character="cleo"]').click();
+  await page.waitForFunction(()=>window.vvc.net.selfTeam==='cleo');
+  await page.locator('[data-training-character="kaida"]').click();
+  await page.waitForFunction(()=>window.vvc.net.selfTeam==='kaida');
+  assert.deepEqual(errors,[]);
+  console.log('BROWSER KAIDA OK: FFA selection, sprites, seven actions, training and live character switching');
+} finally { await browser?.close();await server?.stop(); }

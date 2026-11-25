@@ -11,6 +11,8 @@ import {
   PERFORMANCE_TEST,
   SHARED_SCREEN_MAX_SEATS,
   TEAM_IDS,
+  FIGHTER_IDS,
+  fighterAvailable,
 } from '../shared/constants.js';
 
 const MAP_IDS = new Set(MAPS.map((map) => map.id));
@@ -147,6 +149,9 @@ export class MatchRegistry {
     if (match.gameMode === gameMode) return { match };
 
     match.gameMode = gameMode;
+    for (const row of [...match.players.values(), ...match.localSeats.values()]) {
+      if (row.character && !fighterAvailable(row.character, match)) row.character = null;
+    }
     for (const row of match.players.values()) row.ready = false;
     for (const seat of match.localSeats.values()) seat.ready = false;
     match.updatedAt = this.clock();
@@ -226,7 +231,7 @@ export class MatchRegistry {
     const seat = match.localSeats.get(cleanSeatId(seatId));
     if (!seat) return { error: 'That local player is not in this match.' };
     const picked = cleanCharacter(character);
-    if (picked && !TEAM_IDS.includes(picked)) return { error: 'Unknown character.' };
+    if (picked && !fighterAvailable(picked, match)) return { error: 'Kaida is available in Free for All and Training.' };
 
     seat.character = picked;
     seat.ready = false;
@@ -290,7 +295,8 @@ export class MatchRegistry {
     // anslutare kan valja sida och hoppa in i en pagaende match.
     const pickablePhases = [MATCH_PHASES.matchLobby, MATCH_PHASES.mapVote, MATCH_PHASES.countdown, MATCH_PHASES.playing];
     if (!match || !player || !pickablePhases.includes(match.phase)) return { error: "You can't pick a character right now." };
-    if (!TEAM_IDS.includes(character)) return { error: 'Unknown character.' };
+    if (!FIGHTER_IDS.includes(character)) return { error: 'Unknown character.' };
+    if (!fighterAvailable(character, match)) return { error: 'Kaida is available in Free for All and Training.' };
 
     player.character = character;
     player.ready = false;

@@ -27,6 +27,7 @@ import {
   TRAINING,
 } from '../shared/constants.js';
 import { extrapolatePlayer, samplePlayer, validView } from '../shared/netcode.js';
+import { useKaida, updateKaida, parryKaida } from './kaida.js';
 
 let nextId = 1;
 let nextGameId = 1;
@@ -136,7 +137,7 @@ export class Game {
       y: 0,
       vx: 0,
       vy: 0,
-      facing: team === 'cleo' ? 1 : -1,
+      facing: team === 'viking' ? -1 : 1,
       onGround: false,
       nextJumpAt: 0,
       dropThroughPlatform: null,
@@ -368,7 +369,7 @@ export class Game {
   spawn(p) {
     const points = this.gameMode === GAME_MODES.freeForAll
       ? [...(this.layout.spawns.cleo ?? []), ...(this.layout.spawns.viking ?? [])]
-      : this.layout.spawns[p.team];
+      : (this.layout.spawns[p.team] ?? this.layout.spawns.cleo);
     const enemies = [...this.players.values()].filter((o) => this.isEnemy(p, o) && !o.dead);
     if (!enemies.length) {
       this.resetPlayerAt(p, points[0]);
@@ -389,6 +390,7 @@ export class Game {
   }
 
   resetPlayerAt(p, pt) {
+    p.kaida = null;
     p.life = (p.life ?? 0) + 1;
     p.x = pt.x;
     p.y = pt.y;
@@ -445,6 +447,7 @@ export class Game {
 
   action(p, kind, view = null, localPlayerIds = [p.id]) {
     if (p.dead) return;
+    if (p.kaida && this.now() < p.kaida.until) return;
     if (kind === 'melee') kind = MELEE_SLOTS[0];
     const t = this.now();
     // Blink och Shield charge ar avsedda som utvagar ur stun. Ovriga actions
@@ -576,6 +579,7 @@ export class Game {
   }
 
   useAbility(p, id, t) {
+    if (p.team === 'kaida') return useKaida(this, p, id, t);
     const cfg = ABILITY_TUNING[id];
     const hpBefore = p.hp;
     switch (id) {
@@ -669,7 +673,9 @@ export class Game {
       }
       this.expirePowerShield(p, t);
       if (p.bot) this.driveBot(p, t);
+      updateKaida(this, p, t);
       this.movePlayer(p, t);
+      updateKaida(this, p, t, true);
     }
 
     // Historiken skrivs efter forflyttningen men fore traffkontrollen, sa att
@@ -1157,8 +1163,8 @@ export class Game {
 
       this.projectiles.splice(i, 1);
       const projectileMeta = {
-        cause: pr.kind === 'sun_fire' ? 'sunFire' : pr.kind === 'harpoon' ? 'harpoon' : 'axeThrow',
-        abilityId: pr.kind === 'sun_fire' ? 'sunFire' : pr.kind === 'harpoon' ? 'lasso' : 'axeThrow',
+        cause: pr.kind === 'crescent' ? 'crescentCut' : pr.kind === 'sun_fire' ? 'sunFire' : pr.kind === 'harpoon' ? 'harpoon' : 'axeThrow',
+        abilityId: pr.kind === 'crescent' ? 'crescentCut' : pr.kind === 'sun_fire' ? 'sunFire' : pr.kind === 'harpoon' ? 'lasso' : 'axeThrow',
         range: round(traveled),
         longRange: traveled >= cfg.maxRange * LONG_RANGE_FRAC,
         strength: pr.strength ? round(pr.strength) : 0,
@@ -1575,6 +1581,10 @@ export class Game {
     }
 
     if (target) {
+      if (parryKaida(this, target, p, t, { cause: 'melee' })) {
+        this.breakCombo(p);
+        return;
+      }
       // Kedjan raknas forst - blev det har slaget finishern i en combo far det
       // sin bonus innan resten av multiplikatorerna laggs pa i damage().
       const combo = this.advanceCombo(p, s.slot, t);
@@ -1822,6 +1832,7 @@ export class Game {
       });
       return true;
     }
+    if (parryKaida(this, target, source, t, meta)) return true;
     if (!this.isEnemy(source, target) || !this.hasPowerShield(target, t)) return false;
 
     target.shieldCharges--;
@@ -2010,6 +2021,7 @@ export class Game {
     const t = this.now();
     const victimHadBerserk = t < victim.berserkUntil;
     victim.dead = true;
+    victim.kaida = null;
     victim.hp = 0;
     victim.deaths++;
     victim.stats.deaths++;
@@ -2029,7 +2041,7 @@ export class Game {
     if (this.isEnemy(killer, victim)) {
       killer.kills++;
       killer.stats.kills++;
-      if (this.gameMode !== GAME_MODES.freeForAll) this.score[killer.team]++;
+      if (this.gameMode !== GAME_MODES.freeForAll && Object.hasOwn(this.score, killer.team)) this.score[killer.team]++;
     }
     const credited = this.isEnemy(killer, victim);
     const firstInMatch = credited && !this.firstKillDone;
@@ -2095,6 +2107,7 @@ export class Game {
         gb: p.pulledUntil > t ? p.pulledBy : 0, // slapas in av harpun: id pa den som drar
         ps: this.hasPowerShield(p, t) ? p.shieldCharges : 0,
         sc: p.chargeType === 'shield' && p.chargeUntil > t ? 1 : 0,
+        ka: p.kaida ? { slot:p.kaida.slot, frame:p.kaida.frame, preparing:p.kaida.id==='silentHorizon' && t-p.kaida.started<900 } : null,
         ds: p.dashUntil > t || p.chargeUntil > t ? 1 : 0,
         db: Math.max(0, Math.round(p.dmgBuffUntil - t)), // ms kvar pa kebab-buffen, 0 = ingen
         cl: Math.max(0, Math.round(p.colaUntil - t)), // ms kvar pa cola-farten

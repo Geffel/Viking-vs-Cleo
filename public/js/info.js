@@ -279,12 +279,12 @@ export function abilityText(id) {
     case 'iceSpikes':
       return `Send ${t.iceSpikes.count} ice spikes across the ground, dealing ${t.iceSpikes.damageMin}-${t.iceSpikes.damageMax} damage, launching enemies upward and slowing them by ${Math.round((1 - t.iceSpikes.slowMul) * 100)}% for ${sec(t.iceSpikes.slowMs)}.`;
     default:
-      return '';
+      return Object.values(ABILITIES.kaida).find(ability => ability.id === id)?.desc ?? '';
   }
 }
 
 function abilitiesHtml() {
-  return ['cleo', 'viking']
+  return ['cleo', 'viking', 'kaida']
     .map((team) => {
       const ab = ABILITIES[team];
       const melee = MELEE_ATTACKS[team];

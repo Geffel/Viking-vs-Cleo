@@ -1,0 +1,24 @@
+Kaida - Art design v1
+Created: 2026-11-24 (Europe/Stockholm)
+Mode: built-in image_gen
+Output: kaida-art-design-v1.png
+Intent: character appearance concept; animation sprites are a separate production step.
+Background: transparent
+
+Final generation prompt:
+
+Use case: stylized-concept.
+Asset type: first full-body character art design for Kaida, an original playable fighter in a 2D pixel-art arena fighting game called Viking vs Cleo.
+
+Primary request: Establish a compelling, memorable final-look concept of KAIDA, THE EXILED RONIN, as a single isolated full-body female swordswoman. This is character appearance exploration before animations.
+
+Style/medium: richly shaded handcrafted pixel-art fantasy character illustration, distinctly visible square pixel clusters and crisp stepped outlines, similar to polished enlarged 16-bit/32-bit game character art. Strong dark navy outer contour, limited coherent palette, blocky controlled highlights. Compact heroic game proportions approximately five heads tall, expressive face and slightly enlarged hands for readability. Do not render as realistic painting, anime cel art, 3D, or tiny chibi. Fine costume details must remain subordinate to a readable silhouette.
+
+Subject: adult Japanese-inspired wandering ronin woman, lean athletic build, composed intensely focused expression. Long black hair tied in a windswept high ponytail, a single distinctive white forelock; small scar through one eyebrow. Weathered indigo wrap coat with split knee-length tails over practical charcoal trousers. Asymmetrical dark steel lamellar shoulder guard on one shoulder, wrapped forearms, dark shin guards and sturdy travel boots. Bright vermilion braided rope belt with two short loose ends, matching cord on the sword grip. A worn chipped woven straw travel hat hangs on her upper back and peeks out behind one shoulder. One katana and one glossy black scabbard, elegant plain steel blade with a restrained pale-cyan glint; no second sword.
+
+Pose/composition: centered full figure in a low balanced ready stance, three-quarter side view facing SCREEN RIGHT. Face visible in three-quarter view. Right hand holds the drawn katana angled low forward toward the right, left hand stabilizes the scabbard at her hip. Give the blade a clean readable silhouette, physically credible hands and joints. All hair, hat, coat tails, sword tip, scabbard and feet fully inside the canvas with generous clear margin. Only one depiction of the character.
+
+Palette: indigo #24304A, charcoal navy, dark steel #3D4852, silver #C7D4DD, vermilion cord #D64A4A, very subtle pale cyan #7DE3DF on blade edge. Warm natural skin. Soft directional light gives dimensional pixel clusters while maintaining vibrant clear colors.
+
+Backdrop: genuinely transparent alpha background, clean isolated game-art cutout. No floor, ground shadow, backdrop glow, scenery, smoke, wind trails, particles, text, typography, frames, labels, watermark, extra people, UI or palette swatches. Make her look ready to join the existing pixel-art game roster.
+

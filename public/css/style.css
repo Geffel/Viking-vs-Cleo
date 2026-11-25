@@ -9643,3 +9643,11 @@ body > .instructions-overlay.in-game {
     padding-top: 20px;
   }
 }
+:root { --kaida: #7de3df; }
+.character-option[hidden] { display: none; }
+.character-option.kaida { color: var(--kaida); }
+.character-option.kaida.on { border-color: var(--kaida); }
+.character-option.kaida .selected-mark { background: var(--kaida); color: #152b32; }
+.character-select:has(.kaida:not([hidden])) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.podium-entry[data-team="kaida"] { --team: var(--kaida); }
+.training-switch [data-training-character="kaida"] { --switch-tone: var(--kaida); }

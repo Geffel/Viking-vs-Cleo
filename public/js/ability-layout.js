@@ -1,4 +1,4 @@
-import { ABILITY_SLOTS, TEAM_IDS } from '../../shared/constants.js';
+import { ABILITY_SLOTS, FIGHTER_IDS as TEAM_IDS } from '../../shared/constants.js';
 
 // The server keeps abilities on stable action ids (a1-a5). This module only
 // decides which hotbar position each action occupies. Keybinds belong to the

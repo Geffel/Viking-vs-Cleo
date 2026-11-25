@@ -18,6 +18,8 @@
     "test:hits": "node test/hitreg.mjs",
     "test:combat": "node test/combat.mjs",
     "test:abilities": "node test/abilities.mjs",
+    "test:kaida": "node test/kaida.mjs && node test/browser-kaida.mjs",
+    "sprites:kaida": "node tools/prepare-kaida-sprites.mjs",
     "test:layout": "node test/ability-layout.mjs",
     "test:powerup": "node test/powerup.mjs",
     "test:platforms": "node test/platforms.mjs",

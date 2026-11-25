@@ -702,6 +702,7 @@ function labelFor(id) {
 }
 
 function characterName(team) {
+  if (team === 'kaida') return 'Kaida';
   if (team === 'cleo') return 'Team Cleo';
   if (team === 'viking') return 'Team Viking';
   return 'Local';

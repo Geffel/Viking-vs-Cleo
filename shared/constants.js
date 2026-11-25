@@ -36,6 +36,12 @@ export const TEAMS = {
 };
 
 export const TEAM_IDS = ['cleo', 'viking'];
+// Fighters are distinct from the two factions. Kaida initially ships in FFA/training.
+export const FIGHTER_IDS = [...TEAM_IDS, 'kaida'];
+TEAMS.kaida = { id: 'kaida', name: 'Kaida', color: '#7de3df', dark: '#24304a', accent: '#d64a4a' };
+export function fighterAvailable(id, match) {
+  return TEAM_IDS.includes(id) || (id === 'kaida' && (match?.gameMode === 'freeForAll' || match?.mode === 'training'));
+}
 
 export const MATCH_PHASES = {
   globalLobby: 'globalLobby',
@@ -173,6 +179,10 @@ export const MELEE_ATTACKS = {
 };
 
 export const BACKSTAB = { mul: 1.5 };
+MELEE_ATTACKS.kaida = {
+  m1: { id: 'katanaCut', name: 'Katana cut', icon: 'KC', iconImage: '/assets/kaida/icons/m1.png', cooldown: MELEE.cooldown, desc: 'A quick katana cut. Chains into the standard melee combos.' },
+  m2: { id: 'scabbardStrike', name: 'Scabbard strike', icon: 'SS', iconImage: '/assets/kaida/icons/m2.png', cooldown: MELEE.cooldown, desc: 'Strike with the scabbard. Chains into the standard melee combos.' },
+};
 
 // Kritisk traff: rak sannolikhet pa allt som gor skada - narstrid, formagor och
 // kastad yxa. Ingen uppbyggnad, ingen tur som sparas: varje traff slar sin egen
@@ -325,6 +335,14 @@ export const ABILITIES = {
       desc: 'Raise a tight line of ice spikes: 20-45 damage, an upward push and 25% slow for 7 seconds.',
     },
   },
+};
+
+ABILITIES.kaida = {
+  a1: { id: 'crescentCut', name: 'Crescent cut', icon: 'CC', iconImage: '/assets/kaida/icons/a1.png', cooldown: 6000, desc: 'Launch a short wind blade: 12–20 damage, 360 range.' },
+  a2: { id: 'deflect', name: 'Deflect', icon: 'DF', iconImage: '/assets/kaida/icons/a2.png', cooldown: 9000, desc: 'Parry one frontal melee or projectile hit within 0.42 seconds. Counter nearby enemies for 10–16 damage. Cannot parry area attacks.' },
+  a3: { id: 'windStep', name: 'Wind step', icon: 'WS', iconImage: '/assets/kaida/icons/a3.png', cooldown: 8000, desc: 'Dash 190 pixels, dealing 8–12 damage to the first enemy. Stops at ledges. No invulnerability or stun break.' },
+  a4: { id: 'fallingStar', name: 'Falling star', icon: 'FS', iconImage: '/assets/kaida/icons/a4.png', cooldown: 13000, desc: 'Leap and dive diagonally: 18–28 on direct contact, 6–10 on landing. Each enemy is hit once.' },
+  a5: { id: 'silentHorizon', name: 'Silent horizon', icon: 'SH', iconImage: '/assets/kaida/icons/a5.png', cooldown: 60000, desc: 'Prepare for 0.9 seconds, then slash through a 460-pixel line for 45–60 damage. Stun interrupts preparation (15-second cooldown).' },
 };
 
 export const ABILITY_BINDS = [

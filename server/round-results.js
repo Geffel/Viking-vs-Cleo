@@ -1,6 +1,6 @@
 import { GAME_MODES } from '../shared/constants.js';
 
-const TEAM_IDS = new Set(['cleo', 'viking']);
+const TEAM_IDS = new Set(['cleo', 'viking', 'kaida']);
 
 /**
  * Build the durable summary used by the result screen before the live Game is

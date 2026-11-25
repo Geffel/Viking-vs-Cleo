@@ -31,6 +31,7 @@ import {
   TICK_MS,
   WORLD,
   TEAM_IDS,
+  FIGHTER_IDS,
   NAME_MAX,
   LAGCOMP,
   LOCAL_SEAT_IDS,
@@ -502,7 +503,7 @@ function handleMessage(ws, msg) {
         send(ws, { t: 'appError', message: "The training session isn't running." });
         return;
       }
-      if (!TEAM_IDS.includes(msg.character)) {
+      if (!FIGHTER_IDS.includes(msg.character)) {
         send(ws, { t: 'appError', message: 'Unknown character.' });
         return;
       }

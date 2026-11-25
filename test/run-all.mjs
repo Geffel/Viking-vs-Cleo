@@ -3,6 +3,8 @@ import { startTestServer } from './test-server.mjs';
 
 const node = process.execPath;
 const logicTests = [
+  ['kaida', 'test/kaida.mjs'],
+  ['browser-kaida', 'test/browser-kaida.mjs'],
   ['documentation-links', 'test/documentation-links.mjs'],
   ['achievements', 'test/achievements.mjs'],
   ['hitreg', 'test/hitreg.mjs'],

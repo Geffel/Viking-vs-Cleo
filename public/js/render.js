@@ -13,7 +13,7 @@ import {
   ABILITY_TUNING,
 } from '/shared/constants.js';
 
-const SPRITE_SETS = { viking: '/assets/viking', cleo: '/assets/cleo' };
+const SPRITE_SETS = { viking: '/assets/viking', cleo: '/assets/cleo', kaida: '/assets/kaida' };
 // Filnamnen ar stabila mellan releaser. Versionsparametern hindrar en gammal
 // manifest-/bildkombination fran att leva kvar i webblasar- eller proxycache.
 const SPRITE_ASSET_VERSION = 2;
@@ -1953,6 +1953,19 @@ export class Renderer {
         continue;
       }
 
+      if (pr.k === 'crescent') {
+        ctx.save();
+        ctx.translate(pr.x, pr.y);
+        ctx.scale(dir, 1);
+        ctx.fillStyle = '#7de3df';
+        for (let y=-12;y<=12;y+=4) {
+          const x=12-Math.round(Math.abs(y)/4)*4;
+          ctx.fillRect(x-8,y,8,4);
+        }
+        ctx.restore();
+        continue;
+      }
+
       if (pr.k === 'harpoon') {
         this.drawHarpoonProjectile(ctx, pr);
         continue;
@@ -2330,6 +2343,16 @@ export class Renderer {
     // Renderer.ready garanterar bada lagens grundsprites innan spelvyn ritas.
     // Ett okant lag hoppas over i stallet for att maskeras av gammal reservgrafik.
     if (!team || !sprite) return;
+
+    if (p.ka?.preparing) {
+      ctx.save();
+      ctx.fillStyle='rgba(125,227,223,0.22)';
+      ctx.fillRect(p.f>0?cx:cx-460,p.y,460,PLAYER.h);
+      ctx.strokeStyle='#7de3df';
+      ctx.setLineDash([8,8]);
+      ctx.strokeRect(p.f>0?cx:cx-460,p.y,460,PLAYER.h);
+      ctx.restore();
+    }
 
     ctx.save();
 
@@ -2833,6 +2856,10 @@ export class Renderer {
     } else if (sunFireChanneling) {
       img = this.sunFireChanneling;
       frameMeta = SUN_FIRE_CHANNEL_META;
+    } else if (p.ka && sprite.attackSets[p.ka.slot]?.frames[p.ka.frame]) {
+      const set = sprite.attackSets[p.ka.slot];
+      img = set.frames[p.ka.frame];
+      frameMeta = set.meta ?? m;
     } else if (activeAttack !== undefined) {
       const started = typeof activeAttack === 'number' ? activeAttack : activeAttack.started;
       const slot = typeof activeAttack === 'number' ? 'default' : activeAttack.slot;
@@ -2869,6 +2896,7 @@ export class Renderer {
       ctx.scale(-1, 1);
       ctx.translate(-cx, 0);
     }
+    if (p.tm === 'kaida') ctx.imageSmoothingEnabled = false;
     ctx.drawImage(img, cx - anchorX * dw, top, dw, dh);
 
     // Rod hinna over exakt samma bildruta - klippt mot figurens egen form, sa

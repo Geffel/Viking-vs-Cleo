@@ -28,6 +28,8 @@ import {
   PERFORMANCE_TEST,
   POWERUP_KINDS,
   TEAMS,
+  FIGHTER_IDS,
+  fighterAvailable,
   TRAINING,
   mapLayoutFor,
   mapSoundtrackFor,
@@ -202,7 +204,8 @@ const MENU_SOUNDTRACK = {
   resume: true,
 };
 const MENU_MUSIC_PHASES = new Set([MATCH_PHASES.matchLobby, MATCH_PHASES.mapVote, MATCH_PHASES.results]);
-const CHARACTER_IDS = ['cleo', 'viking'];
+const CHARACTER_IDS = FIGHTER_IDS;
+const availableFighters = () => CHARACTER_IDS.filter(id => fighterAvailable(id, net.match));
 const HOST_SEAT_ID = LOCAL_SEAT_IDS[0] ?? 'P1';
 const SHARED_PAD_DEADZONE = 0.55;
 const SHARED_PAD_WAKE_DEADZONE = 0.65;
@@ -1020,7 +1023,7 @@ function initInstructions() {
     }
     const tab = e.target.closest('[data-help-team]');
     if (!tab) return;
-    instructionsTeam = tab.dataset.helpTeam === 'viking' ? 'viking' : 'cleo';
+    instructionsTeam = CHARACTER_IDS.includes(tab.dataset.helpTeam) ? tab.dataset.helpTeam : 'cleo';
     renderInstructions();
     document.getElementById(`instructions-panel-${instructionsSection}`)?.scrollTo(0, 0);
   });
@@ -1079,7 +1082,7 @@ function closeInstructions({ restoreFocus = true } = {}) {
 function renderInstructions() {
   if (!instructionsOverlay || !instructionsGameplay || !instructionsBasics || !instructionsAbilities || !instructionsPowerups || !instructionsCombos) return;
 
-  const team = instructionsTeam === 'viking' ? 'viking' : 'cleo';
+  const team = CHARACTER_IDS.includes(instructionsTeam) ? instructionsTeam : 'cleo';
   const accent = TEAMS[team]?.color ?? '#ff4d9d';
   instructionsOverlay.style.setProperty('--instructions-accent', accent);
 
@@ -1511,6 +1514,7 @@ function renderMatchRoom(match) {
 
   for (const btn of characterSelect.querySelectorAll('[data-character]')) {
     const on = btn.dataset.character === (sharedScreen ? hostSeat?.character : me?.character);
+    btn.hidden = !fighterAvailable(btn.dataset.character, match);
     btn.classList.toggle('on', on);
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     btn.disabled = !canPick;
@@ -1900,6 +1904,7 @@ function axis(gamepad, index) {
 }
 
 function moveSeatCursor(seatId, dir) {
+  const CHARACTER_IDS = availableFighters();
   const current = sharedSeatInput.cursorBySeat.get(seatId) ?? defaultSeatCursor(seatId);
   const next = (current + (dir > 0 ? 1 : -1) + CHARACTER_IDS.length) % CHARACTER_IDS.length;
   sharedSeatInput.cursorBySeat.set(seatId, next);
@@ -1907,6 +1912,7 @@ function moveSeatCursor(seatId, dir) {
 }
 
 function characterAtSeatCursor(seat) {
+  const CHARACTER_IDS = availableFighters();
   const selectedIndex = CHARACTER_IDS.indexOf(seat?.character);
   if (selectedIndex >= 0) {
     sharedSeatInput.cursorBySeat.set(seat.id, selectedIndex);
@@ -2040,7 +2046,7 @@ function renderRoundResults(match) {
   const freeForAll = isFreeForAllMatch(match);
   const ffaWinner = freeForAll ? match.roundResult?.winnerPlayer ?? null : null;
   const winner = freeForAll ? ffaWinner?.team ?? '' : cleo === viking ? '' : cleo > viking ? 'cleo' : 'viking';
-  const winnerColor = winner === 'viking' ? 'rgba(77,195,255,' : 'rgba(255,77,157,';
+  const winnerColor = winner === 'kaida' ? 'rgba(125,227,223,' : winner === 'viking' ? 'rgba(77,195,255,' : 'rgba(255,77,157,';
   const podium = Array.isArray(match.roundResult?.podium)
     ? match.roundResult.podium
     : match.roundResult?.mvp ? [{ ...match.roundResult.mvp, rank: 1 }] : [];
@@ -2082,8 +2088,8 @@ function renderRoundResults(match) {
 
 function resultPodiumCard(player, index, freeForAll = false) {
   const rank = Math.max(1, Math.min(3, Number(player?.rank) || index + 1));
-  const team = player?.team === 'cleo' ? 'cleo' : 'viking';
-  const teamName = team === 'cleo' ? (freeForAll ? 'Cleo' : 'Team Cleo') : (freeForAll ? 'Viking' : 'Team Viking');
+  const team = CHARACTER_IDS.includes(player?.team) ? player.team : 'viking';
+  const teamName = freeForAll ? characterLabel(team) : TEAMS[team].name;
   const label = rank === 1 ? (freeForAll ? 'Top fighter' : 'MVP') : rank === 2 ? 'Runner up' : 'Third place';
   const kills = Math.max(0, Number(player?.kills) || 0);
   const deaths = Math.max(0, Number(player?.deaths) || 0);
@@ -2538,6 +2544,7 @@ function currentArena(match = net.match) {
 }
 
 function characterLabel(character) {
+  if (character === 'kaida') return 'Kaida';
   if (character === 'cleo') return 'Cleo';
   if (character === 'viking') return 'Viking';
   return 'Unpicked';
@@ -2596,6 +2603,7 @@ function remainingMs(endsAt) {
 }
 
 function characterColor(character) {
+  if (character === 'kaida') return '#7de3df';
   if (character === 'cleo') return '#ff4d9d';
   if (character === 'viking') return '#4dc3ff';
   return 'rgba(255,255,255,0.22)';

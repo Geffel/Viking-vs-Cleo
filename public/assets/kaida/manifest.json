@@ -1,0 +1,116 @@
+{
+  "facing": "right",
+  "idle": "idle.png",
+  "attack": {
+    "m1": {
+      "files": [
+        "m1_1.png",
+        "m1_2.png",
+        "m1_3.png"
+      ],
+      "worldWidth": 128,
+      "worldHeight": 64,
+      "anchorX": 0.375,
+      "anchorY": 1,
+      "facing": "right"
+    },
+    "m2": {
+      "files": [
+        "m2_1.png",
+        "m2_2.png",
+        "m2_3.png"
+      ],
+      "worldWidth": 128,
+      "worldHeight": 64,
+      "anchorX": 0.375,
+      "anchorY": 1,
+      "facing": "right"
+    },
+    "a1": {
+      "files": [
+        "a1_1.png",
+        "a1_2.png",
+        "a1_3.png"
+      ],
+      "worldWidth": 128,
+      "worldHeight": 64,
+      "anchorX": 0.375,
+      "anchorY": 1,
+      "facing": "right"
+    },
+    "a2": {
+      "files": [
+        "a2_1.png",
+        "a2_2.png",
+        "a2_3.png",
+        "a2_4.png"
+      ],
+      "worldWidth": 128,
+      "worldHeight": 64,
+      "anchorX": 0.375,
+      "anchorY": 1,
+      "facing": "right"
+    },
+    "a3": {
+      "files": [
+        "a3_1.png",
+        "a3_2.png",
+        "a3_3.png"
+      ],
+      "worldWidth": 128,
+      "worldHeight": 64,
+      "anchorX": 0.375,
+      "anchorY": 1,
+      "facing": "right"
+    },
+    "a4": {
+      "files": [
+        "a4_1.png",
+        "a4_2.png",
+        "a4_3.png",
+        "a4_4.png"
+      ],
+      "worldWidth": 128,
+      "worldHeight": 64,
+      "anchorX": 0.375,
+      "anchorY": 1,
+      "facing": "right"
+    },
+    "a5": {
+      "files": [
+        "a5_1.png",
+        "a5_2.png",
+        "a5_3.png",
+        "a5_4.png",
+        "a5_5.png"
+      ],
+      "worldWidth": 128,
+      "worldHeight": 64,
+      "anchorX": 0.375,
+      "anchorY": 1,
+      "facing": "right"
+    }
+  },
+  "worldWidth": 128,
+  "worldHeight": 64,
+  "anchorX": 0.375,
+  "anchorY": 1,
+  "run": {
+    "files": [
+      "run_1.png",
+      "run_2.png",
+      "run_3.png",
+      "run_4.png",
+      "run_5.png",
+      "run_6.png",
+      "run_7.png",
+      "run_8.png"
+    ],
+    "worldWidth": 128,
+    "worldHeight": 64,
+    "anchorX": 0.375,
+    "anchorY": 1,
+    "facing": "right",
+    "frameMs": 85
+  }
+}
