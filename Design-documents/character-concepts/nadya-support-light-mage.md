@@ -1,0 +1,339 @@
+# Nadya karaktärsdesign och förmågor
+
+Datum: 26 november 2026.
+
+Nadya är en supportkaraktär i Viking vs Cleo som healar, sköldar och buffar
+lagkamrater genom automatisk mållänkning. Hon använder en lång stav i ena
+handen och en kort spira i den andra. Hennes uttryck är ljusmagi med varm,
+helig energi, grönt livssken och ljusgula skyddseffekter.
+
+Den visuella designen nedan är godkänd. Länksystemet och förmågornas uttryck
+följer den senaste inriktningen i designarbetet. Balansvärden och regler som
+bara har föreslagits är samlade separat, så att de inte förväxlas med beslut.
+Detta är ett designunderlag; Nadya är inte implementerad genom detta dokument.
+
+## Roll och identitet
+
+Nadya hjälper laget genom sin positionering. Spelaren behöver varken klicka
+på en lagkamrat, sikta med muspekare eller använda en separat knapp för att
+välja mål. Avståndet mellan Nadya och andra spelare bestämmer länken.
+
+Hon ska fylla en egen roll bredvid Vikingens tunga närstrid och kontroll,
+Cleos magiska allroundspel och Kaidas snabba duellspel. Nadya är framför allt
+en healer och beskyddare. Högst två av hennes fem förmågor ska ha offensiv
+funktion: Chockampull och Panacea. Förmåga 1 till 3 förblir rent stödjande.
+
+Personlighetsförslaget är en lugn, fokuserad och självsäker magiker med varm
+närvaro. Den slutliga bilden visar brunt uppsatt hår, ett koncentrerat uttryck
+och en stabil stridsställning.
+
+## Godkänd visuell design
+
+![Godkänd konceptbild av Nadya med kort tunika och lång grön mantel](../../source-images/concepts/nadya/nadya-light-mage-concept-v1.png)
+
+Konceptbild: [Nadya ljusmagiker version 1](../../source-images/concepts/nadya/nadya-light-mage-concept-v1.png).
+
+### Kläder och färgpalett
+
+- Kort, relativt kroppsnära elfenbensvit tunika till ungefär mitten av låren.
+- Smalare ärmar och mörkgröna byxor med bruna stövlar.
+- Salviagrön mantel som går ned över överarmarna och är lång baktill.
+- Manteln har mörkgrönt foder, ljusgul eller varm guldfärgad kant och ett
+  litet spänne framtill.
+- Midjebältet ligger nära kroppen. Inga långa lösa bältesändar eller många
+  separata tygremsor.
+- Diskreta bladmotiv och detaljer i varmt ljusguld.
+
+Den korta tunikan från den förenklade bilden behålls, tillsammans med den
+längre mantel och axeltäckning som uppskattades i första bilden. Manteln är
+ett sammanhängande tygstycke. Den ursprungliga designens många långa
+elfenbensvita kjolpaneler och vida hängande ärmar återinförs inte.
+
+Syftet är att behålla magikerns silhuett och långa mantel, men minska antalet
+separata kläddelar som måste röra sig i animationerna.
+
+### Magiskt uttryck
+
+Riktningen är mindre alkemi och mer ljusmagiker. Inspirationen från präst och
+holy light finns i det helande skenet och de beskyddande förmågorna, men
+Nadya ska inte uttryckligen föreställa en präst. Kyrkliga symboler och tydliga
+religiösa ämbetskläder ingår inte i konceptet.
+
+Grönt signalerar livskraft och healing. Ljusgult och varmt guld används för
+barriärer, buffs, kanaliserad energi och ljusglitter. Konceptbildens löv av
+ljus knyter an till Livsserums effekt.
+
+### Stav och spira
+
+Nadya bär en lång stav i ena handen och en kort spira, en scepter, i den
+andra. Hon kontrollerar den långa staven med en hand. Den tidigare tanken
+om en tvåhandsstav är ersatt.
+
+Konceptbilden har en lång, smal stav med en öppen dekorativ topp runt ett
+ljusklot. Spiran är betydligt kortare och har en lysande kristall. De två
+redskapen ger en asymmetrisk silhuett och tydliga kastposer.
+
+## Automatiskt länksystem
+
+### Grön länk till lagkamrat
+
+När en levande lagkamrat finns inom länkradien väljs den närmaste automatiskt.
+En tunn, svag och halvtransparent grön linje dras mellan Nadya och målet.
+Lagkamraten får en lätt grön outline. Den personen tar emot Nadyas healing,
+buffs och sköldar.
+
+Avståndet styr valet. Någon prioritering efter lägst hälsa eller vilken
+riktning Nadya tittar åt ingår inte i den valda grundidén. Spelaren påverkar
+målet genom att flytta Nadya närmare den lagkamrat som ska få hjälp.
+
+### Röd länk till fiende
+
+Om ingen lagkamrat är inom radien, men en fiende är det, skapas i stället en
+röd linje till närmaste fiende enligt samma avståndslogik. Motsvarande lätt
+röd outline föreslogs för att göra målet tydligt.
+
+Chockampull och Panacea kan då användas offensivt mot fienden. Förmågor utan
+offensiv funktion används på Nadya själv, även när den röda linjen syns.
+Lagkamrater prioriteras alltid framför fiender inom radien. Bara en
+targetinglinje visas åt gången.
+
+### Ingen länk
+
+Om varken lagkamrat eller fiende är inom räckvidd försvinner länken och
+målmarkeringen. Förmågorna används då på Nadya själv. Hur stora heal- och
+sköldvärden Nadya får vid användning på sig själv återstår att balansera.
+
+### Förmågornas mål
+
+| Förmåga | Grön länk | Röd länk | Ingen länk |
+|---|---|---|---|
+| Livsserum | Healar lagkamraten | Healar Nadya | Healar Nadya |
+| Barriärblandning | Sköldar lagkamraten | Sköldar Nadya | Sköldar Nadya |
+| Stridstonikum | Buffar lagkamraten | Buffar Nadya | Buffar Nadya |
+| Chockampull | Fäster på lagkamraten och skyddar området | Fäster på fienden och detonerar | Fäster på Nadya och skyddar området |
+| Panacea | Fyra läkande ljusklot | Fyra skadande ljusklot | Fyra läkande ljusklot på Nadya |
+
+## Förmågor och animationer
+
+### 1 Livsserum
+
+Livsserum healar målet för **50 HP**. Det senaste värdet ersätter de tidigare
+förslagen om 20 till 28 eller 22 till 28 HP.
+
+Nadya lyfter upp båda armarna vid cast. En grön cirkel av livskraft med små
+löv roterar runt målet under **en sekund** och löses sedan upp. Staven och
+spiran följer med i armrörelsen; den exakta posen ska fungera med ett redskap
+i vardera handen.
+
+Förmågan har ingen offensiv variant. Vid röd länk eller utan länk healar
+Nadya sig själv. En eventuell reduktion av självläkningen är inte fastställd.
+
+### 2 Barriärblandning
+
+En ljusgul sköld omgärdar målet. Nadya slår ut med ena armen när hon castar.
+Den tidigare vapenfördelningen föreslog att den korta spiran används för
+denna rörelse.
+
+Skölden föreslogs vara halvtransparent och sfärisk med en svagt pulserande
+yta. Minskad ljusstyrka eller sprickor när den tar skada är ytterligare
+förslag. Dessa detaljer är ännu inte låsta.
+
+Förmågan har ingen offensiv variant. Grön länk sköldar lagkamraten; röd länk
+eller ingen länk sköldar Nadya.
+
+### 3 Stridstonikum
+
+En liten ikon med ett **plus** placeras mitt på målet och blinkar lätt.
+Nadya slår ut med ena armen vid cast. Samma kastanimation som för
+Barriärblandning ska återanvändas.
+
+Grundförslaget är en tillfällig buff till rörelsehastighet och skada.
+Exakta bonusar, varaktighet och cooldown är inte fastställda. En kort ljuspuls
+över kroppen och en smalare energipuls från spiran föreslogs som ytterligare
+visuell skillnad mot barriären.
+
+Förmågan är en ren buff. Grön länk buffar lagkamraten; röd länk eller ingen
+länk buffar Nadya.
+
+### 4 Chockampull
+
+Nadya gör en kastande rörelse med ena armen. En liten ampullmodell flyger
+genom luften och fastnar på målet. Ampullen blinkar, först långsammare och
+sedan snabbare och snabbare mot slutet. Ett ljusgult moln lägger sig längs
+marken i ungefär knähöjd vid detonationen.
+
+Grundförslaget är att molnet skadar och knuffar bort fiender i området.
+Fäst på en lagkamrat blir det ett fördröjt skydd som kan mota bort angripare.
+Vid röd länk fästs ampullen på fienden, och utan länk på Nadya själv.
+
+En liten omedelbar sköld vid fästning föreslogs också, men är inte fastställd.
+Det finns ännu inget beslutat värde för skada, sköld, fördröjning, molnets
+varaktighet eller knockback.
+
+För att Nadya ska kunna behålla båda redskapen i händerna föreslogs att
+ampullen frigörs från spirans topp under kastet. Efter ändringen till
+ljusmagiker återstår att avgöra om namn och projektil fortfarande ska vara
+en bokstavlig ampull eller få en mer magisk gestaltning. Den beskrivna
+flygbanan, fästningen, blinkningen och det låga ljusgula molnet är den
+senaste specificerade effekten.
+
+### 5 Panacea
+
+Nadya ställer sig och kanaliserar under **fem sekunder**. Under kanaliseringen
+skickar hon ut **fyra stora ljusgula klot** mot målet.
+
+Hon riktar den långa staven utåt mot målet med ena handen och håller den
+andra armen, med spiran, upp i luften. Posen hålls både vid aktivering och
+under kanaliseringen.
+
+En **ljusgul linje** ritas mellan Nadya och målet. Efter **0,5 sekunder**
+kommer det första klotet. Klotet färdas längs linjen och träffar målet.
+Varje träff ger en tydlig show av ljusglitter.
+
+- På lagkamrat healar varje klot cirka **30 HP**, totalt cirka **120 HP**.
+- På fiende gör varje klot **70 procent av healvärdet**, alltså cirka
+  **21 skada**, totalt cirka **84 skada**.
+- Utan länk används förmågan på Nadya enligt det gemensamma länksystemet.
+  En eventuell reduktion av självläkningen är inte fastställd.
+
+Den ljusgula linjen föreslogs tillfälligt ersätta den vanliga gröna eller
+röda linjen under Panacea. Förmågan ska kännas som en tydlig, sammanhängande
+kanalisering där kloten färdas mellan stav och mål.
+
+Tidpunkter för resterande tre klot, låsning av mål, räckvidd under
+kanaliseringen och avbrottsregler behöver beslutas. Tidigare förslag finns
+i avsnittet om balans och regler nedan.
+
+## Närstrid och återanvändning av animationer
+
+Det senaste närstridsförslaget är **Q som ett brett svep med staven** och
+**E som en snabb stöt med spiran med en kort ljusgul energipuls**. Dessa är
+förslag, inte slutligt beslutade attacker eller skadevärden.
+
+Följande grundposer behöver täckas av animationsarbetet:
+
+| Animation | Användning |
+|---|---|
+| Båda armarna lyfts | Livsserum |
+| Ena armen slås ut | Barriärblandning och Stridstonikum |
+| Kastande armrörelse | Chockampull |
+| Stav framåt och andra armen upp | Panacea aktivering och kanaliseringsloop |
+| Brett stavsvep | Föreslagen Q attack |
+| Kort stöt med spiran | Föreslagen E attack |
+
+Effekter runt målet är separata från Nadyas kroppspose: läkecirkel och löv,
+barriär, blinkande plusikon, fäst projektil, moln samt Panaceas linje,
+resande klot och träffglitter.
+
+## Föreslagna balansvärden och regler
+
+Värdena i detta avsnitt är arbetsförslag från diskussionen och behöver
+testas eller beslutas. De ska inte läsas som fastställda krav.
+
+### Länkens räckvidd och stabilitet
+
+- Förvärvsradie omkring **260 pixlar**.
+- Brytradie omkring **280 pixlar**, för att undvika blinkning vid gränsen.
+- Behåll aktuellt mål tills ett annat giltigt mål är ungefär **25 pixlar
+  närmare**, för att undvika snabba byten mellan två spelare.
+- Linjeopacitet omkring **25 procent**.
+- Lås målet för den enskilda casten när förmågan aktiveras.
+- Samma regler för stabilitet bör gälla den röda länken.
+
+Exakt samspel mellan brytradie och prioriteringen av gröna mål behöver
+definieras, liksom hantering av lika avstånd, väggar och siktlinje.
+
+### Förmågevärden
+
+| Förmåga eller regel | Tidigare arbetsförslag | Beslutsstatus |
+|---|---|---|
+| Livsserum cooldown | Omkring 7 s | Inte fastställd efter höjningen till 50 HP |
+| Livsserum på Nadya | Omkring 70 procent av normal healing | Inte fastställt |
+| Barriärblandning | 20 till 24 sköld HP under 5 s | Inte fastställt |
+| Sköldstapling | Förnyas i stället för att staplas | Inte fastställt |
+| Stridstonikum | Ökad fart och cirka 10 procent mer skada i 5 s | Inte fastställt |
+| Egen Stridstonikum | Full effekt på Nadya | Inte fastställt |
+| Panacea cooldown | Omkring 60 s | Inte fastställd |
+| Panacea avfyrningar | 0,5 / 1,8 / 3,1 / 4,4 s | Endast första klotets 0,5 s är specificerat av användaren |
+| Panacea självläkning | 20 HP per klot | Inte fastställd |
+
+### Kanaliseringsregler för Panacea
+
+Följande föreslogs för att ge motståndarna möjlighet att besvara ultin:
+
+- Nadya står still och kan inte attackera under kanaliseringen.
+- Stun och kraftig knockback avbryter återstående kanalisering.
+- Redan avfyrade klot fortsätter efter avbrott.
+- Målet låses vid aktivering, även om det lämnar den vanliga länkradien.
+- Skadevarianten kan inte göra crit eller backstab.
+- Överflödig healing omvandlas inte till sköld.
+
+Målets död, bortkoppling eller ogiltighet behöver också få en regel. Det är
+ännu inte bestämt om resterande klot då avbryts, byter mål eller går till
+Nadya. Projektilernas flygtid och eventuell kollision med omgivningen är
+inte heller fastställda.
+
+### Free for All och självläkning
+
+Det gemensamma länksystemet ger Nadya egna heals, sköldar och buffs även
+utan lagkamrater. De två offensiva förmågorna kan användas genom den röda
+länken. Det behövs inga extra offensiva varianter för förmåga 1 till 3.
+
+Reducerad egen healing och sköld har föreslagits för att undvika att Nadya
+blir alltför svår att besegra i dueller. Hälsa, rörelsehastighet, samtliga
+cooldowns och resurskostnader återstår att balansera.
+
+## Designhistorik och ersatta förslag
+
+### Tidiga karaktärsidéer
+
+Nyra Stormtrummaren med stor trumma och rytmbaserad kontroll avfärdades.
+Den är inte en del av Nadyas design. Trollkonceptet användes inte som grund
+för den nya karaktären.
+
+Supportidén började som Nadiya Fältalkemisten med medicinväska och
+injektionsstav. Namnet används nu som **Nadya**, och den senare visuella
+riktningen är ljusmagiker. Medicinväska, injektionsstav och en allmänt
+alkemisk framtoning är ersatta av stav, spira och ljusmagi.
+
+### Tidiga förmågeförslag
+
+Ett första system valde lagkamrater i en kon framför Nadya och tog viss
+hänsyn till hälsa. Det ersattes av närmaste mål inom en radie, först med
+grön länk och därefter kompletterat med röd fiendelänk.
+
+Tidiga kit innehöll Läkelänk med en offensiv reservprojektil,
+Adrenalinmoln, Fältstation och ultin Sista chansen. En senare version av
+Akutprotokoll gav direkt heal och sköld följt av läkepulser. Dessa är ersatta
+av det nuvarande femdelade kitet och Panacea med fyra resande klot under
+fem sekunder.
+
+Livsserums äldre lägre healvärden är ersatta av 50 HP. En offensiv variant
+för varje förmåga avvisades till förmån för högst två offensiva förmågor.
+En separat tvåhandsstav ersattes av lång stav och kort spira, ett redskap
+i varje hand.
+
+### Visuella iterationer
+
+1. Första Nadya bilden gav ljusmagikern elfenbensvita lager, grön mantel,
+   lång stav, kort spira och gyllene ljus med löv. Färgpaletten och
+   magikerkänslan uppskattades, men kläderna hade för många lösa delar.
+2. Nästa version införde den korta tunikan, smalare ärmar och en liten
+   axelkrage. Tunikan uppskattades, men mer av den första mantelns
+   axeltäckning och längd önskades tillbaka.
+3. Den godkända versionen kombinerar den korta tunikan med en mantel som
+   går ned över överarmarna och är lång baktill. Bilden högst upp är
+   referensen för fortsatt arbete.
+
+## Kvar att besluta inför implementation
+
+- Fastställ länkradie, målbytesregler och vilka hinder som bryter länken.
+- Bestäm alla cooldowns, sköldvärden, buffvärden och regler för självläkning.
+- Specificera Chockampulls skada, fördröjning, moln och eventuella sköld.
+- Avgör Chockampulls slutliga visuella koppling till ljusmagin.
+- Fastställ Panaceas målhantering, avbrott, avfyrningstider och flygtider.
+- Bekräfta närstridsattacker och deras förhållande till befintliga combos.
+- Producera rörelse-, strids- och förmågeanimationer utifrån den godkända
+  bilden, med Barriärblandning och Stridstonikum som delad kastanimation.
+- Testa läsbarheten hos grön och röd länk, outline och den ljusgula
+  kanaliseringslinjen i både lagstrid och Free for All.
