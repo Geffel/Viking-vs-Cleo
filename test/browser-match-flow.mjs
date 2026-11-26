@@ -54,13 +54,36 @@ try {
 
   await cleo.locator('#create-match').click();
   await waitForVisible(cleo, '#match-room', 'Varden ska komma till matchlobbyn.');
+  await cleo.locator('#shared-screen-toggle').click();
+  await cleo.locator('#shared-screen-toggle.on').waitFor({ state: 'visible' });
+  await cleo.locator('[data-game-mode="freeForAll"]').click();
+  assert.ok(await cleo.locator('#shared-screen-toggle').evaluate((node) => node.classList.contains('on')),
+    'shared screen ska ligga kvar nar spellaget byts');
+  await cleo.locator('[data-game-mode="teamBattle"]').click();
+  await cleo.locator('#shared-screen-toggle').click();
+  await cleo.locator('#shared-screen-toggle:not(.on)').waitFor({ state: 'visible' });
   await viking.locator('[data-join-match]').click();
   await waitForVisible(viking, '#match-room', 'Gasten ska kunna ansluta till matchlobbyn.');
 
   await Promise.all([
-    cleo.locator('[data-character="cleo"]').click(),
-    viking.locator('[data-character="viking"]').click(),
+    (async () => {
+      await cleo.locator('button[data-battle-team="cleo"]').click();
+      await cleo.waitForFunction(() => window.vvc.net.match?.players?.find((player) => player.id === window.vvc.net.sessionId)?.battleTeam === 'cleo');
+      await cleo.locator('[data-character="cleo"]').click();
+    })(),
+    (async () => {
+      await viking.locator('button[data-battle-team="viking"]').click();
+      await viking.waitForFunction(() => window.vvc.net.match?.players?.find((player) => player.id === window.vvc.net.sessionId)?.battleTeam === 'viking');
+      await viking.locator('[data-character="cleo"]').click();
+    })(),
   ]);
+  await Promise.all([
+    cleo.locator('[data-roster-team="cleo"] .match-player').waitFor({ state: 'visible' }),
+    cleo.locator('[data-roster-team="viking"] .match-player').waitFor({ state: 'visible' }),
+  ]);
+  assert.equal(await cleo.locator('.character-option.cleo .seat-marker').count(), 0, 'online picks use roster rows rather than local-seat markers');
+  assert.match(await cleo.locator('[data-roster-team="cleo"]').textContent(), /Cleo/i);
+  assert.match(await cleo.locator('[data-roster-team="viking"]').textContent(), /Cleo/i);
   await cleo.locator('#start-match').waitFor({ state: 'visible' });
   await cleo.locator('#start-match').click();
 

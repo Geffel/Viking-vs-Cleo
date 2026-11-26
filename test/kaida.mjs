@@ -103,18 +103,22 @@ function advance(g,ms) { const end=clock+ms;while(clock<end){clock+=TICK_MS;g.up
   g.resetPlayerAt(k,{x:200,y:656});assert.equal(k.kaida,null);
 }
 {
-  const {g,k,enemy}=scenario();g.gameMode=GAME_MODES.teamBattle;enemy.team='kaida';g.action(k,'a1');advance(g,150);assert.equal(enemy.hp,300);
+  const {g,k,enemy}=scenario();g.gameMode=GAME_MODES.teamBattle;enemy.team='kaida';enemy.battleTeam=k.battleTeam;g.action(k,'a1');advance(g,150);assert.equal(enemy.hp,300,'same battle team blocks damage even with different fighters');
+}
+{
+  const {g,k,enemy}=scenario();g.gameMode=GAME_MODES.teamBattle;enemy.team='kaida';enemy.battleTeam=k.battleTeam==='cleo'?'viking':'cleo';g.action(k,'a1');advance(g,150);assert.ok(enemy.hp<300,'opposite battle teams can use the same fighter and still damage each other');
 }
 {
   const registry=new MatchRegistry();const host={sessionId:'host',name:'Host'};
-  const match=registry.create(host);assert.ok(registry.setCharacter(match.id,'host','kaida').error);
+  const match=registry.create(host);assert.ok(!registry.setCharacter(match.id,'host','kaida').error);
+  assert.ok(!registry.setBattleTeam(match.id,'host','cleo').error);
   registry.setGameMode(match.id,'host',GAME_MODES.freeForAll);
-  assert.ok(!registry.setCharacter(match.id,'host','kaida').error);
-  registry.setGameMode(match.id,'host',GAME_MODES.teamBattle);assert.equal(match.players.get('host').character,null);
+  assert.equal(match.players.get('host').character,'kaida');
+  registry.setGameMode(match.id,'host',GAME_MODES.teamBattle);assert.equal(match.players.get('host').character,'kaida');
   const training=registry.create({sessionId:'practice',name:'Practice'},{training:true});
   assert.ok(!registry.setCharacter(training.id,'practice','kaida').error);
   assert.ok(parseClientMessage(JSON.stringify({t:'setCharacter',character:'kaida'})));
   assert.equal(parseClientMessage(JSON.stringify({t:'join',name:'Kaida',team:'kaida'})),null);
 }
 assert.equal(Object.keys(ABILITIES.kaida).length,5);
-console.log('KAIDA TESTS OK: five abilities, parry, interruptions, FFA, ledges, character gates and protocol');
+console.log('KAIDA TESTS OK: five abilities, parry, interruptions, FFA, ledges, independent battle teams and protocol');

@@ -14,7 +14,9 @@ try {
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(server.origin);
   await page.locator('#create-match').click();
-  assert.equal(await page.locator('[data-character="kaida"]').isVisible(),false);
+  await page.locator('#match-room').waitFor({state:'visible',timeout:10000});
+  await page.locator('[data-character="kaida"]').waitFor({state:'visible',timeout:10000});
+  assert.equal(await page.locator('[data-character="kaida"]').isVisible(),true,'Kaida is available in Team Fight');
   await page.locator('[data-game-mode="freeForAll"]').click();
   await page.locator('[data-character="kaida"]').click();
   await page.locator('#start-match').click();
@@ -44,9 +46,9 @@ try {
   await page.screenshot({path:'tmp/previews/kaida/falling-star-impact.png'});
   for(const [key,slot] of [['q','m1'],['e','m2'],['1','a1'],['2','a2'],['3','a3'],['4','a4'],['5','a5']]) {
     console.log('Testing',slot);
-    if(slot==='m2') await page.waitForFunction(()=>![...window.vvc.net.latest.players.values()].find(p=>p.tm==='kaida')?.cd?.m1);
+    if(slot==='m2') await page.waitForFunction(()=>![...window.vvc.net.latest.players.values()].find(p=>p.tm==='kaida')?.cd?.m1,null,{timeout:60000});
     await page.keyboard.press(key);
-    await page.waitForFunction(slot=>[...window.vvc.net.latest.players.values()].find(p=>p.tm==='kaida')?.cd?.[slot]>0,slot);
+    await page.waitForFunction(slot=>[...window.vvc.net.latest.players.values()].find(p=>p.tm==='kaida')?.cd?.[slot]>0,slot,{timeout:60000});
     if(slot==='a3') {
       await page.waitForFunction(()=>[...window.vvc.net.latest.players.values()].find(p=>p.tm==='kaida')?.wc===2);
       assert.equal(await page.locator('.ability[data-slot="a3"] .timer').textContent(),'2');

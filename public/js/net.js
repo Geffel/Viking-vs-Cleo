@@ -151,6 +151,7 @@ export class Net {
                 seatId: String(player.seatId ?? ''),
                 playerId: Math.max(0, Number(player.playerId) || 0),
                 team: player.team ?? null,
+                battleTeam: player.battleTeam ?? null,
                 name: player.name ?? String(player.seatId ?? ''),
               },
             ])
@@ -217,6 +218,10 @@ export class Net {
     this.send({ t: 'setLocalSeatCharacter', seatId, character });
   }
 
+  setLocalSeatBattleTeam(seatId, battleTeam) {
+    this.send({ t: 'setLocalSeatBattleTeam', seatId, battleTeam });
+  }
+
   setLocalSeatReady(seatId, ready) {
     this.send({ t: 'setLocalSeatReady', seatId, ready });
   }
@@ -241,6 +246,10 @@ export class Net {
 
   setCharacter(character) {
     this.send({ t: 'setCharacter', character });
+  }
+
+  setBattleTeam(battleTeam) {
+    this.send({ t: 'setBattleTeam', battleTeam });
   }
 
   trainingSwitchCharacter(character) {

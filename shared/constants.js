@@ -36,11 +36,18 @@ export const TEAMS = {
 };
 
 export const TEAM_IDS = ['cleo', 'viking'];
-// Fighters are distinct from the two factions. Kaida initially ships in FFA/training.
+// Battle teams keep the legacy side ids internally so score/spawn data stays
+// compatible. They are presented as Team 1 and Team 2; fighters are separate.
+export const BATTLE_TEAMS = {
+  cleo: { id: 'cleo', name: 'Team 1', color: '#ff4d9d' },
+  viking: { id: 'viking', name: 'Team 2', color: '#4dc3ff' },
+};
+export const BATTLE_TEAM_IDS = Object.keys(BATTLE_TEAMS);
+// Fighters are independent from battle teams.
 export const FIGHTER_IDS = [...TEAM_IDS, 'kaida'];
 TEAMS.kaida = { id: 'kaida', name: 'Kaida', color: '#7de3df', dark: '#24304a', accent: '#d64a4a' };
 export function fighterAvailable(id, match) {
-  return TEAM_IDS.includes(id) || (id === 'kaida' && (match?.gameMode === 'freeForAll' || match?.mode === 'training'));
+  return FIGHTER_IDS.includes(id);
 }
 
 export const MATCH_PHASES = {

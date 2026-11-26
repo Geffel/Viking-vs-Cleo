@@ -8,6 +8,7 @@ import {
   ABILITY_TUNING,
   MELEE_SLOTS,
   GAME_MODES,
+  BATTLE_TEAM_IDS,
   TEAM_IDS,
   INTERP_MS,
   LAGCOMP,
@@ -117,12 +118,14 @@ export class Game {
 
   isEnemy(source, target) {
     if (!source || !target || source.id === target.id) return false;
-    return this.gameMode === GAME_MODES.freeForAll || source.team !== target.team;
+    return this.gameMode === GAME_MODES.freeForAll || source.battleTeam !== target.battleTeam;
   }
 
   canHit(ownerId, ownerTeam, target) {
     if (!target || target.id === ownerId) return false;
-    return this.gameMode === GAME_MODES.freeForAll || target.team !== ownerTeam;
+    const owner = this.players.get(ownerId);
+    const ownerBattleTeam = owner?.battleTeam ?? ownerTeam;
+    return this.gameMode === GAME_MODES.freeForAll || target.battleTeam !== ownerBattleTeam;
   }
 
   addPlayer(name, team, identity = {}) {
@@ -133,11 +136,14 @@ export class Game {
       clientId: identity.clientId ?? null,
       profileId: identity.profileId ?? 0,
       team,
+      battleTeam: BATTLE_TEAM_IDS.includes(identity.battleTeam)
+        ? identity.battleTeam
+        : BATTLE_TEAM_IDS.includes(team) ? team : this.suggestTeam(),
       x: 0,
       y: 0,
       vx: 0,
       vy: 0,
-      facing: team === 'viking' ? -1 : 1,
+      facing: 1,
       onGround: false,
       nextJumpAt: 0,
       dropThroughPlatform: null,
@@ -196,6 +202,7 @@ export class Game {
       speedMul: 1, // permanent fartfaktor - traningsdockan gar i halvfart
       stats: freshMatchStats(),
     };
+    p.facing = p.battleTeam === 'viking' ? -1 : 1;
     this.spawn(p);
     this.players.set(id, p);
     this.roundPlayers.push(p);
@@ -218,9 +225,9 @@ export class Game {
    * Traningsdockan. Den slass aldrig tillbaka - servern satter bara gangriktning
    * varje tick sa att den vandrar fram och tillbaka i mitten av kartan.
    */
-  addBot(team, { widthFrac = TRAINING.patrolWidthFrac, combat = false, index = 0 } = {}) {
+  addBot(team, { widthFrac = TRAINING.patrolWidthFrac, combat = false, index = 0, battleTeam = null } = {}) {
     const name = combat ? `Perf Bot ${index + 1}` : TRAINING_BOT_NAME;
-    const p = this.addPlayer(name, team, { clientId: null, profileId: 0 });
+    const p = this.addPlayer(name, team, { clientId: null, profileId: 0, battleTeam });
     p.bot = true;
     p.botMode = combat ? 'combat' : 'patrol';
     p.nextBotActionAt = this.now() + this.botAttackDelay();
@@ -350,6 +357,7 @@ export class Game {
       playerId: p?.id ?? 0,
       profileId: p?.profileId ?? 0,
       team: p?.team ?? null,
+      battleTeam: p?.battleTeam ?? null,
       name: p?.name ?? '',
     };
   }
@@ -370,7 +378,7 @@ export class Game {
   spawn(p) {
     const points = this.gameMode === GAME_MODES.freeForAll
       ? [...(this.layout.spawns.cleo ?? []), ...(this.layout.spawns.viking ?? [])]
-      : (this.layout.spawns[p.team] ?? this.layout.spawns.cleo);
+      : (this.layout.spawns[p.battleTeam] ?? this.layout.spawns.cleo);
     const enemies = [...this.players.values()].filter((o) => this.isEnemy(p, o) && !o.dead);
     if (!enemies.length) {
       this.resetPlayerAt(p, points[0]);
@@ -2050,7 +2058,7 @@ export class Game {
     if (this.isEnemy(killer, victim)) {
       killer.kills++;
       killer.stats.kills++;
-      if (this.gameMode !== GAME_MODES.freeForAll && Object.hasOwn(this.score, killer.team)) this.score[killer.team]++;
+      if (this.gameMode !== GAME_MODES.freeForAll && Object.hasOwn(this.score, killer.battleTeam)) this.score[killer.battleTeam]++;
     }
     const credited = this.isEnemy(killer, victim);
     const firstInMatch = credited && !this.firstKillDone;
@@ -2101,6 +2109,7 @@ export class Game {
         life: p.life,
         n: p.name,
         tm: p.team,
+        bt: p.battleTeam,
         x: round(p.x),
         y: round(p.y),
         vx: round(p.vx),
@@ -2174,7 +2183,9 @@ export class Game {
 
   teamCounts() {
     const counts = { cleo: 0, viking: 0 };
-    for (const p of this.players.values()) counts[p.team]++;
+    for (const p of this.players.values()) {
+      if (Object.hasOwn(counts, p.battleTeam)) counts[p.battleTeam]++;
+    }
     return counts;
   }
 

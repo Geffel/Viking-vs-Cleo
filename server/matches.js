@@ -1,4 +1,5 @@
 import {
+  BATTLE_TEAM_IDS,
   GAME_MODE_IDS,
   GAME_MODES,
   LOCAL_SEAT_IDS,
@@ -88,6 +89,7 @@ export class MatchRegistry {
     if (match.closed) return null;
 
     const row = playerView(player);
+    row.battleTeam = suggestBattleTeam(match.players.values());
     match.players.set(row.id, row);
     if (!match.hostId || !match.players.has(match.hostId)) match.hostId = row.id;
     updateHostSeat(match);
@@ -134,6 +136,7 @@ export class MatchRegistry {
     match.statsEnabled = !enabled;
     if (enabled) ensureHostSeat(match);
     resetMatchSetup(match);
+    if (enabled) ensureHostSeat(match);
     if (!enabled) clearLocalSeats(match);
     match.updatedAt = this.clock();
     return { match };
@@ -188,6 +191,7 @@ export class MatchRegistry {
       connected: true,
       lastSeenAt: now,
     });
+    seat.battleTeam = suggestBattleTeam(match.localSeats.values());
     match.localSeats.set(id, seat);
     match.updatedAt = now;
     return { match, seat };
@@ -231,9 +235,25 @@ export class MatchRegistry {
     const seat = match.localSeats.get(cleanSeatId(seatId));
     if (!seat) return { error: 'That local player is not in this match.' };
     const picked = cleanCharacter(character);
-    if (picked && !fighterAvailable(picked, match)) return { error: 'Kaida is available in Free for All and Training.' };
+    if (picked && !fighterAvailable(picked, match)) return { error: 'Unknown character.' };
 
     seat.character = picked;
+    seat.ready = false;
+    mirrorHostSeatToPlayer(match, seat);
+    match.updatedAt = this.clock();
+    return { match, seat };
+  }
+
+  setLocalSeatBattleTeam(matchId, sessionId, seatId, battleTeam) {
+    const match = this.matches.get(String(matchId));
+    const error = validateLocalSeatChange(match, sessionId, { requireLobby: true });
+    if (error) return { error };
+
+    const seat = match.localSeats.get(cleanSeatId(seatId));
+    if (!seat) return { error: 'That local player is not in this match.' };
+    if (!BATTLE_TEAM_IDS.includes(battleTeam)) return { error: 'Unknown team.' };
+
+    seat.battleTeam = battleTeam;
     seat.ready = false;
     mirrorHostSeatToPlayer(match, seat);
     match.updatedAt = this.clock();
@@ -248,6 +268,7 @@ export class MatchRegistry {
     const seat = match.localSeats.get(cleanSeatId(seatId));
     if (!seat) return { error: 'That local player is not in this match.' };
     if (ready && !seat.character) return { error: 'Pick a character first.' };
+    if (ready && match.gameMode === GAME_MODES.teamBattle && !seat.battleTeam) return { error: 'Pick a team first.' };
 
     seat.ready = !!ready;
     mirrorHostSeatToPlayer(match, seat);
@@ -278,6 +299,7 @@ export class MatchRegistry {
     const player = match?.players.get(sessionId);
     if (!match || !player || match.phase !== MATCH_PHASES.matchLobby) return { error: "You're not in a match lobby." };
     if (ready && !player.character) return { error: 'Pick a character first.' };
+    if (ready && match.gameMode === GAME_MODES.teamBattle && !player.battleTeam) return { error: 'Pick a team first.' };
 
     player.ready = !!ready;
     if (isSharedScreen(match) && sessionId === match.hostId) {
@@ -296,13 +318,31 @@ export class MatchRegistry {
     const pickablePhases = [MATCH_PHASES.matchLobby, MATCH_PHASES.mapVote, MATCH_PHASES.countdown, MATCH_PHASES.playing];
     if (!match || !player || !pickablePhases.includes(match.phase)) return { error: "You can't pick a character right now." };
     if (!FIGHTER_IDS.includes(character)) return { error: 'Unknown character.' };
-    if (!fighterAvailable(character, match)) return { error: 'Kaida is available in Free for All and Training.' };
+    if (!fighterAvailable(character, match)) return { error: 'Unknown character.' };
 
     player.character = character;
     player.ready = false;
     if (isSharedScreen(match) && sessionId === match.hostId) {
       const seat = ensureHostSeat(match);
       seat.character = character;
+      seat.ready = false;
+    }
+    match.updatedAt = this.clock();
+    return { match };
+  }
+
+  setBattleTeam(matchId, sessionId, battleTeam) {
+    const match = this.matches.get(String(matchId));
+    const player = match?.players.get(sessionId);
+    const pickablePhases = [MATCH_PHASES.matchLobby, MATCH_PHASES.mapVote, MATCH_PHASES.countdown, MATCH_PHASES.playing];
+    if (!match || !player || !pickablePhases.includes(match.phase)) return { error: "You can't pick a team right now." };
+    if (!BATTLE_TEAM_IDS.includes(battleTeam)) return { error: 'Unknown team.' };
+
+    player.battleTeam = battleTeam;
+    player.ready = false;
+    if (isSharedScreen(match) && sessionId === match.hostId) {
+      const seat = ensureHostSeat(match);
+      seat.battleTeam = battleTeam;
       seat.ready = false;
     }
     match.updatedAt = this.clock();
@@ -320,9 +360,15 @@ export class MatchRegistry {
       if (localSeats.length < 2) return { error: 'Shared screen needs at least two local players.' };
       const missing = localSeats.filter((seat) => !seat.character);
       if (missing.length) return { error: 'Every local player must pick a character before the match starts.' };
+      if (match.gameMode === GAME_MODES.teamBattle && localSeats.some((seat) => !seat.battleTeam)) {
+        return { error: 'Every local player must pick a team before the match starts.' };
+      }
     } else {
       const missing = [...match.players.values()].filter((player) => !player.character);
       if (missing.length) return { error: 'Everyone must pick a character before the match starts.' };
+      if (match.gameMode === GAME_MODES.teamBattle && [...match.players.values()].some((player) => !player.battleTeam)) {
+        return { error: 'Everyone must pick a team before the match starts.' };
+      }
     }
 
     match.roundId++;
@@ -467,6 +513,7 @@ function playerView(player) {
     profileId: player.profileId ?? 0,
     ready: false,
     character: null,
+    battleTeam: null,
   };
 }
 
@@ -477,6 +524,7 @@ function localSeatView({ id, ownerSessionId, inputDevice, connected = true, last
     inputDevice,
     name: id,
     character: null,
+    battleTeam: null,
     ready: false,
     mapVote: null,
     playerId: 0,
@@ -502,8 +550,9 @@ function snapshot(match) {
   const charactersChosenCount = players.filter((p) => p.character).length;
   const localReadyCount = localSeats.filter((seat) => seat.ready).length;
   const localCharactersChosenCount = localSeats.filter((seat) => seat.character).length;
-  const onlineAllCharactersChosen = players.length > 0 && charactersChosenCount === players.length;
-  const localAllCharactersChosen = localSeats.length > 0 && localCharactersChosenCount === localSeats.length;
+  const requiresBattleTeam = match.gameMode === GAME_MODES.teamBattle;
+  const onlineAllCharactersChosen = players.length > 0 && players.every((player) => player.character && (!requiresBattleTeam || player.battleTeam));
+  const localAllCharactersChosen = localSeats.length > 0 && localSeats.every((seat) => seat.character && (!requiresBattleTeam || seat.battleTeam));
   const sharedCanStart = localSeats.length >= 2 && localAllCharactersChosen;
   const voteRows = sharedScreen
     ? localSeats.map((seat) => ({
@@ -579,11 +628,15 @@ function resetMatchSetup(match, { keepLocalSeatCharacters = false } = {}) {
   const keepSeatCharacters = keepLocalSeatCharacters && isSharedScreen(match);
   for (const player of match.players.values()) {
     player.ready = false;
-    if (!keepSeatCharacters || player.id !== match.hostId) player.character = null;
+    if (!keepSeatCharacters || player.id !== match.hostId) {
+      player.character = null;
+    }
   }
   for (const seat of match.localSeats?.values() ?? []) {
     seat.ready = false;
-    if (!keepSeatCharacters) seat.character = null;
+    if (!keepSeatCharacters) {
+      seat.character = null;
+    }
     seat.mapVote = null;
     seat.playerId = 0;
   }
@@ -634,6 +687,8 @@ function ensureHostSeat(match) {
     match.localSeats.set(HOST_SEAT_ID, seat);
   }
 
+  if (!seat.battleTeam) seat.battleTeam = BATTLE_TEAM_IDS[0];
+
   seat.ownerSessionId = match.hostId;
   seat.inputDevice = { type: 'keyboard' };
   seat.connected = true;
@@ -651,6 +706,7 @@ function mirrorHostSeatToPlayer(match, seat) {
   const player = match.players.get(match.hostId);
   if (!player) return;
   player.character = seat.character;
+  player.battleTeam = seat.battleTeam;
   player.ready = seat.ready;
 }
 
@@ -712,6 +768,14 @@ function cleanSeatId(seatId) {
 function cleanCharacter(character) {
   if (character === null || character === undefined || character === '') return null;
   return String(character);
+}
+
+function suggestBattleTeam(rows) {
+  const counts = Object.fromEntries(BATTLE_TEAM_IDS.map((id) => [id, 0]));
+  for (const row of rows ?? []) {
+    if (BATTLE_TEAM_IDS.includes(row?.battleTeam)) counts[row.battleTeam]++;
+  }
+  return counts[BATTLE_TEAM_IDS[0]] <= counts[BATTLE_TEAM_IDS[1]] ? BATTLE_TEAM_IDS[0] : BATTLE_TEAM_IDS[1];
 }
 
 function resultOptionsFor(match) {

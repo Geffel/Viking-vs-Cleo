@@ -331,8 +331,8 @@ export class Hud {
     this.scoreTeams.cleo?.classList.add('cleo');
     this.scoreTeams.cleo?.removeAttribute('aria-label');
     if (this.scoreTeams.viking) this.scoreTeams.viking.hidden = false;
-    this.scoreLabels.cleo.textContent = 'Team Cleo';
-    this.scoreLabels.viking.textContent = 'Team Viking';
+    this.scoreLabels.cleo.textContent = 'Team 1';
+    this.scoreLabels.viking.textContent = 'Team 2';
     this.score.cleo.textContent = score.cleo;
     this.score.viking.textContent = score.viking;
   }
@@ -710,8 +710,8 @@ function labelFor(id) {
 
 function characterName(team) {
   if (team === 'kaida') return 'Kaida';
-  if (team === 'cleo') return 'Team Cleo';
-  if (team === 'viking') return 'Team Viking';
+  if (team === 'cleo') return 'Cleo';
+  if (team === 'viking') return 'Viking';
   return 'Local';
 }
 

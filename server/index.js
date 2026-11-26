@@ -414,6 +414,17 @@ function handleMessage(ws, msg) {
       sendMatch(match);
       break;
     }
+    case 'setLocalSeatBattleTeam': {
+      const result = requireMatch(ws);
+      if (!result) return;
+      const { match, error } = matches.setLocalSeatBattleTeam(result.id, ws.sessionId, msg.seatId, msg.battleTeam);
+      if (error) {
+        send(ws, { t: 'appError', message: error });
+        return;
+      }
+      sendMatch(match);
+      break;
+    }
     case 'setLocalSeatReady': {
       const result = requireMatch(ws);
       if (!result) return;
@@ -490,6 +501,21 @@ function handleMessage(ws, msg) {
         spawnLateJoiner(match, ws);
         broadcastLobby();
       }
+      break;
+    }
+    case 'setBattleTeam': {
+      const result = requireMatch(ws);
+      if (!result) return;
+      if (ws.playerId && result.phase !== MATCH_PHASES.matchLobby) {
+        send(ws, { t: 'appError', message: "You're already in the round." });
+        return;
+      }
+      const { match, error } = matches.setBattleTeam(result.id, ws.sessionId, msg.battleTeam);
+      if (error) {
+        send(ws, { t: 'appError', message: error });
+        return;
+      }
+      sendMatch(match);
       break;
     }
     case 'trainingSwitchCharacter': {
@@ -793,12 +819,13 @@ function prepareGameForMatch(match) {
         const p = matchGame.addPlayer(seat.name || seat.id, seat.character, {
           clientId: null,
           profileId: 0,
+          battleTeam: seat.battleTeam,
         });
         p.halfRtt = hostWs.halfRtt;
         p.invulnUntil = Math.max(p.invulnUntil, match.countdownEndsAt + PLAYER.spawnProtectionMs);
         matches.setLocalSeatPlayer(match.id, seat.id, p.id);
         if (seat.id === HOST_SEAT_ID) hostWs.playerId = p.id;
-        return { seatId: seat.id, playerId: p.id, team: p.team, name: p.name };
+        return { seatId: seat.id, playerId: p.id, team: p.team, battleTeam: p.battleTeam, name: p.name };
       });
 
     const primary = localPlayers.find((player) => player.seatId === HOST_SEAT_ID) ?? localPlayers[0] ?? null;
@@ -810,6 +837,7 @@ function prepareGameForMatch(match) {
       id: primary.playerId,
       name: primary.name,
       team: primary.team,
+      battleTeam: primary.battleTeam,
       profileId: 0,
       localPlayers,
       profile: profileSnapshotFor(hostWs),
@@ -826,6 +854,7 @@ function prepareGameForMatch(match) {
     const p = matchGame.addPlayer(row.n, row.character, {
       clientId: ws.clientId,
       profileId: ws.profileId,
+      battleTeam: row.battleTeam,
     });
     p.halfRtt = ws.halfRtt;
     p.invulnUntil = Math.max(p.invulnUntil, match.countdownEndsAt + PLAYER.spawnProtectionMs);
@@ -839,6 +868,7 @@ function prepareGameForMatch(match) {
       id: p.id,
       name: p.name,
       team: p.team,
+      battleTeam: p.battleTeam,
       profileId: p.profileId,
       profile: profileSnapshotFor(ws),
       match: matches.snapshot(match.id),
@@ -898,7 +928,7 @@ function syncTrainingBot(match, matchGame = matchGames.get(match.id)) {
 
   const hero = [...matchGame.players.values()][0];
   if (!hero) return null;
-  return matchGame.addBot(oppositeTeam(hero.team));
+  return matchGame.addBot(oppositeTeam(hero.team), { battleTeam: oppositeTeam(hero.battleTeam) });
 }
 
 function oppositeTeam(team) {
@@ -921,7 +951,11 @@ function switchTrainingCharacter(ws, match, character) {
   if (error) return { error };
 
   if (old) matchGame.removePlayer(old.id);
-  const p = matchGame.addPlayer(ws.name, character, { clientId: ws.clientId, profileId: ws.profileId });
+  const p = matchGame.addPlayer(ws.name, character, {
+    clientId: ws.clientId,
+    profileId: ws.profileId,
+    battleTeam: old?.battleTeam,
+  });
   p.halfRtt = ws.halfRtt;
   p.invulnUntil = Math.max(p.invulnUntil, Date.now() + PLAYER.spawnProtectionMs);
   ws.playerId = p.id;
@@ -933,6 +967,7 @@ function switchTrainingCharacter(ws, match, character) {
     id: p.id,
     name: p.name,
     team: p.team,
+    battleTeam: p.battleTeam,
     profileId: p.profileId,
     profile: profileSnapshotFor(ws),
     match: matches.snapshot(match.id),
@@ -954,6 +989,7 @@ function spawnLateJoiner(match, ws) {
   const p = matchGame.addPlayer(row.n, row.character, {
     clientId: ws.clientId,
     profileId: ws.profileId,
+    battleTeam: row.battleTeam,
   });
   p.halfRtt = ws.halfRtt;
   p.invulnUntil = Math.max(p.invulnUntil, Date.now() + PLAYER.spawnProtectionMs);
@@ -966,6 +1002,7 @@ function spawnLateJoiner(match, ws) {
     id: p.id,
     name: p.name,
     team: p.team,
+    battleTeam: p.battleTeam,
     profileId: p.profileId,
     profile: profileSnapshotFor(ws),
     match: matches.snapshot(match.id),
@@ -1315,6 +1352,7 @@ async function loadProfiles() {
       profile.teamPlayMs = {
         cleo: Math.max(0, Number(row.teamPlayMs?.cleo) || 0),
         viking: Math.max(0, Number(row.teamPlayMs?.viking) || 0),
+        kaida: Math.max(0, Number(row.teamPlayMs?.kaida) || 0),
       };
       profile.stats = cleanProfileStats(row.stats);
       profile.achievements = cleanProfileAchievements(row.achievements);
@@ -1519,7 +1557,7 @@ async function adminResetUserStat(accountId, path) {
     profile.seen = 0;
     profile.killsAgainst = {};
     profile.deathsBy = {};
-    profile.teamPlayMs = { cleo: 0, viking: 0 };
+    profile.teamPlayMs = { cleo: 0, viking: 0, kaida: 0 };
     profile.stats = makeProfileStats();
     profile.achievements = makeProfileAchievements();
   } else {
@@ -1632,7 +1670,7 @@ function createProfile(profileId, name) {
     lastSeenAt: 0,
     killsAgainst: {},
     deathsBy: {},
-    teamPlayMs: { cleo: 0, viking: 0 },
+    teamPlayMs: { cleo: 0, viking: 0, kaida: 0 },
     stats: makeProfileStats(),
     achievements: makeProfileAchievements(),
     active: null,
@@ -1748,11 +1786,11 @@ function logMatchFinished(match) {
   match.loggedFinishedAt = match.finishedAt;
 
   const score = match.finalScore ?? { cleo: 0, viking: 0 };
-  const winner = score.cleo === score.viking ? 'draw' : score.cleo > score.viking ? 'Team Cleo' : 'Team Viking';
+  const winner = score.cleo === score.viking ? 'draw' : score.cleo > score.viking ? 'Team 1' : 'Team 2';
   const ranking = match.resultCounts === false ? `, unranked: ${match.unrankedReason ?? 'yes'}` : '';
   gameLog(
     'MATCH',
-    `Finished ${matchLabel(match)}, map: ${match.selectedMap || 'unknown map'}, score: Team Viking ${score.viking}–${score.cleo} Team Cleo, winner: ${winner}${ranking}.`,
+    `Finished ${matchLabel(match)}, map: ${match.selectedMap || 'unknown map'}, score: Team 2 ${score.viking}–${score.cleo} Team 1, winner: ${winner}${ranking}.`,
   );
 }
 
@@ -1833,11 +1871,17 @@ function describeMatchup(counterMap) {
 }
 
 function favoriteCharacter(teamPlayMs) {
-  const cleo = teamPlayMs.cleo ?? 0;
-  const viking = teamPlayMs.viking ?? 0;
-  if (cleo === 0 && viking === 0) return 'None yet';
-  if (cleo === viking) return 'Both Cleo and Viking';
-  return cleo > viking ? 'Cleo' : 'Viking';
+  const rows = [
+    { name: 'Cleo', value: teamPlayMs.cleo ?? 0 },
+    { name: 'Viking', value: teamPlayMs.viking ?? 0 },
+    { name: 'Kaida', value: teamPlayMs.kaida ?? 0 },
+  ];
+  const best = Math.max(...rows.map((row) => row.value));
+  if (best <= 0) return 'None yet';
+  const leaders = rows.filter((row) => row.value === best).map((row) => row.name);
+  if (leaders.length === rows.length) return 'All fighters';
+  if (leaders.length > 1) return leaders.join(' and ');
+  return leaders[0];
 }
 
 function send(ws, obj) {

@@ -3,6 +3,7 @@ import {
   PLAYER,
   MAP,
   TEAMS,
+  BATTLE_TEAMS,
   SPRITE_ANIM,
   POWERUP,
   POWERUP_KINDS,
@@ -2562,7 +2563,7 @@ export class Renderer {
     ctx.restore();
 
     if (p.st) this.drawStunMarker(ctx, p, cx, plateTop + PLATE.height + PLATE.gap);
-    this.drawNameplate(ctx, p, team, cx, plateTop, isSelf);
+    this.drawNameplate(ctx, p, BATTLE_TEAMS[p.bt] ?? team, cx, plateTop, isSelf);
   }
 
   drawShieldChargeSwoosh(ctx, p, cx, feetY) {

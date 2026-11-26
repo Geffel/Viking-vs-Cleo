@@ -32,6 +32,12 @@ check('okand karaktar nekas', !!registry.setCharacter(created.id, guest.sessionI
 registry.setCharacter(created.id, host.sessionId, 'cleo');
 registry.setCharacter(created.id, guest.sessionId, 'viking');
 check('spelare kan valja karaktar', [...created.players.values()].every((p) => p.character));
+check('nya spelare balanseras mellan Team 1 och Team 2', created.players.get(host.sessionId).battleTeam === 'cleo' && created.players.get(guest.sessionId).battleTeam === 'viking');
+registry.setCharacter(created.id, host.sessionId, 'kaida');
+registry.setCharacter(created.id, guest.sessionId, 'kaida');
+check('samma karaktar kan valjas i bada lagen', [...created.players.values()].every((p) => p.character === 'kaida') && created.players.get(host.sessionId).battleTeam !== created.players.get(guest.sessionId).battleTeam);
+registry.setCharacter(created.id, host.sessionId, 'cleo');
+registry.setCharacter(created.id, guest.sessionId, 'viking');
 
 registry.setReady(created.id, host.sessionId, true);
 registry.setReady(created.id, guest.sessionId, true);
@@ -155,13 +161,14 @@ const p2Reconnect = registry.addLocalSeat(shared.id, sharedHost.sessionId, { typ
 check('gamepad reconnect ateraktiverar samma seat', p2Reconnect.seat?.id === 'P2' && p2Reconnect.seat.connected === true && shared.localSeats.size === 2);
 check('local seat maste valja karaktar fore ready', !!registry.setLocalSeatReady(shared.id, sharedHost.sessionId, 'P2', true).error);
 registry.setLocalSeatCharacter(shared.id, sharedHost.sessionId, 'P2', 'viking');
+registry.setLocalSeatBattleTeam(shared.id, sharedHost.sessionId, 'P2', 'viking');
 registry.setLocalSeatReady(shared.id, sharedHost.sessionId, 'P2', true);
 registry.setLocalSeatCharacter(shared.id, sharedHost.sessionId, 'P1', 'cleo');
 registry.setLocalSeatPlayer(shared.id, 'P2', 77);
 const withSeats = registry.snapshot(shared.id);
 const snapP1 = withSeats.localSeats.find((seat) => seat.id === 'P1');
 const snapP2 = withSeats.localSeats.find((seat) => seat.id === 'P2');
-check('local seat-val exponeras i snapshot', snapP2.character === 'viking' && snapP2.ready === true && snapP2.playerId === 77);
+check('local seat-val exponeras i snapshot', snapP2.character === 'viking' && snapP2.battleTeam === 'viking' && snapP2.ready === true && snapP2.playerId === 77);
 check('P1-seat speglar hostens karaktar', snapP1.character === 'cleo' && shared.players.get(sharedHost.sessionId).character === 'cleo');
 registry.addLocalSeat(shared.id, sharedHost.sessionId, { type: 'gamepad', index: 1 });
 registry.addLocalSeat(shared.id, sharedHost.sessionId, { type: 'gamepad', index: 2 });

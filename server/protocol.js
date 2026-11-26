@@ -1,4 +1,4 @@
-import { ACTION_SLOTS, GAME_MODE_IDS, LOCAL_SEAT_IDS, MAPS, PERFORMANCE_TEST, TEAM_IDS, FIGHTER_IDS } from '../shared/constants.js';
+import { ACTION_SLOTS, BATTLE_TEAM_IDS, GAME_MODE_IDS, LOCAL_SEAT_IDS, MAPS, PERFORMANCE_TEST, TEAM_IDS, FIGHTER_IDS } from '../shared/constants.js';
 import { validView } from '../shared/netcode.js';
 
 export const MAX_MESSAGE_BYTES = 4096;
@@ -7,6 +7,7 @@ const text = (value, max = 80) => typeof value === 'string' && value.length <= m
 const optional = (msg, key, check) => msg[key] === undefined || check(msg[key]);
 const seat = (value) => LOCAL_SEAT_IDS.includes(value);
 const character = (value) => FIGHTER_IDS.includes(value);
+const battleTeam = (value) => BATTLE_TEAM_IDS.includes(value);
 const actionIds = new Set(['jump', 'drop', 'melee', ...ACTION_SLOTS]);
 const action = (value) => actionIds.has(value);
 const device = (value) => record(value)
@@ -26,11 +27,13 @@ const validators = {
   setGameMode: (m) => GAME_MODE_IDS.includes(m.gameMode),
   wakeLocalSeat: (m) => device(m.inputDevice),
   setLocalSeatCharacter: (m) => seat(m.seatId) && character(m.character),
+  setLocalSeatBattleTeam: (m) => seat(m.seatId) && battleTeam(m.battleTeam),
   setLocalSeatReady: (m) => seat(m.seatId) && typeof m.ready === 'boolean',
   removeLocalSeat: (m) => seat(m.seatId),
   setLocalSeatConnected: (m) => device(m.inputDevice) && typeof m.connected === 'boolean',
   setReady: (m) => typeof m.ready === 'boolean',
   setCharacter: (m) => character(m.character),
+  setBattleTeam: (m) => battleTeam(m.battleTeam),
   trainingSwitchCharacter: (m) => character(m.character),
   voteMap: (m) => MAPS.some((map) => map.id === m.mapId) && optional(m, 'seatId', seat),
   move: (m) => typeof m.l === 'boolean' && typeof m.r === 'boolean' && optional(m, 'seatId', seat),

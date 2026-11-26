@@ -1,5 +1,5 @@
 import { Net } from '/js/net.js';
-import { Renderer } from '/js/render.js?v=8';
+import { Renderer } from '/js/render.js?v=9';
 import { AudioManager } from '/js/audio.js';
 import { Hud } from '/js/hud.js';
 import { AchievementsUi } from '/js/achievements.js';
@@ -12,6 +12,7 @@ import {
   ABILITIES,
   ABILITY_BINDS,
   BACKSTAB,
+  BATTLE_TEAMS,
   COMBO,
   CRIT,
   GAME_MODES,
@@ -111,6 +112,8 @@ const matchPlayerList = document.getElementById('match-player-list');
 const characterSelect = document.getElementById('character-select');
 const gameModeSetting = document.getElementById('game-mode-setting');
 const gameModeOwner = document.getElementById('game-mode-owner');
+const battleTeamSelect = document.getElementById('battle-team-select');
+const battleTeamSwap = document.getElementById('battle-team-swap');
 const readyToggle = document.getElementById('ready-toggle');
 const sharedScreenToggle = document.getElementById('shared-screen-toggle');
 const startMatchBtn = document.getElementById('start-match');
@@ -212,6 +215,8 @@ const SHARED_PAD_WAKE_DEADZONE = 0.65;
 const SHARED_PAD_BUTTON_DEADZONE = 0.5;
 const SHARED_CONFIRM_BUTTON = GAMEPAD_BINDS.jump.button ?? 0;
 const SHARED_CANCEL_BUTTON = 1;
+const SHARED_TEAM_ONE_BUTTON = 4;
+const SHARED_TEAM_TWO_BUTTON = 5;
 const SHARED_WAKE_BUTTONS = new Set([SHARED_CONFIRM_BUTTON, SHARED_CANCEL_BUTTON, 12, 13, 14, 15]);
 
 const clientId = loadClientId();
@@ -381,6 +386,23 @@ gameModeSetting?.addEventListener('click', (e) => {
   if (!btn || btn.disabled || !net.match) return;
   lobbyError.textContent = '';
   net.setGameMode(btn.dataset.gameMode);
+});
+
+battleTeamSelect?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-battle-team]');
+  if (!btn || btn.disabled || !net.match) return;
+  lobbyError.textContent = '';
+  if (isSharedScreenMatch(net.match)) net.setLocalSeatBattleTeam(HOST_SEAT_ID, btn.dataset.battleTeam);
+  else net.setBattleTeam(btn.dataset.battleTeam);
+});
+
+battleTeamSwap?.addEventListener('click', () => {
+  const match = net.match;
+  if (!match) return;
+  const source = isSharedScreenMatch(match) ? localSeatById(match, HOST_SEAT_ID) : currentMatchPlayer(match);
+  const next = source?.battleTeam === 'viking' ? 'cleo' : 'viking';
+  if (isSharedScreenMatch(match)) net.setLocalSeatBattleTeam(HOST_SEAT_ID, next);
+  else net.setBattleTeam(next);
 });
 
 readyToggle.addEventListener('click', () => {
@@ -1453,6 +1475,7 @@ function renderMatchRoom(match) {
     }
     if (matchPlayerList) matchPlayerList.innerHTML = '';
     if (gameModeSetting) gameModeSetting.hidden = true;
+    if (battleTeamSelect) battleTeamSelect.hidden = true;
     if (sharedScreenToggle) sharedScreenToggle.hidden = true;
     if (mapVote) mapVote.hidden = true;
     if (roundResults) roundResults.hidden = true;
@@ -1499,6 +1522,23 @@ function renderMatchRoom(match) {
         (selectedMap ? ` - Map: ${selectedMap}` : '');
 
   characterSelect.hidden = !canPick;
+  const teamBattle = !isFreeForAllMatch(match);
+  const teamChoiceSource = sharedScreen ? hostSeat : me;
+  if (battleTeamSelect) {
+    battleTeamSelect.hidden = !canPick || !teamBattle || soloTest;
+    const teamHint = battleTeamSelect.querySelector('.select-kicker span');
+    if (teamHint) teamHint.textContent = sharedScreen ? 'P1 clicks · controllers use LB / RB' : 'independent from fighter';
+    const rosterForCounts = sharedScreen ? localSeats : match.players;
+    for (const button of battleTeamSelect.querySelectorAll('[data-battle-team]')) {
+      const selected = button.dataset.battleTeam === teamChoiceSource?.battleTeam;
+      const count = rosterForCounts.filter((player) => player.battleTeam === button.dataset.battleTeam).length;
+      button.classList.toggle('on', selected);
+      button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      button.disabled = !canPick;
+      const label = button.querySelector('small');
+      if (label) label.textContent = `${count} ${count === 1 ? 'player' : 'players'}`;
+    }
+  }
 
   if (gameModeSetting) {
     gameModeSetting.hidden = !inMatchLobby || soloTest;
@@ -1526,7 +1566,7 @@ function renderMatchRoom(match) {
   const readySource = sharedScreen ? hostSeat : me;
   readyToggle.textContent = readySource?.ready ? 'Ready' : 'Ready up';
   readyToggle.classList.toggle('on', !!readySource?.ready);
-  readyToggle.disabled = !inMatchLobby || sharedScreen || soloTest || !readySource?.character;
+  readyToggle.disabled = !inMatchLobby || sharedScreen || soloTest || !readySource?.character || (teamBattle && !readySource?.battleTeam);
 
   if (sharedScreenToggle) {
     const canToggleSharedScreen = isHost && inMatchLobby && !soloTest;
@@ -1535,7 +1575,8 @@ function renderMatchRoom(match) {
     sharedScreenToggle.disabled = blockedByGuests;
     sharedScreenToggle.classList.toggle('on', sharedScreen);
     sharedScreenToggle.setAttribute('aria-pressed', sharedScreen ? 'true' : 'false');
-    sharedScreenToggle.textContent = sharedScreen ? 'Shared screen on' : 'Shared screen';
+    const state = sharedScreenToggle.querySelector('small');
+    if (state) state.textContent = sharedScreen ? 'On' : 'Off';
     sharedScreenToggle.title = blockedByGuests ? 'Only available when the host is the only online player.' : '';
   }
 
@@ -1546,7 +1587,7 @@ function renderMatchRoom(match) {
     ? sharedStartTitle(match, localSeats)
     : match.allCharactersChosen
       ? ''
-      : 'Everyone must pick a character first.';
+      : teamBattle ? 'Everyone must pick a team and fighter first.' : 'Everyone must pick a character first.';
   resetMatchBtn.hidden = !isHost || !inResults;
   if (leaveMatchFallback) leaveMatchFallback.hidden = inResults;
   if (leaveMatchBtn) leaveMatchBtn.hidden = !inResults;
@@ -1555,36 +1596,47 @@ function renderMatchRoom(match) {
   renderRoundResults(match);
 
   const roster = sharedScreen ? localSeats : match.players;
-  matchPlayerList.innerHTML = roster
-    .map(
-      (player) => {
-        const character = player.character ?? '';
-        const accent = characterColor(character);
-        const displayName = sharedScreen ? player.name ?? player.id : player.n;
-        const avatar = character
-          ? `<img src="${fighterPresentationAsset(character)}" alt="" />`
-          : `<span class="avatar-empty">?</span>`;
-        const isHostRow = sharedScreen ? player.id === HOST_SEAT_ID : player.id === match.hostId;
-        const inputLabel = sharedScreen ? localSeatInputLabel(player) : '';
-        const readyLabel = sharedScreen ? (player.character ? 'Picked' : 'Choosing') : player.ready ? 'Ready' : 'Not ready';
-        return `
-        <div class="match-player ${player.ready ? 'ready' : 'not-ready'} ${sharedScreen ? 'local-seat' : ''} ${
-          sharedScreen && player.connected === false ? 'disconnected' : ''
-        }" data-session-id="${player.id}" style="--player-accent:${accent}">
-          <span class="player-avatar ${escapeHtml(character)}">${avatar}</span>
-          <span class="player-copy">
-            <span class="player-name-line">
-              <b>${escapeHtml(displayName)}</b>
-              ${isHostRow ? '<span class="host-mark">&#9819; host</span>' : ''}
-              ${inputLabel ? `<span class="host-mark local-device">${escapeHtml(inputLabel)}</span>` : ''}
-            </span>
-            <span class="player-character">${escapeHtml(sharedScreen ? localSeatStatus(player, match) : playerStatus(player, match))}</span>
+  const rowMarkup = (player) => {
+    const character = player.character ?? '';
+    const accent = characterColor(character);
+    const displayName = sharedScreen ? player.name ?? player.id : player.n;
+    const avatar = character
+      ? `<img src="${fighterPresentationAsset(character)}" alt="" />`
+      : `<span class="avatar-empty">?</span>`;
+    const isHostRow = sharedScreen ? player.id === HOST_SEAT_ID : player.id === match.hostId;
+    const inputLabel = sharedScreen ? localSeatInputLabel(player) : '';
+    const readyLabel = sharedScreen ? (player.character ? 'Picked' : 'Choosing') : player.ready ? 'Ready' : 'Not ready';
+    const sideName = BATTLE_TEAMS[player.battleTeam]?.name ?? 'No team';
+    return `
+      <div class="match-player ${player.ready ? 'ready' : 'not-ready'} ${sharedScreen ? 'local-seat' : ''} ${
+        sharedScreen && player.connected === false ? 'disconnected' : ''
+      }" data-session-id="${player.id}" data-battle-team="${escapeHtml(player.battleTeam ?? '')}" style="--player-accent:${accent}">
+        <span class="player-avatar ${escapeHtml(character)}">${avatar}</span>
+        <span class="player-copy">
+          <span class="player-name-line">
+            <b>${escapeHtml(displayName)}</b>
+            ${isHostRow ? '<span class="host-mark">&#9819; host</span>' : ''}
+            ${inputLabel ? `<span class="host-mark local-device">${escapeHtml(inputLabel)}</span>` : ''}
           </span>
-          <span class="ready-badge ${player.ready || (sharedScreen && player.character) ? 'ready' : ''}">${readyLabel}</span>
-        </div>`;
-      },
-    )
-    .join('');
+          <span class="player-character">${escapeHtml(sharedScreen ? localSeatStatus(player, match) : playerStatus(player, match))}${teamBattle ? ` · ${escapeHtml(sideName)}` : ''}</span>
+        </span>
+        <span class="ready-badge ${player.ready || (sharedScreen && player.character) ? 'ready' : ''}">${readyLabel}</span>
+      </div>`;
+  };
+
+  if (teamBattle) {
+    matchPlayerList.innerHTML = ['cleo', 'viking'].map((battleTeam) => {
+      const members = roster.filter((player) => player.battleTeam === battleTeam);
+      const team = BATTLE_TEAMS[battleTeam];
+      return `
+        <section class="roster-team ${battleTeam}" data-roster-team="${battleTeam}">
+          <header><b>${team.name}</b><span>${members.length} player${members.length === 1 ? '' : 's'}</span></header>
+          <div class="roster-team-players">${members.map(rowMarkup).join('') || '<div class="empty-team">Choose this team</div>'}</div>
+        </section>`;
+    }).join('<div class="roster-vs">VS</div>');
+  } else {
+    matchPlayerList.innerHTML = roster.map(rowMarkup).join('');
+  }
 }
 
 function routeForMatch(match, previousPhase = lastMatchPhase) {
@@ -1706,7 +1758,8 @@ function syncGamepadCursor(match = net.match) {
 
 function sharedCanStartMatch(match, seats = sharedSeatsFor(match)) {
   if (!isSharedScreenMatch(match)) return false;
-  return seats.length >= 2 && seats.every((seat) => !!seat.character);
+  const needsTeam = !isFreeForAllMatch(match);
+  return seats.length >= 2 && seats.every((seat) => !!seat.character && (!needsTeam || !!seat.battleTeam));
 }
 
 function sharedStartTitle(match, seats = sharedSeatsFor(match)) {
@@ -1715,6 +1768,8 @@ function sharedStartTitle(match, seats = sharedSeatsFor(match)) {
 
   const missing = seats.filter((seat) => !seat.character).map((seat) => seat.id);
   if (missing.length) return `${missing.join(', ')} must pick a fighter first.`;
+  const missingTeam = seats.filter((seat) => !seat.battleTeam).map((seat) => seat.id);
+  if (missingTeam.length) return `${missingTeam.join(', ')} must pick a team first.`;
   return 'Every local player must pick a fighter first.';
 }
 
@@ -1816,6 +1871,14 @@ function syncSharedSeatGamepad(match, gamepad, index) {
     const navDir = xDir || yDir;
     const previousNavDir = previous.xDir || previous.yDir;
     if (navDir && navDir !== previousNavDir) moveSeatCursor(seat.id, navDir);
+    if (!isFreeForAllMatch(match)) {
+      if (buttons.has(SHARED_TEAM_ONE_BUTTON) && !previous.buttons.has(SHARED_TEAM_ONE_BUTTON)) {
+        net.setLocalSeatBattleTeam(seat.id, 'cleo');
+      }
+      if (buttons.has(SHARED_TEAM_TWO_BUTTON) && !previous.buttons.has(SHARED_TEAM_TWO_BUTTON)) {
+        net.setLocalSeatBattleTeam(seat.id, 'viking');
+      }
+    }
     if (buttons.has(SHARED_CONFIRM_BUTTON) && !previous.buttons.has(SHARED_CONFIRM_BUTTON)) {
       net.setLocalSeatCharacter(seat.id, characterAtSeatCursor(seat));
     }
@@ -2057,13 +2120,13 @@ function renderRoundResults(match) {
   roundResults.style.setProperty('--winner-border', winner ? `${winnerColor}0.4)` : 'rgba(255,209,102,0.42)');
   roundResultTitle.textContent = freeForAll
     ? ffaWinner ? `${ffaWinner.name} wins Free for All` : 'Free for All ends in a draw'
-    : winner ? `Team ${characterLabel(winner)} is victorious` : 'The round ends in a draw';
+    : winner ? `${BATTLE_TEAMS[winner]?.name ?? 'Team'} is victorious` : 'The round ends in a draw';
   roundResultScore.classList.toggle('ffa', freeForAll);
   roundResultScore.innerHTML = freeForAll
     ? `<span>${ffaWinner ? 'Winner' : 'Top score'}</span><strong class="${(ffaWinner ?? podium[0])?.team === 'viking' ? 'viking-score' : 'cleo-score'}">${ffaTopKills}</strong><span>Kills</span>`
-    : `<span>Team Cleo</span><strong class="cleo-score">${cleo}</strong>
+    : `<span>Team 1</span><strong class="cleo-score">${cleo}</strong>
        <i>VS</i>
-       <strong class="viking-score">${viking}</strong><span>Team Viking</span>`;
+       <strong class="viking-score">${viking}</strong><span>Team 2</span>`;
   roundResultPodium.innerHTML = podium.length
     ? podium.map((player, index) => resultPodiumCard(player, index, freeForAll)).join('')
     : '<div class="podium-empty">No individual ranking — no kills or damage were recorded</div>';
@@ -2089,7 +2152,7 @@ function renderRoundResults(match) {
 function resultPodiumCard(player, index, freeForAll = false) {
   const rank = Math.max(1, Math.min(3, Number(player?.rank) || index + 1));
   const team = CHARACTER_IDS.includes(player?.team) ? player.team : 'viking';
-  const teamName = freeForAll ? characterLabel(team) : TEAMS[team].name;
+  const teamName = freeForAll ? characterLabel(team) : BATTLE_TEAMS[player?.battleTeam]?.name ?? 'Team';
   const label = rank === 1 ? (freeForAll ? 'Top fighter' : 'MVP') : rank === 2 ? 'Runner up' : 'Third place';
   const kills = Math.max(0, Number(player?.kills) || 0);
   const deaths = Math.max(0, Number(player?.deaths) || 0);

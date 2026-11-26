@@ -1,4 +1,4 @@
-export const PROFILE_DATABASE_VERSION = 3;
+export const PROFILE_DATABASE_VERSION = 4;
 
 export const PROFILE_SCHEMA_SQL = `
   PRAGMA foreign_keys = ON;
@@ -33,6 +33,7 @@ export const PROFILE_SCHEMA_SQL = `
     last_seen_at INTEGER NOT NULL DEFAULT 0 CHECK (last_seen_at >= 0),
     cleo_play_ms INTEGER NOT NULL DEFAULT 0 CHECK (cleo_play_ms >= 0),
     viking_play_ms INTEGER NOT NULL DEFAULT 0 CHECK (viking_play_ms >= 0),
+    kaida_play_ms INTEGER NOT NULL DEFAULT 0 CHECK (kaida_play_ms >= 0),
     stats_json TEXT NOT NULL,
     achievements_json TEXT NOT NULL,
     created_at INTEGER NOT NULL,
@@ -118,5 +119,9 @@ export function migrateProfileSchema(db) {
   }
   if (!columns.has('force_password_change')) {
     db.exec('ALTER TABLE accounts ADD COLUMN force_password_change INTEGER NOT NULL DEFAULT 0 CHECK (force_password_change IN (0, 1))');
+  }
+  const profileColumns = new Set(db.prepare('PRAGMA table_info(profiles)').all().map((row) => row.name));
+  if (!profileColumns.has('kaida_play_ms')) {
+    db.exec('ALTER TABLE profiles ADD COLUMN kaida_play_ms INTEGER NOT NULL DEFAULT 0 CHECK (kaida_play_ms >= 0)');
   }
 }

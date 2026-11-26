@@ -12,7 +12,7 @@ export function buildRoundResult(game, finalScore = game?.score) {
   const freeForAll = game?.gameMode === GAME_MODES.freeForAll;
   const winner = freeForAll ? null : score.cleo === score.viking ? null : score.cleo > score.viking ? 'cleo' : 'viking';
   const participants = aggregateParticipants(game);
-  const eligible = winner ? participants.filter((player) => player.team === winner) : participants;
+  const eligible = winner ? participants.filter((player) => player.battleTeam === winner) : participants;
   const performed = eligible.filter((player) => player.kills > 0 || player.damageDealt > 0);
   performed.sort(comparePerformance);
   const mvp = performed[0] ?? null;
@@ -42,10 +42,11 @@ function aggregateParticipants(game) {
   for (const player of source) {
     if (!player || player.bot || !TEAM_IDS.has(player.team)) continue;
     const profileId = nonNegativeInt(player.profileId);
-    const key = profileId ? `profile:${profileId}:${player.team}` : `player:${nonNegativeInt(player.id)}`;
+    const key = profileId ? `profile:${profileId}:${player.team}:${player.battleTeam ?? ''}` : `player:${nonNegativeInt(player.id)}`;
     const current = rows.get(key) ?? {
       name: cleanName(player.name),
       team: player.team,
+      battleTeam: player.battleTeam ?? (player.team === 'cleo' || player.team === 'viking' ? player.team : null),
       profileId,
       kills: 0,
       deaths: 0,

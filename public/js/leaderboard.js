@@ -281,10 +281,10 @@ function renderFactionWar() {
     leadEl.textContent = 'Teams are tied';
     leadEl.style.color = '#ffd166';
   } else if (cleoPct > vikingPct) {
-    leadEl.textContent = 'Team Cleo leads the arena';
+    leadEl.textContent = 'Team 1 leads the arena';
     leadEl.style.color = '#ff4d9d';
   } else {
-    leadEl.textContent = 'Team Viking leads the arena';
+    leadEl.textContent = 'Team 2 leads the arena';
     leadEl.style.color = '#4dc3ff';
   }
 }
@@ -375,7 +375,7 @@ function tickerItems() {
 
   for (const match of liveMatches.slice(0, 4)) {
     const score = match.liveScore ?? match.finalScore ?? {};
-    items.push(`${match.title ?? `Match ${match.id}`} is ${phaseLabel(match.phase)} / Team Cleo ${score.cleo ?? 0} - ${score.viking ?? 0} Team Viking`);
+    items.push(`${match.title ?? `Match ${match.id}`} is ${phaseLabel(match.phase)} / Team 1 ${score.cleo ?? 0} - ${score.viking ?? 0} Team 2`);
   }
 
   for (const entry of state.rows.slice(0, 5)) {

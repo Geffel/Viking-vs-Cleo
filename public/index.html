@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/css/style.css?v=8" />
+    <link rel="stylesheet" href="/css/style.css?v=9" />
   </head>
   <body>
     <div id="stage">
@@ -18,9 +18,9 @@
         <button id="leave" type="button" hidden>Return to menu</button>
 
         <div id="scoreboard">
-          <div class="team cleo"><span class="label">Team Cleo</span><span class="pts" id="score-cleo">0</span></div>
+          <div class="team cleo"><span class="label">Team 1</span><span class="pts" id="score-cleo">0</span></div>
           <div class="match-clock" id="match-clock" aria-label="Match timer" hidden>6:00</div>
-          <div class="team viking"><span class="pts" id="score-viking">0</span><span class="label">Team Viking</span></div>
+          <div class="team viking"><span class="pts" id="score-viking">0</span><span class="label">Team 2</span></div>
         </div>
 
         <div id="killfeed"></div>
@@ -356,9 +356,22 @@
                   <span>Game mode</span>
                   <small id="game-mode-owner">Host chooses</small>
                 </div>
-                <div class="game-mode-options" role="group" aria-label="Choose game mode">
-                  <button type="button" data-game-mode="teamBattle">Team Battle</button>
-                  <button type="button" data-game-mode="freeForAll">Free for All</button>
+                <div class="lobby-mode-controls">
+                  <div class="game-mode-options" role="group" aria-label="Choose game mode">
+                    <button type="button" data-game-mode="teamBattle">Team Fight</button>
+                    <button type="button" data-game-mode="freeForAll">Free for All</button>
+                  </div>
+                  <button id="shared-screen-toggle" type="button" hidden aria-pressed="false">
+                    <span>Shared screen</span><i aria-hidden="true"></i><small>Off</small>
+                  </button>
+                </div>
+              </div>
+              <div class="battle-team-select" id="battle-team-select" hidden>
+                <div class="select-kicker">Choose your team <span>independent from fighter</span></div>
+                <div class="battle-team-options" role="group" aria-label="Choose team">
+                  <button class="team-one" type="button" data-battle-team="cleo"><b>Team 1</b><small>0 players</small></button>
+                  <button class="team-swap" id="battle-team-swap" type="button" aria-label="Switch team">&#8644;</button>
+                  <button class="team-two" type="button" data-battle-team="viking"><b>Team 2</b><small>0 players</small></button>
                 </div>
               </div>
               <div class="select-kicker">Choose your fighter <span>changing resets ready</span></div>
@@ -384,7 +397,6 @@
               </div>
               <div class="match-actions">
                 <button id="ready-toggle" type="button">Ready up</button>
-                <button id="shared-screen-toggle" type="button" hidden>Shared screen</button>
                 <button id="start-match" type="button" hidden>Start match</button>
               </div>
             </div>
@@ -515,6 +527,6 @@
 
     <div id="conn" hidden>Connecting...</div>
 
-    <script type="module" src="/js/main.js?v=8"></script>
+    <script type="module" src="/js/main.js?v=9"></script>
   </body>
 </html>

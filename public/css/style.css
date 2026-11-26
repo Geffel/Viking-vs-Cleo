@@ -3804,6 +3804,106 @@ body {
   gap: 7px;
 }
 
+.lobby-mode-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+#shared-screen-toggle {
+  display: grid;
+  grid-template-columns: auto 30px auto;
+  align-items: center;
+  gap: 7px;
+  min-width: 158px;
+  padding: 7px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.18);
+  color: rgba(242, 245, 255, 0.58);
+  font: 700 10px "Oswald", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  clip-path: var(--slash);
+}
+
+#shared-screen-toggle i {
+  position: relative;
+  width: 30px;
+  height: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+#shared-screen-toggle i::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(242, 245, 255, 0.45);
+  transition: 160ms ease;
+}
+
+#shared-screen-toggle small { color: rgba(242, 245, 255, 0.38); }
+
+#shared-screen-toggle.on {
+  border-color: #c58bff;
+  background: rgba(197, 139, 255, 0.14);
+  color: #d8b5ff;
+}
+
+#shared-screen-toggle.on i { border-color: #c58bff; }
+#shared-screen-toggle.on i::after { left: 17px; background: #d8b5ff; box-shadow: 0 0 8px #c58bff; }
+#shared-screen-toggle.on small { color: #d8b5ff; }
+
+.battle-team-select { margin-bottom: 12px; }
+.battle-team-select[hidden] { display: none; }
+.battle-team-select .select-kicker { margin-bottom: 7px; }
+
+.battle-team-options {
+  display: grid;
+  grid-template-columns: 1fr 34px 1fr;
+  gap: 7px;
+}
+
+.battle-team-options button {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.2);
+  color: rgba(242, 245, 255, 0.55);
+  clip-path: var(--slash);
+}
+
+.battle-team-options button b,
+.battle-team-options button small { display: block; }
+.battle-team-options button b { font: 15px "Anton", sans-serif; letter-spacing: 0.08em; text-transform: uppercase; }
+.battle-team-options button small { margin-top: 1px; font-size: 9px; letter-spacing: 0.08em; }
+.battle-team-options .team-one.on { border-color: var(--cleo); background: rgba(255, 77, 157, 0.14); color: #ff9bc8; }
+.battle-team-options .team-two.on { border-color: var(--viking); background: rgba(77, 195, 255, 0.14); color: #9ee2ff; }
+.battle-team-options .team-swap { padding: 0; color: var(--gold); font-size: 18px; }
+
+.roster-team {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.025);
+  clip-path: var(--cut);
+}
+
+.roster-team.cleo { border-top: 3px solid var(--cleo); }
+.roster-team.viking { border-top: 3px solid var(--viking); }
+.roster-team > header { display: flex; align-items: center; justify-content: space-between; padding: 8px 11px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.roster-team > header b { font: 15px "Anton", sans-serif; letter-spacing: 0.1em; text-transform: uppercase; }
+.roster-team.cleo > header b { color: #ff9bc8; }
+.roster-team.viking > header b { color: #9ee2ff; }
+.roster-team > header span { color: rgba(242, 245, 255, 0.4); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; }
+.roster-team-players { display: grid; gap: 6px; padding: 7px; }
+.roster-team-players .match-player { padding: 7px 9px 7px 7px; }
+.roster-vs { align-self: center; color: var(--gold); font: 13px "Anton", sans-serif; letter-spacing: 0.08em; text-align: center; }
+.empty-team { padding: 13px; color: rgba(242, 245, 255, 0.3); font-size: 10px; letter-spacing: 0.09em; text-align: center; text-transform: uppercase; }
+
 .game-mode-options button {
   min-width: 0;
   padding: 8px 9px;
@@ -3984,7 +4084,6 @@ body {
 }
 
 #ready-toggle,
-#shared-screen-toggle,
 #start-match {
   width: 100%;
   padding: 15px;
@@ -4002,20 +4101,6 @@ body {
 #ready-toggle.on {
   border-color: transparent;
   background: var(--green);
-  color: var(--bg);
-}
-
-#shared-screen-toggle {
-  border: 2px solid rgba(255, 209, 102, 0.6);
-  background: transparent;
-  color: var(--gold);
-  font-family: "Anton", sans-serif;
-  clip-path: var(--slash);
-}
-
-#shared-screen-toggle.on {
-  border-color: transparent;
-  background: linear-gradient(120deg, var(--gold), var(--viking));
   color: var(--bg);
 }
 

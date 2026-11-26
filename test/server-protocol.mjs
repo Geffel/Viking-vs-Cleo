@@ -14,6 +14,13 @@ assert.deepEqual(parseClientMessage(JSON.stringify({ t: 'setGameMode', gameMode:
   t: 'setGameMode', gameMode: 'freeForAll',
 });
 assert.equal(parseClientMessage(JSON.stringify({ t: 'setGameMode', gameMode: 'royale' })), null);
+assert.deepEqual(parseClientMessage(JSON.stringify({ t: 'setBattleTeam', battleTeam: 'cleo' })), {
+  t: 'setBattleTeam', battleTeam: 'cleo',
+});
+assert.deepEqual(parseClientMessage(JSON.stringify({ t: 'setLocalSeatBattleTeam', seatId: 'P2', battleTeam: 'viking' })), {
+  t: 'setLocalSeatBattleTeam', seatId: 'P2', battleTeam: 'viking',
+});
+assert.equal(parseClientMessage(JSON.stringify({ t: 'setBattleTeam', battleTeam: 'kaida' })), null);
 function connect(cookie = server.authCookies[0], origin = server.origin, url = server.url) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(url, { headers: { Origin: origin, ...(cookie ? { Cookie: cookie } : {}) } });
@@ -36,7 +43,7 @@ try {
   const performancePage = await fetch(`${server.origin}/performance-test`);
   assert.equal(performancePage.status, 200);
   assert.match(performancePage.headers.get('cache-control') ?? '', /no-store/);
-  assert.match(await performancePage.text(), /\/js\/main\.js\?v=8/);
+  assert.match(await performancePage.text(), /\/js\/main\.js\?v=9/);
 
   assert.equal(await rejectedUpgrade('', server.origin), 401, 'a handwritten anonymous WebSocket is rejected');
   assert.equal(await rejectedUpgrade('vvc_session=%', server.origin), 401,
