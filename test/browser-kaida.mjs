@@ -12,6 +12,16 @@ try {
   await context.addCookies([{name:'vvc_session',value:decodeURIComponent(server.authCookies[0].split('=',2)[1]),url:server.origin}]);
   const page=await context.newPage(), errors=[];
   page.on('pageerror',e=>errors.push(e.message));
+  // Melee cooldown lasts only 250 ms. Polling the rendered page can miss that
+  // window when the suite runs browsers in parallel. Observe the authoritative
+  // cast FX at the socket boundary, before pressing each real keyboard key.
+  let pendingCast = null;
+  page.on('websocket', socket => socket.on('framereceived', frame => {
+    const message = JSON.parse(String(frame.payload));
+    if (message.t !== 'state' || !pendingCast) return;
+    if (message.fx.some(fx => fx.id === pendingCast.id && fx.slot === pendingCast.slot
+      && (fx.k === 'swing' || fx.k === 'kaida_cast'))) pendingCast.resolve();
+  }));
   await page.goto(server.origin);
   await page.locator('#create-match').click();
   await page.locator('#match-room').waitFor({state:'visible',timeout:10000});
@@ -47,10 +57,22 @@ try {
   for(const [key,slot] of [['q','m1'],['e','m2'],['1','a1'],['2','a2'],['3','a3'],['4','a4'],['5','a5']]) {
     console.log('Testing',slot);
     if(slot==='m2') await page.waitForFunction(()=>![...window.vvc.net.latest.players.values()].find(p=>p.tm==='kaida')?.cd?.m1,null,{timeout:60000});
-    await page.keyboard.press(key);
-    await page.waitForFunction(slot=>[...window.vvc.net.latest.players.values()].find(p=>p.tm==='kaida')?.cd?.[slot]>0,slot,{timeout:60000});
+    const id = await page.evaluate(() => window.vvc.net.selfId);
+    let timer;
+    const accepted = new Promise((resolve, reject) => {
+      pendingCast = { id, slot, resolve };
+      timer = setTimeout(() => reject(new Error(`Server did not execute Kaida ${slot}`)), 10000);
+    });
+    try {
+      await page.keyboard.press(key);
+      await accepted;
+    } finally {
+      clearTimeout(timer);
+      pendingCast = null;
+    }
     if(slot==='a3') {
       await page.waitForFunction(()=>[...window.vvc.net.latest.players.values()].find(p=>p.tm==='kaida')?.wc===2);
+      await page.waitForFunction(()=>document.querySelector('.ability[data-slot="a3"] .timer')?.textContent==='2');
       assert.equal(await page.locator('.ability[data-slot="a3"] .timer').textContent(),'2');
     }
     await page.waitForTimeout(slot==='a4'?1900:slot==='a2'?900:400);

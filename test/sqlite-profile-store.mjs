@@ -104,7 +104,7 @@ function makeSnapshot(points) {
     version: 4, nextProfileId: 3, globalStats: { factionWins: { cleo: 2, viking: 1 } },
     profiles: [
       { clientId: 'client-one', profileId: 1, name: 'One', points, playMs: 100, seen: 2, lastSeenAt: 10,
-        killsAgainst: { 2: 1 }, deathsBy: { 2: 2 }, teamPlayMs: { cleo: 60, viking: 40 },
+        killsAgainst: { 2: 1 }, deathsBy: { 2: 2 }, teamPlayMs: { cleo: 10, viking: 20, kaida: 30, diora: 35, future_fighter: 5 },
         stats: { matches: { played: 2 } }, achievements: { unlocked: { first_blood: 9 } } },
       { clientId: 'client-two', profileId: 2, name: 'Two', points: 2, playMs: 80, seen: 1, lastSeenAt: 11,
         killsAgainst: { 1: 2 }, deathsBy: { 1: 1 }, teamPlayMs: { cleo: 20, viking: 60 },

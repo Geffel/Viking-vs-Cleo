@@ -12,6 +12,7 @@ import {
   COMBO,
   CRIT,
   DAMAGE_BUFF,
+  FIGHTER_IDS,
   MELEE,
   MELEE_ATTACKS,
   MELEE_BINDS,
@@ -294,7 +295,7 @@ export function abilityText(id) {
 }
 
 function abilitiesHtml() {
-  return ['cleo', 'viking', 'kaida', 'diora']
+  return FIGHTER_IDS
     .map((team) => {
       const ab = ABILITIES[team];
       const melee = MELEE_ATTACKS[team];

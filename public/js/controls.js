@@ -13,7 +13,7 @@
 // i sin tur talar om for input-lagret, HUD:en och info-fliken att tangenterna
 // bytt plats.
 
-import { ABILITIES, KEYBIND_CATEGORIES, MELEE_ATTACKS, TEAMS } from '/shared/constants.js';
+import { ABILITIES, FIGHTER_IDS, KEYBIND_CATEGORIES, MELEE_ATTACKS, TEAMS } from '/shared/constants.js';
 import { abilityForPosition, onAbilityOrderChange } from '/js/ability-layout.js';
 import {
   bindings,
@@ -398,7 +398,7 @@ function rowDesc(slot) {
   const move = MOVE_COPY[slot];
   if (move) return escapeHtml(move.desc);
 
-  return ['cleo', 'viking', 'kaida', 'diora']
+  return FIGHTER_IDS
     .map((team) => {
       const info = infoFor(team, slot);
       if (!info) return '';
@@ -412,7 +412,7 @@ function iconMarkup(slot) {
   const move = MOVE_COPY[slot];
   if (move) return `<span class="kb-glyph">${move.glyph}</span>`;
 
-  return ['cleo', 'viking', 'kaida', 'diora']
+  return FIGHTER_IDS
     .map((team) => {
       const info = infoFor(team, slot);
       if (!info) return '';

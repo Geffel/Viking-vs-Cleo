@@ -3,13 +3,12 @@ import { startTestServer } from './test-server.mjs';
 
 const node = process.execPath;
 const logicTests = [
+  ['fighter-behavior', 'test/fighter-behavior.mjs'],
+  ['fighter-modules', 'test/fighter-modules.mjs'],
   ['kaida', 'test/kaida.mjs'],
   ['diora', 'test/diora.mjs'],
   ['diora-assets', 'test/diora-assets.mjs'],
-  ['browser-diora-assets', 'test/browser-diora-assets.mjs'],
-  ['ko-assets', 'test/ko-assets.mjs'],
   ['training-cooldowns', 'test/training-cooldowns.mjs'],
-  ['browser-kaida', 'test/browser-kaida.mjs'],
   ['documentation-links', 'test/documentation-links.mjs'],
   ['achievements', 'test/achievements.mjs'],
   ['hitreg', 'test/hitreg.mjs'],
@@ -32,12 +31,22 @@ const logicTests = [
   ['profile-kills', 'test/profile-kills.mjs'],
   ['profile-attribution', 'test/profile-attribution.mjs'],
   ['profile-boundaries', 'test/profile-boundaries.mjs'],
+  ['fighter-profiles', 'test/fighter-profiles.mjs'],
   ['sqlite-profile-store', 'test/sqlite-profile-store.mjs'],
   ['account-service', 'test/account-service.mjs'],
   ['profile-migration', 'test/profile-migration.mjs'],
   ['migration-http', 'test/migration-http.mjs'],
   ['auth-lifecycle-http', 'test/auth-lifecycle-http.mjs'],
   ['admin-http', 'test/admin-http.mjs'],
+];
+
+// Concurrent Chromium renderers can stall a test's rendered view past the
+// server's legitimate melee rewind limit. Keep real-time browser checks
+// isolated; pure logic and database tests still run in parallel.
+const browserTests = [
+  ['browser-diora-assets', 'test/browser-diora-assets.mjs'],
+  ['ko-assets', 'test/ko-assets.mjs'],
+  ['browser-kaida', 'test/browser-kaida.mjs'],
   ['browser-match-flow', 'test/browser-match-flow.mjs'],
   ['browser-gameplay-input', 'test/browser-gameplay-input.mjs'],
 ];
@@ -100,7 +109,15 @@ console.log('Kor direkttester parallellt...');
 const logicResults = await Promise.all(logicTests.map(([name, script]) => runNode(name, script)));
 for (const result of logicResults) printResult(result);
 
-const failedLogic = logicResults.filter((result) => result.code !== 0);
+console.log('\nKor webblasartester i foljd...');
+const browserResults = [];
+for (const [name, script] of browserTests) {
+  const result = await runNode(name, script);
+  browserResults.push(result);
+  printResult(result);
+}
+const checkedResults = [...logicResults, ...browserResults];
+const failedLogic = checkedResults.filter((result) => result.code !== 0);
 let smokeResult = null;
 if (!failedLogic.length) {
   console.log('\nKor smoke-test med tillfallig testserver...');
@@ -108,7 +125,7 @@ if (!failedLogic.length) {
   printResult(smokeResult);
 }
 
-const results = smokeResult ? [...logicResults, smokeResult] : logicResults;
+const results = smokeResult ? [...checkedResults, smokeResult] : checkedResults;
 const failed = results.filter((result) => result.code !== 0);
 console.log(`\nKlart pa ${(performance.now() - started).toFixed(0)} ms.`);
 

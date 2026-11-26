@@ -28,8 +28,12 @@ import {
   TRAINING,
 } from '../shared/constants.js';
 import { extrapolatePlayer, samplePlayer, validView } from '../shared/netcode.js';
-import { useKaida, updateKaida, parryKaida } from './kaida.js';
-import { useDiora, updateDiora, updateDioraImpacts } from './diora.js';
+import * as Cleo from './cleo.js';
+import * as Viking from './viking.js';
+import { FIGHTER_IMPLEMENTATIONS } from './fighters.js';
+import { clamp, overlaps, randInt, round, LONG_RANGE_FRAC, FULL_CHARGE_FRAC } from './combat-utils.js';
+import { updateKaida, parryKaida } from './kaida.js';
+import { updateDiora, updateDioraImpacts } from './diora.js';
 
 let nextId = 1;
 let nextGameId = 1;
@@ -38,8 +42,6 @@ const LOW_HP_FRAC = 0.25;
 const QUICK_DAMAGE_MS = 5000;
 const RECENT_HIT_MS = 5000;
 const HARPOON_SETUP_MS = 5000;
-const LONG_RANGE_FRAC = 0.8;
-const FULL_CHARGE_FRAC = 0.9;
 
 const freshMatchStats = () => ({
   kills: 0,
@@ -617,86 +619,7 @@ export class Game {
   }
 
   useAbility(p, id, t) {
-    if (p.team === 'kaida') return useKaida(this, p, id, t);
-    if (p.team === 'diora') return useDiora(this, p, id, t);
-    const cfg = ABILITY_TUNING[id];
-    const hpBefore = p.hp;
-    switch (id) {
-      case 'dash':
-        p.vx = p.facing * cfg.speed;
-        p.dashUntil = t + cfg.durationMs;
-        this.fx.push({ k: 'dash', id: p.id, x: p.x + PLAYER.w / 2, y: p.y + PLAYER.h / 2, f: p.facing, team: p.team });
-        return true;
-
-      case 'heal':
-        if (p.hp >= PLAYER.maxHp) return false;
-        p.hp = Math.min(PLAYER.maxHp, p.hp + cfg.amount);
-        this.fx.push({ k: 'heal', id: p.id, x: p.x + PLAYER.w / 2, y: p.y + PLAYER.h / 2 });
-        return { hpBefore, hpAfter: p.hp };
-
-      case 'blink':
-        this.clearStun(p);
-        return this.blink(p, cfg);
-
-      case 'powerShield':
-        p.shieldCharges = cfg.charges;
-        p.shieldSetBlocks = 0;
-        p.shieldUntil = t + cfg.durationMs;
-        this.fx.push({ k: 'power_shield', id: p.id, x: p.x + PLAYER.w / 2, y: p.y + PLAYER.h / 2, team: p.team, c: p.shieldCharges });
-        return { charges: p.shieldCharges };
-
-      case 'sandBlast':
-        this.sandBlast(p, cfg, t);
-        return true;
-
-      case 'chargedUppercut':
-        this.chargedUppercut(p, cfg, t);
-        return true;
-
-      case 'charge':
-        p.vx = p.facing * cfg.speed;
-        p.chargeUntil = t + cfg.durationMs;
-        p.chargeHits = new Set();
-        p.chargeType = 'charge';
-        this.fx.push({ k: 'charge', id: p.id, x: p.x + PLAYER.w / 2, y: p.y + PLAYER.h / 2, f: p.facing, team: p.team });
-        return true;
-
-      case 'shieldCharge':
-        this.clearStun(p);
-        p.vx = p.facing * cfg.speed;
-        p.chargeUntil = t + cfg.durationMs;
-        p.chargeHits = new Set();
-        p.chargeType = 'shield';
-        this.fx.push({ k: 'shield_charge', id: p.id, x: p.x + PLAYER.w / 2, y: p.y + PLAYER.h / 2, f: p.facing, team: p.team });
-        return true;
-
-      case 'axeThrow':
-        this.throwAxe(p, cfg, t);
-        return true;
-
-      case 'mushrooms':
-        p.berserkUntil = t + cfg.durationMs;
-        this.fx.push({ k: 'mushrooms', id: p.id, x: p.x + PLAYER.w / 2, y: p.y + PLAYER.h / 2, team: p.team });
-        return { durationMs: cfg.durationMs };
-
-      case 'lasso':
-        this.lasso(p, cfg, t);
-        return true;
-
-      case 'iceSpikes':
-        this.iceSpikes(p, cfg, t);
-        return true;
-
-      case 'slam':
-        if (p.onGround) return false; // maste vara i luften
-        p.vy = cfg.fallSpeed;
-        p.vx *= 0.3;
-        p.slamming = true;
-        return true;
-
-      default:
-        return false;
-    }
+    return FIGHTER_IMPLEMENTATIONS[p.team]?.(this, p, id, t) ?? false;
   }
 
   // ------------------------------------------------------------------- loop
@@ -737,51 +660,15 @@ export class Game {
 
   // -------------------------------------------------------------- formagor
 
-  blink(p, cfg) {
-    const fromX = p.x;
-    const fromY = p.y;
-    const wantedX = p.x + p.facing * cfg.distance;
-    const resolved = this.resolveBlinkX(p, clamp(wantedX, 0, WORLD.w - PLAYER.w), p.facing);
-    p.x = resolved.x;
-    p.vx = 0;
-    p.history.length = 0;
+  // Keep the existing Game API for callers; fighter implementations live in
+  // their own modules. Shared damage, physics and targeting stay in Game.
 
-    this.fx.push({
-      k: 'blink',
-      id: p.id,
-      x: fromX + PLAYER.w / 2,
-      y: fromY + PLAYER.h / 2,
-      tx: p.x + PLAYER.w / 2,
-      ty: p.y + PLAYER.h / 2,
-      f: p.facing,
-      team: p.team,
-    });
-    return {
-      hpBefore: p.hp,
-      fromX: round(fromX),
-      toX: round(p.x),
-      distance: round(Math.abs(p.x - fromX)),
-      throughPlayer: resolved.throughPlayer,
-      clamped: resolved.clamped,
-    };
+  blink(p, cfg) {
+    return Cleo.blink(this, p, cfg);
   }
 
   resolveBlinkX(p, x, facing) {
-    const gap = 0.5;
-    const requested = x;
-    let throughPlayer = false;
-
-    for (let guard = 0; guard < this.players.size; guard++) {
-      const blocker = this.playerOverlappingAt(p, x, p.y);
-      if (!blocker) return { x, throughPlayer, clamped: x !== requested };
-
-      throughPlayer = true;
-      const nextX = facing > 0 ? blocker.x + PLAYER.w + gap : blocker.x - PLAYER.w - gap;
-      const clamped = clamp(nextX, 0, WORLD.w - PLAYER.w);
-      if (clamped === x) return { x: clamped, throughPlayer, clamped: clamped !== requested };
-      x = clamped;
-    }
-    return { x, throughPlayer, clamped: x !== requested };
+    return Cleo.resolveBlinkX(this, p, x, facing);
   }
 
   playerOverlappingAt(p, x, y) {
@@ -794,185 +681,27 @@ export class Game {
   }
 
   sandBlast(p, cfg, t) {
-    const cx = p.x + PLAYER.w / 2;
-    const cy = p.y + PLAYER.h * 0.55;
-    this.fx.push({
-      k: 'sand_blast',
-      id: p.id,
-      x: cx,
-      y: cy,
-      f: p.facing,
-      team: p.team,
-      r: cfg.range,
-      nh: cfg.nearHalfHeight,
-      fh: cfg.farHalfHeight,
-    });
-
-    const target = this.findSandBlastTarget(p, cfg, cx, cy);
-    if (!target) return;
-
-    const meta = { cause: 'sandBlast', abilityId: 'sandBlast' };
-    if (this.negateIncomingAttack(target, p, t, meta)) return;
-
-    const dmg = randInt(cfg.damageMin, cfg.damageMax);
-    this.stun(target, cfg.stunMs, t, { source: p, cause: 'sandBlast' });
-    this.damage(target, p, dmg, p.facing * cfg.knockbackX, cfg.knockbackY, t, meta);
-    this.fx.push({ k: 'stun', id: target.id, x: target.x + PLAYER.w / 2, y: target.y + PLAYER.h * 0.18 });
+    return Cleo.sandBlast(this, p, cfg, t);
   }
 
-  /** Cleos tunga narstridsformaga. Bara den narmaste fienden i slagytan traffas. */
   chargedUppercut(p, cfg, t) {
-    const box = uppercutBox(p, cfg);
-    const cx = p.x + PLAYER.w / 2;
-    const cy = p.y + PLAYER.h * 0.46;
-    this.fx.push({
-      k: 'charged_uppercut',
-      id: p.id,
-      x: cx,
-      y: cy,
-      f: p.facing,
-      team: p.team,
-      bx: round(box.x),
-      by: round(box.y),
-      bw: round(box.w),
-      bh: round(box.h),
-    });
-
-    let target = null;
-    let bestDist = Infinity;
-    for (const o of this.players.values()) {
-      if (!this.isEnemy(p, o) || o.dead) continue;
-      if (!overlaps(box, { x: o.x, y: o.y, w: PLAYER.w, h: PLAYER.h })) continue;
-      const distance = Math.abs(o.x + PLAYER.w / 2 - cx);
-      if (distance < bestDist) {
-        target = o;
-        bestDist = distance;
-      }
-    }
-    if (!target) return;
-
-    const meta = { cause: 'chargedUppercut', abilityId: 'chargedUppercut' };
-    if (this.negateIncomingAttack(target, p, t, meta)) return;
-
-    // rng i tester kan medvetet vara exakt 1; clampen haller det dokumenterade
-    // skadespannet aven da (Math.random() ar annars alltid mindre an 1).
-    const damage = Math.min(cfg.damageMax, this.rollDamage(cfg.damageMin, cfg.damageMax));
-    this.damage(target, p, damage, 0, cfg.launchVelocity, t, meta);
-    if (!target.dead) {
-      target.uppercutLaunchUntil = t + cfg.launchWindowMs;
-      target.uppercutLaunchedBy = p.id;
-      // Offret ar hjalplost under hela flygturen - inga kvarvarande rusningar,
-      // kanaler eller redan startade slag far fortsatta i luften.
-      target.dashUntil = 0;
-      target.chargeUntil = 0;
-      target.chargeHits = null;
-      target.chargeType = null;
-      target.channel = null;
-      target.swing = null;
-      target.swingUntil = 0;
-    }
+    return Cleo.chargedUppercut(this, p, cfg, t);
   }
 
   iceSpikes(p, cfg, t) {
-    const cx = p.x + PLAYER.w / 2;
-    const groundY = p.y + PLAYER.h;
-    const count = this.iceSpikeGroundCount(cx, groundY, p.facing, cfg);
-    if (count <= 0) return;
-    this.fx.push({
-      k: 'ice_spikes',
-      id: p.id,
-      x: cx,
-      y: groundY,
-      f: p.facing,
-      team: p.team,
-      r: cfg.range,
-      n: count,
-    });
-    this.iceSpikeWaves.push({ ownerId: p.id, team: p.team, x: cx, y: groundY, f: p.facing, born: t, next: 0, count, hit: new Set() });
+    return Viking.iceSpikes(this, p, cfg, t);
   }
 
   iceSpikeGroundCount(cx, groundY, facing, cfg) {
-    const spacing = cfg.range / cfg.count;
-    let count = 0;
-
-    for (let i = 0; i < cfg.count; i++) {
-      const x = cx + facing * (i + 1) * spacing;
-      const left = x - cfg.groundProbeHalfWidth;
-      const right = x + cfg.groundProbeHalfWidth;
-      const supported = this.layout.platforms.some(
-        (pl) =>
-          Math.abs(pl.y - groundY) <= cfg.groundLevelTolerance &&
-          right > pl.x &&
-          left < pl.x + pl.w,
-      );
-      if (!supported) break;
-      count++;
-    }
-
-    return count;
+    return Viking.iceSpikeGroundCount(this, cx, groundY, facing, cfg);
   }
 
   updateIceSpikes(t) {
-    const cfg = ABILITY_TUNING.iceSpikes;
-    const spacing = cfg.range / cfg.count;
-
-    for (let w = this.iceSpikeWaves.length - 1; w >= 0; w--) {
-      const wave = this.iceSpikeWaves[w];
-      const source = this.players.get(wave.ownerId);
-      if (!source) {
-        this.iceSpikeWaves.splice(w, 1);
-        continue;
-      }
-
-      while (wave.next < wave.count && t - wave.born >= wave.next * cfg.stepMs) {
-        const index = wave.next++;
-        const bandMin = index * spacing;
-        const bandMax = (index + 1) * spacing;
-
-        for (const target of this.players.values()) {
-          if (!this.isEnemy(source, target) || target.dead || wave.hit.has(target.id)) continue;
-          const tx = target.x + PLAYER.w / 2;
-          const forward = (tx - wave.x) * wave.f;
-          const targetBottom = target.y + PLAYER.h;
-          const inBand = forward >= bandMin && forward <= bandMax;
-          const nearGround = targetBottom >= wave.y - cfg.hitHeight && target.y <= wave.y + cfg.groundTolerance;
-          if (!inBand || !nearGround) continue;
-
-          wave.hit.add(target.id);
-          const meta = {
-            cause: 'iceSpikes',
-            abilityId: 'iceSpikes',
-            range: round(forward),
-            longRange: forward >= cfg.range * LONG_RANGE_FRAC,
-          };
-          if (this.negateIncomingAttack(target, source, t, meta)) continue;
-
-          this.damage(target, source, this.rollDamage(cfg.damageMin, cfg.damageMax), cfg.knockbackX, cfg.knockbackY, t, meta);
-          if (!target.dead) target.iceSlowUntil = Math.max(target.iceSlowUntil, t + cfg.slowMs);
-        }
-      }
-
-      if (wave.next >= wave.count) this.iceSpikeWaves.splice(w, 1);
-    }
+    return Viking.updateIceSpikes(this, t);
   }
 
   findSandBlastTarget(p, cfg, cx, cy) {
-    let target = null;
-    let best = Infinity;
-
-    for (const o of this.players.values()) {
-      if (!this.isEnemy(p, o) || o.dead) continue;
-      const ox = o.x + PLAYER.w / 2;
-      const oy = o.y + PLAYER.h / 2;
-      if (!inSandCone(ox, oy, cx, cy, p.facing, cfg)) continue;
-
-      const d = Math.abs(ox - cx);
-      if (d < best) {
-        best = d;
-        target = o;
-      }
-    }
-    return target;
+    return Cleo.findSandBlastTarget(this, p, cfg, cx, cy);
   }
 
   stun(target, durationMs, t, meta = {}) {
@@ -993,181 +722,34 @@ export class Game {
     p.stunnedCause = '';
   }
 
-  /**
-   * Harpunen kastas som en projektil rakt fram (kind 'harpoon'). Repet foljer
-   * med ut, och forst nar harpunen traffar nagon satts kroken - da tar
-   * updateProjectiles/harpoonConnect vid och slapar in offret. Bommar den blir
-   * det bara ett kast, sa den langsamma harpunen gar att hinna undan.
-   */
   lasso(p, cfg, t) {
-    const cx = p.x + PLAYER.w / 2;
-    const cy = p.y + PLAYER.h * 0.42;
-    const dx = p.facing;
-    const spawnX = cx + dx * cfg.spawnForward;
-
-    this.projectiles.push({
-      id: this.nextProjectileId++,
-      kind: 'harpoon',
-      ownerId: p.id,
-      team: p.team,
-      x: spawnX,
-      y: cy,
-      sx: spawnX,
-      sy: cy,
-      px: cx,
-      py: cy,
-      vx: dx * cfg.speed,
-      vy: 0,
-      f: Math.sign(dx) || p.facing,
-      born: t,
-      angle: 0,
-    });
-    this.fx.push({ k: 'lasso_throw', id: p.id, x: cx, y: cy, f: Math.sign(dx) || p.facing, team: p.team });
+    return Viking.lasso(this, p, cfg, t);
   }
 
-  /** Kroken traffade: lite skada, och sedan indragning om offret overlever. */
   harpoonConnect(target, source, pr, cfg, t) {
-    this.fx.push({ k: 'lasso_hit', x: pr.x, y: pr.y, team: pr.team });
-    const traveled = Math.hypot(pr.x - pr.sx, pr.y - pr.sy);
-    this.damage(target, source, randInt(cfg.damageMin, cfg.damageMax), 0, 0, t, {
-      cause: 'harpoon',
-      abilityId: 'lasso',
-      range: round(traveled),
-      longRange: traveled >= cfg.maxRange * LONG_RANGE_FRAC,
-    });
-    if (!target.dead) this.grab(target, source, t);
+    return Viking.harpoonConnect(this, target, source, pr, cfg, t);
   }
 
-  /** Faster repet i offret och bryter dess egna utfall - nu slapas det. */
   grab(target, source, t) {
-    const cfg = ABILITY_TUNING.lasso;
-    target.pulledUntil = t + cfg.durationMs;
-    target.pulledBy = source.id;
-    target.lastHarpoonedBy = source.id;
-    target.lastHarpoonedAt = t;
-    target.dashUntil = 0;
-    target.chargeUntil = 0;
-    target.chargeHits = null;
-    target.chargeType = null;
-    target.slamming = false;
-    target.channel = null;
-    this.stat('harpoon_pull', {
-      player: this.playerRef(source),
-      target: this.playerRef(target),
-      durationMs: cfg.durationMs,
-    });
+    return Viking.grab(this, target, source, t);
   }
 
-  /**
-   * Drar ett fangat offer mot vikingen. Kors varje tick sa lange repet sitter i:
-   * farten pekas om mot fangaren tills offret ar framme eller repet slapper
-   * (fangaren borta, dod eller sjalv stunnad). Returnerar true sa lange offret
-   * fortfarande dras - da later movePlayer reprisen aga farten.
-   */
   applyPull(p, t) {
-    const puller = this.players.get(p.pulledBy);
-    const cfg = ABILITY_TUNING.lasso;
-    if (!puller || puller.dead || t < puller.stunnedUntil) {
-      p.pulledUntil = 0;
-      return false;
-    }
-    const dx = puller.x + PLAYER.w / 2 - (p.x + PLAYER.w / 2);
-    if (Math.abs(dx) <= cfg.releaseDist) {
-      p.pulledUntil = 0;
-      return false;
-    }
-    p.vx = Math.sign(dx) * cfg.reelSpeed;
-    p.facing = Math.sign(dx) || p.facing; // slapas med ansiktet mot fangaren
-    return true;
+    return Viking.applyPull(this, p, t);
   }
 
   // -------------------------------------------------------------- projektiler
 
   startSunFire(p, slot, t) {
-    if (p.channel?.id === 'sunFire') return false;
-    const cfg = ABILITY_TUNING.sunFire;
-    const cx = p.x + PLAYER.w / 2;
-    const cy = p.y + PLAYER.h * 0.4 + cfg.channelUp;
-    p.channel = { id: 'sunFire', slot, started: t };
-    this.fx.push({ k: 'sun_fire_channel', id: p.id, x: cx + p.facing * cfg.channelForward, y: cy, f: p.facing, team: p.team });
-    return true;
+    return Cleo.startSunFire(this, p, slot, t);
   }
 
   releaseSunFire(p, channel, t) {
-    const cfg = ABILITY_TUNING.sunFire;
-    const strength = clamp((t - channel.started) / cfg.channelMaxMs, 0, 1);
-    const cx = p.x + PLAYER.w / 2;
-    const cy = p.y + PLAYER.h * 0.4 + cfg.channelUp;
-    const dx = p.facing;
-    const dy = 0;
-    const speed = lerp(cfg.speedMin, cfg.speedMax, strength);
-    const w = lerp(cfg.wMin, cfg.wMax, strength);
-    const h = lerp(cfg.hMin, cfg.hMax, strength);
-    const damage = Math.round(lerp(cfg.damageMin, cfg.damageMax, strength));
-    const knockbackX = lerp(cfg.knockbackXMin, cfg.knockbackXMax, strength);
-    const spawnX = cx + dx * cfg.spawnForward;
-
-    this.projectiles.push({
-      id: this.nextProjectileId++,
-      kind: 'sun_fire',
-      ownerId: p.id,
-      team: p.team,
-      x: spawnX,
-      y: cy,
-      sx: spawnX,
-      sy: cy,
-      px: cx,
-      py: cy,
-      vx: dx * speed,
-      vy: dy * speed,
-      f: Math.sign(dx) || p.facing,
-      born: t,
-      angle: 0,
-      strength,
-      w,
-      h,
-      lifeMs: cfg.lifeMs,
-      maxRange: lerp(cfg.maxRangeMin, cfg.maxRangeMax, strength),
-      damageMin: damage,
-      damageMax: damage,
-      knockbackX,
-      knockbackY: cfg.knockbackY,
-      rotationSpeed: cfg.rotationSpeed,
-    });
-    this.fx.push({ k: 'sun_fire_release', id: p.id, x: cx, y: cy, f: Math.sign(dx) || p.facing, team: p.team, s: strength });
-    this.stat('ability_release', {
-      player: this.playerRef(p),
-      abilityId: 'sunFire',
-      chargeMs: Math.max(0, t - channel.started),
-      strength: round(strength),
-      fullCharge: strength >= FULL_CHARGE_FRAC,
-    });
+    return Cleo.releaseSunFire(this, p, channel, t);
   }
 
   throwAxe(p, cfg, t) {
-    const cx = p.x + PLAYER.w / 2;
-    const cy = p.y + PLAYER.h * 0.42;
-    const dx = p.facing;
-    const dy = 0;
-    const projectileId = this.nextProjectileId++;
-
-    this.projectiles.push({
-      id: projectileId,
-      ownerId: p.id,
-      team: p.team,
-      x: cx + dx * cfg.spawnForward,
-      y: cy + dy * cfg.spawnForward,
-      sx: cx + dx * cfg.spawnForward,
-      sy: cy + dy * cfg.spawnForward,
-      px: cx,
-      py: cy,
-      vx: dx * cfg.speed,
-      vy: dy * cfg.speed,
-      f: Math.sign(dx) || p.facing,
-      born: t,
-      angle: 0,
-    });
-    this.fx.push({ k: 'axe_throw', id: p.id, pr: projectileId, x: cx, y: cy, f: Math.sign(dx) || p.facing, team: p.team });
+    return Viking.throwAxe(this, p, cfg, t);
   }
 
   updateProjectiles(t) {
@@ -1569,35 +1151,12 @@ export class Game {
     }
   }
 
-  /** Returnerar den forsta plattformsundersidan en uppercut-offer korsar uppat. */
   uppercutPlatformHit(p, prevTop) {
-    let hit = null;
-    for (const pl of this.layout.platforms) {
-      if (pl.ground || !this.overlapsPlatformX(p, pl)) continue;
-      const underside = pl.y + pl.h;
-      if (prevTop >= underside && p.y <= underside && (!hit || underside > hit.y + hit.h)) hit = pl;
-    }
-    return hit;
+    return Cleo.uppercutPlatformHit(this, p, prevTop);
   }
 
   landSlam(p, t) {
-    p.slamming = false;
-    const cfg = ABILITY_TUNING.slam;
-    const cx = p.x + PLAYER.w / 2;
-    const cy = p.y + PLAYER.h;
-    this.fx.push({ k: 'slam', id: p.id, x: cx, y: cy, r: cfg.radius, team: p.team });
-
-    for (const o of this.players.values()) {
-      if (!this.isEnemy(p, o) || o.dead) continue;
-      const ox = o.x + PLAYER.w / 2;
-      const oy = o.y + PLAYER.h / 2;
-      const d = Math.hypot(ox - cx, oy - cy);
-      if (d > cfg.radius) continue;
-      const dir = ox < cx ? -1 : 1;
-      const meta = { cause: 'slam', abilityId: 'slam', range: round(d) };
-      if (this.negateIncomingAttack(o, p, t, meta)) continue;
-      this.damage(o, p, cfg.damage, dir * cfg.knockbackX, cfg.knockbackY, t, meta);
-    }
+    return Viking.landSlam(this, p, t);
   }
 
   /**
@@ -1832,48 +1391,7 @@ export class Game {
   }
 
   resolveCharge(p, t) {
-    if (!p.chargeHits) return;
-    if (t < p.stunnedUntil) {
-      p.chargeUntil = 0;
-      p.chargeHits = null;
-      p.chargeType = null;
-      return;
-    }
-    if (t > p.chargeUntil) {
-      p.chargeHits = null;
-      p.chargeType = null;
-      return;
-    }
-    const shield = p.chargeType === 'shield';
-    const cfg = shield ? ABILITY_TUNING.shieldCharge : ABILITY_TUNING.charge;
-    const box = shield ? shieldChargeBox(p, cfg) : { x: p.x, y: p.y, w: PLAYER.w, h: PLAYER.h };
-
-    for (const o of this.players.values()) {
-      if (!this.isEnemy(p, o) || o.dead || p.chargeHits.has(o.id)) continue;
-      if (!overlaps(box, { x: o.x, y: o.y, w: PLAYER.w, h: PLAYER.h })) continue;
-      p.chargeHits.add(o.id);
-      const damage = shield ? randInt(cfg.damageMin, cfg.damageMax) : cfg.damage;
-      const meta = { cause: shield ? 'shieldCharge' : 'charge', abilityId: shield ? 'shieldCharge' : 'charge' };
-      if (shield) {
-        if (this.negateIncomingAttack(o, p, t, meta)) {
-          p.chargeUntil = 0;
-          p.chargeHits = null;
-          p.chargeType = null;
-          p.vx *= 0.35;
-          break;
-        }
-        this.stun(o, cfg.stunMs, t, { source: p, cause: 'shieldCharge' });
-        this.damage(o, p, damage, p.facing * cfg.knockbackX, cfg.knockbackY, t, meta);
-        this.fx.push({ k: 'stun', id: o.id, x: o.x + PLAYER.w / 2, y: o.y + PLAYER.h * 0.18 });
-        p.chargeUntil = 0;
-        p.chargeHits = null;
-        p.chargeType = null;
-        p.vx *= 0.35;
-        break;
-      }
-      this.damage(o, p, damage, p.facing * cfg.knockbackX, cfg.knockbackY, t, meta);
-    }
-
+    return Viking.resolveCharge(this, p, t);
   }
 
   negateIncomingAttack(target, source, t, meta = {}) {
@@ -1915,15 +1433,11 @@ export class Game {
 
   /** Power shield kan inte leva vidare mellan tickar eller pa en sen traff. */
   hasPowerShield(p, t) {
-    this.expirePowerShield(p, t);
-    return p.shieldCharges > 0;
+    return Cleo.hasPowerShield(this, p, t);
   }
 
   expirePowerShield(p, t) {
-    if (p.shieldCharges <= 0 || t < p.shieldUntil) return;
-    p.shieldCharges = 0;
-    p.shieldSetBlocks = 0;
-    p.shieldUntil = 0;
+    return Cleo.expirePowerShield(this, p, t);
   }
 
   // Slumpad skada i [min, max] via den seedbara rng:n, sa att tester kan pinna
@@ -2184,7 +1698,7 @@ export class Game {
         gb: p.pulledUntil > t ? p.pulledBy : 0, // slapas in av harpun: id pa den som drar
         ps: this.hasPowerShield(p, t) ? p.shieldCharges : 0,
         sc: p.chargeType === 'shield' && p.chargeUntil > t ? 1 : 0,
-        ka: p.kaida ? { slot:p.kaida.slot, frame:p.kaida.frame, preparing:p.kaida.id==='silentHorizon' && t-p.kaida.started<900 } : null,
+        ka: p.kaida ? { slot:p.kaida.slot, frame:p.kaida.frame, preparing:p.kaida.id==='silentHorizon' && t-p.kaida.started<ABILITY_TUNING.kaida.silentHorizon.prepareMs } : null,
         wc: p.team === 'kaida' ? ABILITIES.kaida.a3.charges - p.windStepRecharges.filter((readyAt) => readyAt > t).length : undefined,
         ds: p.dashUntil > t || p.chargeUntil > t ? 1 : 0,
         db: Math.max(0, Math.round(p.dmgBuffUntil - t)), // ms kvar pa kebab-buffen, 0 = ingen
@@ -2281,18 +1795,6 @@ function meleeBox(x, y, facing) {
   };
 }
 
-function uppercutBox(p, cfg) {
-  const cx = p.x + PLAYER.w / 2;
-  const front = cx + p.facing * cfg.reach;
-  const back = cx - p.facing * (PLAYER.w / 2);
-  return {
-    x: Math.min(front, back),
-    y: p.y + (PLAYER.h - cfg.hitH) / 2,
-    w: Math.abs(front - back),
-    h: cfg.hitH,
-  };
-}
-
 function sweptProjectileBox(pr, cfg) {
   const halfW = cfg.w / 2;
   const halfH = cfg.h / 2;
@@ -2324,26 +1826,6 @@ function isCenterPowerup(pu) {
   return Math.abs(pu.x - WORLD.w / 2) <= 90 && Math.abs(pu.y - WORLD.h / 2) <= 360;
 }
 
-function shieldChargeBox(p, cfg) {
-  const cx = p.x + PLAYER.w / 2;
-  const front = cx + p.facing * cfg.hitW;
-  const back = cx - p.facing * (PLAYER.w / 2);
-  return {
-    x: Math.min(front, back),
-    y: p.y + (PLAYER.h - cfg.hitH) / 2,
-    w: Math.abs(front - back),
-    h: cfg.hitH,
-  };
-}
-
-function inSandCone(x, y, cx, cy, facing, cfg) {
-  const forward = (x - cx) * facing;
-  if (forward < 0 || forward > cfg.range) return false;
-  const k = forward / cfg.range;
-  const halfH = cfg.nearHalfHeight + (cfg.farHalfHeight - cfg.nearHalfHeight) * k;
-  return Math.abs(y - cy) <= halfH;
-}
-
 /**
  * Hur manga steg av combon som sitter just nu. Matchar bakifran: de senaste
  * traffarna jamfors mot combons borjan, sa att en kedja som inleds med nagra
@@ -2361,14 +1843,6 @@ function matchedSteps(recent, seq) {
     if (ok) return k;
   }
   return 0;
-}
-
-function overlaps(a, b) {
-  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-}
-
-function round(v) {
-  return Math.round(v * 100) / 100;
 }
 
 const TRAINING_BOT_NAME = 'Training dummy';
@@ -2396,16 +1870,4 @@ function cooldownSnapshot(p, t) {
     if (Number.isFinite(next)) out.a3 = Math.max(0, Math.round(next - t));
   }
   return out;
-}
-
-function clamp(v, min, max) {
-  return Math.max(min, Math.min(max, v));
-}
-
-function lerp(a, b, k) {
-  return a + (b - a) * k;
-}
-
-function randInt(min, max) {
-  return Math.floor(min + Math.random() * (max - min + 1));
 }

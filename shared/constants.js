@@ -44,9 +44,15 @@ export const BATTLE_TEAMS = {
 };
 export const BATTLE_TEAM_IDS = Object.keys(BATTLE_TEAMS);
 // Fighters are independent from battle teams.
-export const FIGHTER_IDS = [...TEAM_IDS, 'kaida', 'diora'];
-TEAMS.kaida = { id: 'kaida', name: 'Kaida', color: '#7de3df', dark: '#24304a', accent: '#d64a4a' };
-TEAMS.diora = { id: 'diora', name: 'Diora', color: '#8ee69a', dark: '#244a31', accent: '#ffe27a' };
+export const FIGHTERS = {
+  cleo: { ...TEAMS.cleo, name: 'Cleo' },
+  viking: { ...TEAMS.viking, name: 'Viking' },
+  kaida: { id: 'kaida', name: 'Kaida', color: '#7de3df', dark: '#24304a', accent: '#d64a4a' },
+  diora: { id: 'diora', name: 'Diora', color: '#8ee69a', dark: '#244a31', accent: '#ffe27a' },
+};
+export const FIGHTER_IDS = Object.keys(FIGHTERS);
+// Legacy presentation consumers still read fighter colors from TEAMS.
+for (const id of FIGHTER_IDS) TEAMS[id] ??= FIGHTERS[id];
 export function fighterAvailable(id, match) {
   return FIGHTER_IDS.includes(id);
 }
@@ -355,12 +361,44 @@ export const ABILITIES = {
   },
 };
 
+// Getters read tuning when descriptions are displayed, after module setup.
+// Damage/charge changes therefore reach both the HUD and lobby descriptions.
 ABILITIES.kaida = {
-  a1: { id: 'crescentCut', name: 'Crescent cut', icon: 'CC', iconImage: '/assets/kaida/ui-v2/crescent-cut.png', cooldown: 6000, desc: 'Launch a swift blade of wind that deals 12–20 damage to the first enemy it hits.' },
-  a2: { id: 'deflect', name: 'Deflect', icon: 'DF', iconImage: '/assets/kaida/ui-v2/deflect.png', cooldown: 9000, desc: 'Deflect an incoming attack and counter nearby enemies for 10–16 damage. Area attacks cannot be deflected.' },
-  a3: { id: 'windStep', name: 'Wind step', icon: 'WS', iconImage: '/assets/kaida/ui-v2/wind-step.png', cooldown: 30000, charges: 3, desc: 'Dash forward, dealing 8–12 damage to the first enemy in your path. Holds 3 charges that recharge over time.' },
-  a4: { id: 'fallingStar', name: 'Falling star', icon: 'FS', iconImage: '/assets/kaida/ui-v2/falling-star.png', cooldown: 13000, desc: 'Leap forward and dive into your enemies. Direct hits deal 18–28 damage, and the landing deals 6–10 damage. Longer falls deal more damage.' },
-  a5: { id: 'silentHorizon', name: 'Silent horizon', icon: 'SH', iconImage: '/assets/kaida/ui-v2/silent-horizon.png', cooldown: 30000, desc: 'Focus briefly, then slash through enemies ahead for 45–60 damage. Being stunned interrupts the attack.' },
+  a1: {
+    id: 'crescentCut', name: 'Crescent cut', icon: 'CC', iconImage: '/assets/kaida/ui-v2/crescent-cut.png', cooldown: 6000,
+    get desc() {
+      const cfg = ABILITY_TUNING.kaida.crescentCut;
+      return `Launch a swift blade of wind that deals ${cfg.damageMin}–${cfg.damageMax} damage to the first enemy it hits.`;
+    },
+  },
+  a2: {
+    id: 'deflect', name: 'Deflect', icon: 'DF', iconImage: '/assets/kaida/ui-v2/deflect.png', cooldown: 9000,
+    get desc() {
+      const cfg = ABILITY_TUNING.kaida.deflect;
+      return `Deflect an incoming attack and counter nearby enemies for ${cfg.damageMin}–${cfg.damageMax} damage. Area attacks cannot be deflected.`;
+    },
+  },
+  a3: {
+    id: 'windStep', name: 'Wind step', icon: 'WS', iconImage: '/assets/kaida/ui-v2/wind-step.png', cooldown: 30000, charges: 3,
+    get desc() {
+      const cfg = ABILITY_TUNING.kaida.windStep;
+      return `Dash forward, dealing ${cfg.damageMin}–${cfg.damageMax} damage to the first enemy in your path. Holds ${this.charges} charges that recharge over time.`;
+    },
+  },
+  a4: {
+    id: 'fallingStar', name: 'Falling star', icon: 'FS', iconImage: '/assets/kaida/ui-v2/falling-star.png', cooldown: 13000,
+    get desc() {
+      const cfg = ABILITY_TUNING.kaida.fallingStar;
+      return `Leap forward and dive into your enemies. Direct hits deal ${cfg.damageMin}–${cfg.damageMax} damage, and the landing deals ${cfg.landingDamageMin}–${cfg.landingDamageMax} damage. Longer falls deal more damage.`;
+    },
+  },
+  a5: {
+    id: 'silentHorizon', name: 'Silent horizon', icon: 'SH', iconImage: '/assets/kaida/ui-v2/silent-horizon.png', cooldown: 30000,
+    get desc() {
+      const cfg = ABILITY_TUNING.kaida.silentHorizon;
+      return `Focus briefly, then slash through enemies ahead for ${cfg.damageMin}–${cfg.damageMax} damage. Being stunned interrupts the attack.`;
+    },
+  },
 };
 
 ABILITIES.diora = {
@@ -584,6 +622,41 @@ export const ABILITY_TUNING = {
     retractMs: 180,
     minHeight: 29,
     maxHeight: 86,
+  },
+  kaida: {
+    actionLockMs: 20,
+    sweepPadding: 8,
+    dashRecoveryMs: 140,
+    crescentCut: {
+      durationMs: 240, frameMs: 80,
+      spawnForward: 25, speed: 14, lifeMs: 900, maxRange: 360,
+      w: 22, h: 28, damageMin: 12, damageMax: 20,
+      knockbackX: 3, knockbackY: -1,
+    },
+    deflect: {
+      durationMs: 770, windupMs: 80, parryMs: 420, recoveryMs: 160,
+      counterRange: 90, stunMs: 180, damageMin: 10, damageMax: 16,
+      knockbackX: 3, knockbackY: -1,
+      blockableCauses: ['melee', 'axeThrow', 'lasso', 'harpoon', 'shieldCharge', 'sunFire', 'crescentCut', 'katanaCut', 'scabbardStrike'],
+    },
+    windStep: {
+      durationMs: 300, range: 190, speed: 14, windupMs: 50,
+      damageMin: 8, damageMax: 12, knockbackX: 2, knockbackY: -2,
+    },
+    fallingStar: {
+      durationMs: 1800, groundJumpVelocity: -9, airJumpVelocity: -3,
+      anticipationMs: 90, windupMs: 180, speed: 8, fallSpeed: 16,
+      damageMin: 18, damageMax: 28, fallBonusPerPx: 12,
+      knockbackX: 2, knockbackY: 7,
+      landingRadius: 70, landingDamageMin: 6, landingDamageMax: 10,
+      landingKnockbackX: 2, landingKnockbackY: -1, recoveryMs: 240,
+    },
+    silentHorizon: {
+      durationMs: 1450, range: 460, speed: 38,
+      prepareMs: 900, preparePoseMs: 180, releasePoseMs: 40,
+      damageMin: 45, damageMax: 60, knockbackX: 14, knockbackY: -2,
+      interruptedCooldownMs: 15000,
+    },
   },
   diora: {
     linkRange: 280,

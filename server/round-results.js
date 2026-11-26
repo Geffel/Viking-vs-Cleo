@@ -1,6 +1,6 @@
-import { GAME_MODES } from '../shared/constants.js';
+import { FIGHTER_IDS, GAME_MODES } from '../shared/constants.js';
 
-const TEAM_IDS = new Set(['cleo', 'viking', 'kaida', 'diora']);
+const FIGHTERS = new Set(FIGHTER_IDS);
 
 /**
  * Build the durable summary used by the result screen before the live Game is
@@ -40,7 +40,7 @@ function aggregateParticipants(game) {
   const rows = new Map();
 
   for (const player of source) {
-    if (!player || player.bot || !TEAM_IDS.has(player.team)) continue;
+    if (!player || player.bot || !FIGHTERS.has(player.team)) continue;
     const profileId = nonNegativeInt(player.profileId);
     const key = profileId ? `profile:${profileId}:${player.team}:${player.battleTeam ?? ''}` : `player:${nonNegativeInt(player.id)}`;
     const current = rows.get(key) ?? {

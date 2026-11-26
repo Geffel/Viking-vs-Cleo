@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { migrateProfileSchema, PROFILE_DATABASE_VERSION, PROFILE_SCHEMA_SQL } from './profile-schema.js';
 import { hashLegacyClientId, snapshotTotals, validateLegacySnapshot } from './profile-snapshot.js';
+import { fighterPlayTimes } from './fighter-profiles.js';
 
 export class SqliteProfileDatabase {
   constructor(filePath, { readOnly = false } = {}) {
@@ -29,7 +30,10 @@ export class SqliteProfileDatabase {
       profileId: Number(row.profile_id), name: row.display_name,
       points: Number(row.points), playMs: Number(row.play_ms), seen: Number(row.seen),
       lastSeenAt: Number(row.last_seen_at), killsAgainst: {}, deathsBy: {},
-      teamPlayMs: { cleo: Number(row.cleo_play_ms), viking: Number(row.viking_play_ms), kaida: Number(row.kaida_play_ms) },
+      // Old read-only backups can be inspected without migrating them.
+      teamPlayMs: fighterPlayTimes(row.fighter_play_ms_json === undefined
+        ? { cleo: row.cleo_play_ms, viking: row.viking_play_ms, kaida: row.kaida_play_ms }
+        : JSON.parse(row.fighter_play_ms_json)),
       stats: JSON.parse(row.stats_json), achievements: JSON.parse(row.achievements_json),
     }]));
     for (const row of opponents) {
@@ -57,13 +61,14 @@ export class SqliteProfileDatabase {
       this.db.exec('DELETE FROM profile_opponents;');
       const insertProfile = this.db.prepare(`INSERT INTO profiles (
         profile_id, display_name, points, play_ms, seen, last_seen_at, cleo_play_ms, viking_play_ms, kaida_play_ms,
-        stats_json, achievements_json, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        stats_json, achievements_json, created_at, fighter_play_ms_json
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(profile_id) DO UPDATE SET
         display_name=excluded.display_name, points=excluded.points, play_ms=excluded.play_ms,
         seen=excluded.seen, last_seen_at=excluded.last_seen_at,
         cleo_play_ms=excluded.cleo_play_ms, viking_play_ms=excluded.viking_play_ms, kaida_play_ms=excluded.kaida_play_ms,
-        stats_json=excluded.stats_json, achievements_json=excluded.achievements_json`);
+        stats_json=excluded.stats_json, achievements_json=excluded.achievements_json,
+        fighter_play_ms_json=excluded.fighter_play_ms_json`);
       const insertClaim = this.db.prepare(`INSERT INTO legacy_profile_claims
         (profile_id, client_id_hash, status) VALUES (?, ?, 'pending')
         ON CONFLICT(profile_id) DO NOTHING`);
@@ -73,6 +78,7 @@ export class SqliteProfileDatabase {
           positive(profile.playMs), positive(profile.seen), positive(profile.lastSeenAt),
           positive(profile.teamPlayMs?.cleo), positive(profile.teamPlayMs?.viking), positive(profile.teamPlayMs?.kaida),
           JSON.stringify(profile.stats ?? {}), JSON.stringify(profile.achievements ?? { unlocked: {} }), now,
+          JSON.stringify(fighterPlayTimes(profile.teamPlayMs)),
         );
         const hash = profile.clientIdHash || (profile.clientId ? hashLegacyClientId(profile.clientId) : '');
         if (/^[a-f0-9]{64}$/.test(hash)) insertClaim.run(profile.profileId, hash);
@@ -101,8 +107,10 @@ export class SqliteProfileDatabase {
     const actualTotals = snapshotTotals(actual);
     const expectedTotals = expectedSnapshot ? snapshotTotals(expectedSnapshot) : actualTotals;
     const totalsMatch = JSON.stringify(actualTotals) === JSON.stringify(expectedTotals);
-    return { ok: integrity.length === 1 && integrity[0] === 'ok' && !foreignKeys.length && totalsMatch,
-      integrity, foreignKeys, expectedTotals, actualTotals };
+    const fighterTimesMatch = !expectedSnapshot
+      || JSON.stringify(playtimeRows(actual)) === JSON.stringify(playtimeRows(expectedSnapshot));
+    return { ok: integrity.length === 1 && integrity[0] === 'ok' && !foreignKeys.length && totalsMatch && fighterTimesMatch,
+      integrity, foreignKeys, expectedTotals, actualTotals, fighterTimesMatch };
   }
 
   checkpoint() { return this.db.prepare('PRAGMA wal_checkpoint(TRUNCATE)').get(); }
@@ -110,3 +118,9 @@ export class SqliteProfileDatabase {
 }
 
 function positive(value) { return Math.max(0, Math.floor(Number(value) || 0)); }
+
+function playtimeRows(snapshot) {
+  return (snapshot.profiles ?? []).map((profile) => [Number(profile.profileId),
+    Object.entries(fighterPlayTimes(profile.teamPlayMs)).sort(([a], [b]) => a.localeCompare(b)),
+  ]).sort(([a], [b]) => a - b);
+}

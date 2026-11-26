@@ -147,7 +147,7 @@ export class ProfileStatistics {
       map.played++;
       const result = freeForAll
         ? winnerProfileId === null ? 'draws' : normalizeProfileId(player.profileId) === winnerProfileId ? 'wins' : 'losses'
-        : !winner ? 'draws' : player.team === winner ? 'wins' : 'losses';
+        : !winner ? 'draws' : (player.battleTeam ?? player.team) === winner ? 'wins' : 'losses';
       stats.matches[result]++;
       map[result]++;
       stats.matches.bestKills = Math.max(stats.matches.bestKills, player.kills);

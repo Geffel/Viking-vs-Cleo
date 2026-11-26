@@ -1,4 +1,4 @@
-export const PROFILE_DATABASE_VERSION = 4;
+export const PROFILE_DATABASE_VERSION = 5;
 
 export const PROFILE_SCHEMA_SQL = `
   PRAGMA foreign_keys = ON;
@@ -34,6 +34,7 @@ export const PROFILE_SCHEMA_SQL = `
     cleo_play_ms INTEGER NOT NULL DEFAULT 0 CHECK (cleo_play_ms >= 0),
     viking_play_ms INTEGER NOT NULL DEFAULT 0 CHECK (viking_play_ms >= 0),
     kaida_play_ms INTEGER NOT NULL DEFAULT 0 CHECK (kaida_play_ms >= 0),
+    fighter_play_ms_json TEXT NOT NULL DEFAULT '{}',
     stats_json TEXT NOT NULL,
     achievements_json TEXT NOT NULL,
     created_at INTEGER NOT NULL,
@@ -123,5 +124,22 @@ export function migrateProfileSchema(db) {
   const profileColumns = new Set(db.prepare('PRAGMA table_info(profiles)').all().map((row) => row.name));
   if (!profileColumns.has('kaida_play_ms')) {
     db.exec('ALTER TABLE profiles ADD COLUMN kaida_play_ms INTEGER NOT NULL DEFAULT 0 CHECK (kaida_play_ms >= 0)');
+  }
+  if (!profileColumns.has('fighter_play_ms_json')) {
+    // Add and backfill atomically; a restart cannot leave a partial migration.
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      // Both account and profile connections initialize at startup.
+      const currentColumns = db.prepare('PRAGMA table_info(profiles)').all();
+      if (!currentColumns.some((row) => row.name === 'fighter_play_ms_json')) {
+        db.exec("ALTER TABLE profiles ADD COLUMN fighter_play_ms_json TEXT NOT NULL DEFAULT '{}'");
+        db.exec(`UPDATE profiles SET fighter_play_ms_json = json_object(
+          'cleo', cleo_play_ms, 'viking', viking_play_ms, 'kaida', kaida_play_ms)`);
+      }
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
   }
 }

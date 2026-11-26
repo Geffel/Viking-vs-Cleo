@@ -51,12 +51,12 @@ async function identify(ws, name, clientId) {
 async function playRound(host, guest, mapId, expectedRoundId) {
   await sendAndWait(
     host,
-    { t: 'setCharacter', character: 'cleo' },
-    (message) => message.t === 'match' && message.match.players.some((player) => player.character === 'cleo'),
+    { t: 'setCharacter', character: 'diora' },
+    (message) => message.t === 'match' && message.match.players.some((player) => player.character === 'diora'),
   );
   await sendAndWait(
     guest,
-    { t: 'setCharacter', character: 'viking' },
+    { t: 'setCharacter', character: 'kaida' },
     (message) => message.t === 'match' && message.match.players.every((player) => player.character),
   );
   const started = await sendAndWait(
@@ -126,6 +126,8 @@ try {
 
   const hostProfile = (await identify(host, 'Round host', 'round-host-client')).profile;
   const guestProfile = (await identify(guest, 'Round guest', 'round-guest-client')).profile;
+  assert.equal(hostProfile.fav, 'Diora');
+  assert.equal(guestProfile.fav, 'Kaida');
   for (const profile of [hostProfile, guestProfile]) {
     assert.equal(profile.stats.matches.played, 3, 'all three rounds are registered');
     assert.equal(profile.stats.matches.draws, 3, 'all three round results are registered');

@@ -8,6 +8,7 @@ import { WebSocketServer } from 'ws';
 import { Game } from './game.js';
 import { MatchRegistry } from './matches.js';
 import { buildRoundResult } from './round-results.js';
+import { fighterPlayTimes, favoriteCharacter } from './fighter-profiles.js';
 import { MAX_MESSAGE_BYTES, parseClientMessage } from './protocol.js';
 import { claimRoundRegistration, clearRoundRegistration } from './round-registration.js';
 import { SqliteProfileStore } from './sqlite-profile-store.js';
@@ -1366,11 +1367,7 @@ async function loadProfiles() {
       profile.lastSeenAt = Math.max(0, Number(row.lastSeenAt) || 0);
       profile.killsAgainst = cleanCounterMap(row.killsAgainst);
       profile.deathsBy = cleanCounterMap(row.deathsBy);
-      profile.teamPlayMs = {
-        cleo: Math.max(0, Number(row.teamPlayMs?.cleo) || 0),
-        viking: Math.max(0, Number(row.teamPlayMs?.viking) || 0),
-        kaida: Math.max(0, Number(row.teamPlayMs?.kaida) || 0),
-      };
+      profile.teamPlayMs = fighterPlayTimes(row.teamPlayMs);
       profile.stats = cleanProfileStats(row.stats);
       profile.achievements = cleanProfileAchievements(row.achievements);
       profileStatistics.unlockAchievements(new Set([profile]));
@@ -1574,7 +1571,7 @@ async function adminResetUserStat(accountId, path) {
     profile.seen = 0;
     profile.killsAgainst = {};
     profile.deathsBy = {};
-    profile.teamPlayMs = { cleo: 0, viking: 0, kaida: 0 };
+    profile.teamPlayMs = fighterPlayTimes();
     profile.stats = makeProfileStats();
     profile.achievements = makeProfileAchievements();
   } else {
@@ -1687,7 +1684,7 @@ function createProfile(profileId, name) {
     lastSeenAt: 0,
     killsAgainst: {},
     deathsBy: {},
-    teamPlayMs: { cleo: 0, viking: 0, kaida: 0 },
+    teamPlayMs: fighterPlayTimes(),
     stats: makeProfileStats(),
     achievements: makeProfileAchievements(),
     active: null,
@@ -1885,20 +1882,6 @@ function describeMatchup(counterMap) {
   if (!bestId || !bestCount) return null;
   const profile = getProfileById(bestId);
   return { name: profile?.name || `Player ${bestId}`, count: bestCount };
-}
-
-function favoriteCharacter(teamPlayMs) {
-  const rows = [
-    { name: 'Cleo', value: teamPlayMs.cleo ?? 0 },
-    { name: 'Viking', value: teamPlayMs.viking ?? 0 },
-    { name: 'Kaida', value: teamPlayMs.kaida ?? 0 },
-  ];
-  const best = Math.max(...rows.map((row) => row.value));
-  if (best <= 0) return 'None yet';
-  const leaders = rows.filter((row) => row.value === best).map((row) => row.name);
-  if (leaders.length === rows.length) return 'All fighters';
-  if (leaders.length > 1) return leaders.join(' and ');
-  return leaders[0];
 }
 
 function send(ws, obj) {

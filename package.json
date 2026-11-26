@@ -18,6 +18,7 @@
     "test:hits": "node test/hitreg.mjs",
     "test:combat": "node test/combat.mjs",
     "test:abilities": "node test/abilities.mjs",
+    "test:fighter-behavior": "node test/fighter-behavior.mjs",
     "test:kaida": "node test/kaida.mjs && node test/browser-kaida.mjs",
     "test:diora": "node test/diora.mjs && node test/diora-assets.mjs && node test/browser-diora-assets.mjs",
     "sprites:kaida": "node tools/prepare-kaida-sprites.mjs && node tools/complete-kaida-assets.mjs && node tools/prepare-kaida-ui.mjs",

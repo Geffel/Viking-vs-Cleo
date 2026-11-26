@@ -1,0 +1,87 @@
+# Fighter behavior baseline
+
+Before extracting fighter code, run:
+
+```sh
+npm run test:fighter-behavior
+node test/fighter-behavior.mjs --verify-detector
+```
+
+The baseline in `test/fixtures/fighter-behavior.json` was captured on
+2026-11-26 before moving any combat code. The test compares 174 scenarios
+against that fixture, then repeats them with fresh module instances to check
+that replay is identical. It runs in memory, without a server or database.
+Both the injected Game RNG and legacy `Math.random()` calls use fixed seeds;
+the original global random function is restored after each case.
+
+## Coverage
+
+- Every ability and both melee slots for Cleo, Viking, Kaida and Diora.
+- Both attack directions and battle sides, same-fighter enemies,
+  different-fighter allies, and FFA targeting.
+- Offensive abilities against Power shield, Deflect, Diora's barrier and
+  spawn protection, including attacks that currently bypass parrying.
+- Sun fire, Silent horizon and Panacea interrupted by stun, pull,
+  uppercut and death, followed by input and recovery.
+- Death/respawn/round reset, blink collision and world limits,
+  uppercut/platform collision, ice and dash platform edges, Falling star
+  height, Wind step charges/recharge, and training cooldowns.
+- Diora's stored powerup delivery, Panacea target death/disconnect/range,
+  stacked buffs, protection consumption/expiry, and legacy ability helpers.
+
+At every simulation tick and input checkpoint, the test hashes the complete
+network snapshot (except the module's game ID) and player statistics. This
+includes HP, position/velocity, cooldowns, statuses, projectile state, score,
+and the order and contents of events, effects and the kill feed. Named phases
+also store readable changes to player state/statistics and the full ordered
+event/effect lists, so a mismatch identifies a scenario and phase with context.
+Snapshots are polled each test tick; this is a fixed characterization schedule,
+not a simulation of network jitter or the production broadcast frequency.
+Object keys are sorted for hashing; array/event order is preserved. Reordering
+an object's fields alone is not considered a gameplay change.
+
+`--verify-detector` deliberately changes damage, position, cooldown, stun
+duration and event order on isolated Game instances. Each probe must differ
+from the baseline. These probes do not edit production code.
+
+## Working with the baseline
+
+During module extraction, keep the fixture unchanged. Run this test and the
+existing relevant suites after each fighter, then run `npm test`. A mismatch
+means the extraction needs investigation, even if the final HP looks right.
+
+For a deliberate gameplay change, first add/update meaningful behavior
+assertions in the existing fighter tests. Review the relevant baseline phases
+against the intended change before updating the fixture. `--record` emits a
+candidate as JSON to stdout; it never overwrites the fixture. Changes to the
+scenario set or sampling schedule also require a reviewed fixture update.
+Do not refresh the baseline just to make a refactor pass.
+
+This captures current behavior, including existing defects. It does not
+certify that balance, descriptions or visuals are correct, or replace browser,
+network, persistence, migration and performance checks. No module extraction
+or gameplay bug fix was included in the baseline capture.
+
+## Capture verification, 2026-11-26
+
+Verified with the project's pinned Node.js 24.22.2 runtime:
+
+- 174 baseline scenarios / 666 named phases passed, with identical replay.
+- All five intentional mutation probes were detected.
+- The full test runner passed every suite except the pre-existing
+  `test/browser-kaida.mjs:51` timeout waiting for the `m2` cooldown. That was
+  unresolved at capture time; see the later
+  [module extraction verification](FIGHTER_MODULES.md) for its diagnosis and fix.
+- The smoke test, which the runner skips after a failure, passed separately
+  against an isolated temporary test server.
+- Documentation links and `git diff --check` passed. The three combat source
+  files below remained unchanged; production data was not used.
+
+Captured source SHA-256 values (provenance only; not enforced after extraction):
+
+| File | SHA-256 |
+| --- | --- |
+| `server/game.js` | `948701385098574ffbeb114429db16f775cb2de1882081d04dd5a789624acd59` |
+| `server/kaida.js` | `91b8a654f5b2eba7eaacb31093f8851dde5c845cba2b67f9ae5152743a28a1b4` |
+| `server/diora.js` | `ed77c5f5217b9a3404605bc35d7ede96e17a93ea239963b6eb416b7cc2216195` |
+| `shared/constants.js` | `e02a92365ebbe1c27ef0bf0b75b5eb960882b0cc6c624139c162ab28a6e0d6fe` |
