@@ -558,6 +558,23 @@ a.gamepad-hover,
   opacity: 0.76;
 }
 
+.shared-stored-powerup {
+  position: absolute;
+  z-index: 3;
+  top: 1px;
+  right: 1px;
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+  padding: 1px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 4px;
+  background: rgba(4, 7, 13, 0.9);
+  filter: none;
+  opacity: 1;
+  box-shadow: 0 0 6px rgba(255, 226, 122, 0.62);
+}
+
 .shared-action-key {
   position: absolute;
   top: 2px;
@@ -961,6 +978,23 @@ a.gamepad-hover,
 .ability.cooling .icon {
   filter: grayscale(0.85) brightness(0.5);
   opacity: 0.75;
+}
+
+.ability .stored-powerup {
+  position: absolute;
+  z-index: 4;
+  top: 4px;
+  right: 4px;
+  width: calc(var(--slot) * 0.34);
+  height: calc(var(--slot) * 0.34);
+  object-fit: contain;
+  padding: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  border-radius: 6px;
+  background: rgba(4, 7, 13, 0.9);
+  filter: none;
+  opacity: 1;
+  box-shadow: 0 0 10px rgba(255, 226, 122, 0.7);
 }
 
 /* Raseriet pagar: rutan glover rott sa lange svampen sitter i, aven medan
@@ -9544,6 +9578,24 @@ body > .instructions-overlay.in-game {
   filter: drop-shadow(0 15px 15px rgba(0, 0, 0, 0.58));
 }
 
+.podium-art .diora-victory-frame {
+  position: absolute;
+  bottom: 0;
+  opacity: 0;
+  image-rendering: pixelated;
+  animation-duration: 1.2s;
+  animation-iteration-count: infinite;
+  animation-timing-function: step-end;
+}
+
+.podium-art .diora-victory-frame.frame-1 { animation-name: diora-victory-1; }
+.podium-art .diora-victory-frame.frame-2 { animation-name: diora-victory-2; }
+.podium-art .diora-victory-frame.frame-3 { animation-name: diora-victory-3; }
+
+@keyframes diora-victory-1 { 0%, 32% { opacity: 1; } 33%, 100% { opacity: 0; } }
+@keyframes diora-victory-2 { 0%, 32%, 66%, 100% { opacity: 0; } 33%, 65% { opacity: 1; } }
+@keyframes diora-victory-3 { 0%, 65% { opacity: 0; } 66%, 100% { opacity: 1; } }
+
 .rank-1 .podium-art { min-height: 205px; }
 .rank-1 .podium-art img { height: 205px; }
 .rank-3 .podium-art { min-height: 118px; }
@@ -9729,6 +9781,7 @@ body > .instructions-overlay.in-game {
   }
 }
 :root { --kaida: #7de3df; }
+:root { --diora: #8ee69a; }
 .character-option[hidden] { display: none; }
 .character-option.kaida { color: var(--kaida); }
 .character-option.kaida .character-name { text-shadow: 0 0 22px rgba(125, 227, 223, 0.62); }
@@ -9741,3 +9794,17 @@ body > .instructions-overlay.in-game {
 .character-select:has(.kaida:not([hidden])) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .podium-entry[data-team="kaida"] { --team: var(--kaida); }
 .training-switch [data-training-character="kaida"] { --switch-tone: var(--kaida); }
+.character-option.diora { color: var(--diora); }
+.character-option.diora img { image-rendering: pixelated; filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.5)); }
+.character-option.diora .character-name { text-shadow: 0 0 22px rgba(142, 230, 154, 0.68); }
+.character-option.diora.on {
+  border-color: var(--diora);
+  background: linear-gradient(180deg, rgba(142, 230, 154, 0.2), rgba(5, 7, 15, 0.6));
+  box-shadow: 0 0 40px rgba(142, 230, 154, 0.27), inset 0 0 40px rgba(142, 230, 154, 0.13);
+}
+.character-option.diora .selected-mark { background: var(--diora); color: #142b1c; }
+.character-select:has(.diora:not([hidden])) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.podium-entry[data-team="diora"] { --team: var(--diora); }
+.training-switch [data-training-character="diora"] { --switch-tone: var(--diora); }
+.vote-pill.diora { border-color: var(--diora); color: var(--diora); }
+.ab-team.diora h3, .kb-team.diora { color: var(--diora); }

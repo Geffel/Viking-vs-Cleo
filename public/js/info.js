@@ -278,13 +278,23 @@ export function abilityText(id) {
       return `Launch a harpoon that deals ${t.lasso.damageMin}-${t.lasso.damageMax} damage and drags the first enemy hit straight to you.`;
     case 'iceSpikes':
       return `Send ${t.iceSpikes.count} ice spikes across the ground, dealing ${t.iceSpikes.damageMin}-${t.iceSpikes.damageMax} damage, launching enemies upward and slowing them by ${Math.round((1 - t.iceSpikes.slowMul) * 100)}% for ${sec(t.iceSpikes.slowMs)}.`;
+    case 'lifeSerum':
+      return `Heal the linked ally for ${t.diora.lifeSerumHeal} HP. With no green link, Diora heals herself.`;
+    case 'barrierBlend':
+      return `Give the linked ally, or Diora, a ${t.diora.barrierHp} HP barrier for ${sec(t.diora.barrierMs)}.`;
+    case 'battleTonic':
+      return `Give the linked ally, or Diora, ${Math.round((t.diora.tonicMul - 1) * 100)}% more movement speed and damage for ${sec(t.diora.tonicMs)}. When Battle tonic is ready, Diora can store one collected powerup and deliver it with the tonic. If no ally is available, she uses it herself.`;
+    case 'shockAmpoule':
+      return `Release a pulse in a ${reach(t.diora.ampouleRadius)} area around the linked target. It deals ${t.diora.ampouleDamage} damage to enemies and gives a friendly anchor a small barrier.`;
+    case 'panacea':
+      return `Stand still and channel four light orbs over ${sec(t.diora.panaceaDurationMs)}. Each orb heals ${t.diora.panaceaHeal} HP through a green link or deals ${t.diora.panaceaDamage} damage through a red link.`;
     default:
       return Object.values(ABILITIES.kaida).find(ability => ability.id === id)?.desc ?? '';
   }
 }
 
 function abilitiesHtml() {
-  return ['cleo', 'viking', 'kaida']
+  return ['cleo', 'viking', 'kaida', 'diora']
     .map((team) => {
       const ab = ABILITIES[team];
       const melee = MELEE_ATTACKS[team];
@@ -307,7 +317,7 @@ function abilitiesHtml() {
 
       return `
         <div class="ab-team ${team}">
-          <h3><img src="/assets/${team}/idle.png" alt="" />${TEAMS[team].name}</h3>
+          <h3><img src="${team === 'kaida' ? '/assets/kaida/ui-v2/showcase.png' : team === 'diora' ? '/assets/diora/showcase.png' : `/assets/${team}/idle.png`}" alt="" />${TEAMS[team].name}</h3>
           <ul class="ab-list">
             ${rows
               .map(

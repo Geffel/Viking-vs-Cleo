@@ -23,11 +23,18 @@
   },
   "idle": "idle.png",
   "attack": {
-    "default": [
-      "attack1.png",
-      "attack2.png",
-      "attack3.png"
-    ],
+    "default": {
+      "files": [
+        "attack1.png",
+        "attack2.png",
+        "attack3.png"
+      ],
+      "worldWidth": 79.68,
+      "worldHeight": 69.08,
+      "anchorX": 0.5943,
+      "anchorY": 0.9984,
+      "facing": "left"
+    },
     "m2": {
       "files": [
         "shield1.png",
@@ -51,10 +58,24 @@
       "run7.png",
       "run8.png"
     ],
-    "worldWidth": 46.48,
+    "worldWidth": 48.39,
     "worldHeight": 56,
-    "anchorX": 0.566,
+    "anchorX": 0.5757,
     "anchorY": 1,
     "facing": "right"
+  },
+  "ko": {
+    "worldWidth": 128,
+    "worldHeight": 64,
+    "anchorX": 0.375,
+    "anchorY": 1,
+    "facing": "left"
+  },
+  "polish": {
+    "ko": [
+      "ko1.png",
+      "ko2.png",
+      "ko3.png"
+    ]
   }
 }

@@ -43,7 +43,7 @@ function advance(g, ms) {
  *
  * crit: true tvingar fram kritisk traff pa varje slag, false stanger av dem.
  */
-function scenario({ crit = false } = {}) {
+function scenario({ crit = false, attackerTeam = 'cleo', targetTeam = 'viking' } = {}) {
   clock = 100000;
   // Varannan rng-dragning ar skaderullningen (pinnad), varannan ar crit-tarningen.
   // crit: true tvingar fram crit (0 < CRIT.chance), false stanger av den (1).
@@ -51,9 +51,9 @@ function scenario({ crit = false } = {}) {
   let rngCall = 0;
   const g = new Game({ clock: () => clock, rng: () => (rngCall++ % 2 === 0 ? MELEE_ROLL_R : critVal) });
 
-  const a = place(g.addPlayer('Angripare', 'cleo'), 400);
+  const a = place(g.addPlayer('Angripare', attackerTeam), 400);
   a.facing = 1;
-  const b = place(g.addPlayer('Offer', 'viking'), 440);
+  const b = place(g.addPlayer('Offer', targetTeam), 440);
   b.facing = -1;
 
   advance(g, 200);
@@ -177,6 +177,17 @@ console.log(`combo ${CRUSHER.name}: ${seq.join(' ')}, finisher ${CRUSHER.finishe
     `${seq.join(' ')} ger bonus pa sista slaget`,
     dmg.slice(0, -1).every((d) => d === MELEE_HIT) && dmg.at(-1) === finisher,
     dmg.join(' + '),
+  );
+}
+
+{
+  const { g, a, b } = scenario({ attackerTeam: 'viking', targetTeam: 'cleo' });
+  const dmg = seq.map((slot) => hit(g, a, b, slot));
+  const vikingFinisher = Math.round(MELEE_HIT * (1 + (CRUSHER.finisherMul - 1) * COMBO.vikingBonusMul));
+  check(
+    'Viking far 25 % mer av combons bonusskada',
+    dmg.slice(0, -1).every((value) => value === MELEE_HIT) && dmg.at(-1) === vikingFinisher,
+    `${dmg.join(' + ')}, vantade ${vikingFinisher} pa sista slaget`,
   );
 }
 

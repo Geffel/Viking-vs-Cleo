@@ -1,0 +1,136 @@
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import fs from 'node:fs/promises';
+import { chromium } from 'playwright-core';
+import { startTestServer } from './test-server.mjs';
+const executablePath = process.env.VVC_BROWSER_PATH || ['C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'].find(existsSync);
+let server, browser;
+try {
+  server = await startTestServer({ authenticatedProfiles: ['Diora Tester'] });
+  browser = await chromium.launch({ executablePath, headless: true });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await context.addCookies([{ name: 'vvc_session', value: decodeURIComponent(server.authCookies[0].split('=', 2)[1]), url: server.origin }]);
+  const page = await context.newPage(), errors = [], failed = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('response', r => { if ((r.url().includes('/assets/diora/') || r.url().includes('/assets/audio/diora/')) && r.status() >= 400) failed.push(r.url()); });
+  await page.goto(server.origin);
+  await page.evaluate(() => window.vvc.renderer.animationsReady);
+  assert.deepEqual(await page.evaluate(() => window.vvc.renderer.spriteErrors), []);
+  assert.equal(await page.evaluate(() => window.vvc.renderer.sprites.diora.idle.src.includes('/assets/diora/')), true);
+  assert.equal(await page.evaluate(() => Object.keys(window.vvc.renderer.sprites.diora.fx).length), 21);
+  assert.equal(await page.evaluate(() => Object.keys(window.vvc.renderer.sprites.diora.poses).length), 11);
+  const audioRoutes = await page.evaluate(() => {
+    const audio = window.vvc.audio;
+    const calls = [];
+    const original = {
+      play: audio.play,
+      playDelayed: audio.playDelayed,
+      startLoop: audio.startLoop,
+      stopLoop: audio.stopLoop,
+    };
+    audio.play = (name, fx) => calls.push(['play', name, fx?.x, fx?.y]);
+    audio.playDelayed = (name, fx, delay) => calls.push(['delay', name, delay, fx?.x, fx?.y]);
+    audio.startLoop = (name, fx) => calls.push(['start', name, fx?.id]);
+    audio.stopLoop = (name, id) => calls.push(['stop', name, id]);
+    try {
+      audio.playFx({ k: 'swing', team: 'diora', slot: 'm1', x: 10, y: 20 });
+      audio.playFx({ k: 'swing', team: 'diora', slot: 'm2', x: 10, y: 20 });
+      audio.playFx({ k: 'combo', team: 'diora', x: 15, y: 25 });
+      audio.playFx({ k: 'diora_heal', abilityId: 'lifeSerum', x: 30, y: 40 });
+      audio.playFx({ k: 'diora_heal', abilityId: 'panacea', x: 30, y: 40 });
+      audio.playFx({ k: 'diora_barrier', abilityId: 'barrierBlend', x: 30, y: 40 });
+      audio.playFx({ k: 'diora_barrier', abilityId: 'shockAmpoule', x: 30, y: 40 });
+      audio.playFx({ k: 'diora_tonic', x: 30, y: 40 });
+      audio.playFx({ k: 'diora_ampoule', sx: 10, sy: 20, x: 100, y: 120 });
+      audio.playFx({ k: 'diora_panacea_start', id: 7, x: 10, y: 20 });
+      audio.playFx({ k: 'diora_panacea_orb', id: 7, x: 11, y: 22 });
+      audio.playFx({ k: 'diora_panacea_end', id: 7, x: 12, y: 24 });
+    } finally {
+      Object.assign(audio, original);
+    }
+    return calls;
+  });
+  assert.deepEqual(audioRoutes, [
+    ['play', 'dioraMeleeStaff', 10, 20],
+    ['play', 'dioraMeleeScepter', 10, 20],
+    ['play', 'cleoMeleeComboEnd', 15, 25],
+    ['play', 'dioraLifeSerum', 30, 40],
+    ['play', 'dioraBarrierBlend', 30, 40],
+    ['play', 'powerupPickup', 30, 40],
+    ['play', 'dioraShockAmpouleCast', 10, 20],
+    ['delay', 'dioraShockAmpouleBurst', 300, 100, 120],
+    ['start', 'dioraPanaceaChannel', 7],
+    ['play', 'dioraPanaceaBall', 11, 22],
+    ['stop', 'dioraPanaceaChannel', 7],
+  ]);
+  await page.evaluate(() => {
+    const r = window.vvc.renderer;
+    r.addFx({ k: 'diora_ampoule', id: 1, by: 1, sx: 100, sy: 100, x: 300, y: 100, r: 105, hostile: true });
+    const projectile = r.effects.find((effect) => effect.kind === 'diora_projectile' && effect.prefix === 'ampoule');
+    if (projectile?.w !== 72 || projectile?.h !== 72) throw new Error(`Shock Ampoule projectile must render at 72x72, got ${projectile?.w}x${projectile?.h}`);
+    r.effects.length = 0;
+  });
+  await page.locator('#training-mode').click();
+  await page.locator('[data-character="diora"]').click();
+  await page.locator('[data-map-id]').first().click();
+  await page.locator('#hud').waitFor({ state: 'visible', timeout: 15000 });
+  await page.waitForFunction(() => window.vvc.net.selfTeam === 'diora');
+  await page.waitForTimeout(1500);
+  const iconSrcs = await page.locator('#hud .ability .icon').evaluateAll(imgs => imgs.map(i => i.style.backgroundImage));
+  assert.equal(iconSrcs.filter(s => s.includes('/assets/diora/icons/')).length, 7);
+  const storedPowerupIcon = await page.evaluate(() => {
+    window.vvc.hud.sync({ ...window.vvc.net.self(), dpu: 'pizza' });
+    const icon = document.querySelector('.ability[data-slot="a3"] .stored-powerup');
+    return { hidden: icon.hidden, src: icon.getAttribute('src') };
+  });
+  assert.deepEqual(storedPowerupIcon, { hidden: false, src: '/assets/pizza.png' });
+  await fs.mkdir('tmp/previews/diora', { recursive: true });
+  await page.screenshot({ path: 'tmp/previews/diora/idle.png' });
+  await page.keyboard.down('d'); await page.waitForTimeout(220); await page.screenshot({ path: 'tmp/previews/diora/run-right.png' }); await page.keyboard.up('d');
+  await page.keyboard.down('a'); await page.waitForTimeout(220); await page.screenshot({ path: 'tmp/previews/diora/run-left.png' }); await page.keyboard.up('a');
+  for (const [key, slot] of [['q', 'm1'], ['e', 'm2'], ['1', 'a1'], ['2', 'a2'], ['3', 'a3'], ['4', 'a4'], ['5', 'a5']]) {
+    // Waiting for shared melee cooldown makes this a real input/server/render check.
+    if (slot === 'm2') await page.waitForFunction(() => !window.vvc.net.latest.players.get(window.vvc.net.selfId)?.cd?.m1);
+    await page.keyboard.press(key);
+    await page.waitForFunction(slot => [...window.vvc.net.latest.players.values()].some(p => p.tm === 'diora' && p.cd?.[slot] > 0), slot, { timeout: 5000 });
+    await page.waitForTimeout(slot === 'a5' ? 600 : 90);
+    await page.screenshot({ path: `tmp/previews/diora/${slot}.png` });
+    await page.waitForTimeout(300);
+  }
+  await page.waitForFunction(() => [...window.vvc.net.latest.players.values()].some(p => p.tm === 'diora' && p.dp > 0));
+  await page.evaluate(() => {
+    const r = window.vvc.renderer, sprite = r.sprites.diora, p = [...window.vvc.net.latest.players.values()].find(p => p.tm === 'diora');
+    const canvas = document.createElement('canvas'); canvas.width = 480; canvas.height = 240;
+    const ctx = canvas.getContext('2d'), draws = [], real = ctx.drawImage.bind(ctx);
+    ctx.drawImage = (img, ...args) => { draws.push(img.src); real(img, ...args); };
+    r.drawSprite(ctx, p, sprite, 64, 80);
+    if (!draws[0]?.match(/panacea[23]\.png/)) throw new Error('Panacea must hold its own channel pose');
+  });
+  await page.evaluate(() => {
+    const r = window.vvc.renderer;
+    const canvas = document.createElement('canvas'); canvas.width = 480; canvas.height = 240;
+    const ctx = canvas.getContext('2d'), starts = [], real = ctx.moveTo.bind(ctx);
+    ctx.moveTo = (x, y) => { starts.push([x, y]); real(x, y); };
+    const target = { i: 2, tm: 'viking', d: 0, x: 300, y: 200, f: -1 };
+    r.drawDioraLinks(ctx, [{ i: 1, tm: 'diora', d: 0, x: 100, y: 200, f: 1, dp: 0.5, dpt: 2, dt: 2, dl: 2 }, target]);
+    if (starts[0]?.[0] !== 147 || starts[0]?.[1] !== 202) throw new Error(`Panacea beam must start at the staff tip, got ${starts[0]}`);
+  });
+  await page.evaluate(() => {
+    const r = window.vvc.renderer, sprite = r.sprites.diora, p = [...window.vvc.net.latest.players.values()].find(p => p.tm === 'diora');
+    r.addFx({ k: 'hit', id: p.i, by: -1, x: p.x, y: p.y, f: 1, team: 'viking', dmg: 1 });
+    const canvas = document.createElement('canvas'); canvas.width = 480; canvas.height = 240;
+    const ctx = canvas.getContext('2d'), draws = [], real = ctx.drawImage.bind(ctx);
+    ctx.drawImage = (img, ...args) => { draws.push(img.src); real(img, ...args); };
+    r.drawSprite(ctx, p, sprite, 64, 80);
+    if (!draws[0]?.match(/hurt[12]\.png/)) throw new Error('Diora must use a hurt pose after taking damage');
+    r.addFx({ k: 'death', id: p.i, x: p.x, y: p.y, team: 'diora' });
+    draws.length = 0;
+    r.drawDioraDefeated(ctx, { ...p, d: 1 });
+    if (!draws[0]?.match(/ko1\.png/)) throw new Error('Diora must start the KO sequence on death');
+  });
+  await page.goto(`${server.origin}/diora-preview.html`);
+  await page.waitForFunction(() => [...document.images].every(img => img.complete && img.naturalWidth));
+  await page.screenshot({ path: 'tmp/previews/diora/gallery.png', fullPage: true });
+  assert.deepEqual(failed, []); assert.deepEqual(errors, []);
+  console.log('BROWSER DIORA ASSETS OK: own sprites, 7 HUD icons, movement, 7 actions, channel pose, preview gallery, no image or JS errors.');
+} finally { await browser?.close(); await server?.stop(); }

@@ -46,5 +46,19 @@
     "anchorX": 0.5211,
     "anchorY": 1,
     "facing": "right"
+  },
+  "ko": {
+    "worldWidth": 128,
+    "worldHeight": 64,
+    "anchorX": 0.375,
+    "anchorY": 1,
+    "facing": "right"
+  },
+  "polish": {
+    "ko": [
+      "ko1.png",
+      "ko2.png",
+      "ko3.png"
+    ]
   }
 }

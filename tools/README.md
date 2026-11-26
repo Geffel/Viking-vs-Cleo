@@ -3,6 +3,12 @@
 The commands exposed through package.json are the normal entry points for
 building sprites, powerups, map thumbnails and ice spikes.
 
+`npm run sprites:diora` exports the approved Diora atlases into transparent
+runtime frames, FX, HUD icons and a manifest. It also rebuilds the contact
+sheets under `source-images/diora/previews-v1/` and the local animation viewer
+at `public/diora-preview.html`. It leaves source artwork untouched. The staff
+must stay in Diora's right hand and the scepter in her left in every frame.
+
 These commands are manual maintainer tools rather than part of the normal
 build:
 

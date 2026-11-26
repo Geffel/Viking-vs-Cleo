@@ -905,7 +905,9 @@ function syncPerformanceBots(match, matchGame = matchGames.get(match.id)) {
   );
   const bots = [];
   for (let index = 0; index < count; index++) {
-    const bot = matchGame.addBot(index % 2 ? 'viking' : 'cleo', { combat: true, index });
+    const character = FIGHTER_IDS[index % FIGHTER_IDS.length];
+    const battleTeam = TEAM_IDS[index % TEAM_IDS.length];
+    const bot = matchGame.addBot(character, { combat: true, index, battleTeam });
     const fraction = count === 1 ? 0.5 : index / (count - 1);
     bot.x = 80 + fraction * (WORLD.w - 160);
     bot.y = 80 + (index % 3) * 65;
@@ -916,8 +918,9 @@ function syncPerformanceBots(match, matchGame = matchGames.get(match.id)) {
 }
 
 /**
- * Ser till att det star exakt en traningsdocka i arenan, av motsatt karaktar
- * mot den spelaren valt. Kors bade nar matchen startar och vid karaktarsbyte.
+ * Ser till att den vanliga fiendedockan finns i arenan. Diora far dessutom en
+ * skadad, stationar lagkamrat inom lankradie sa healing, barriar och buff kan
+ * provas. Kors bade nar matchen startar och vid karaktarsbyte.
  */
 function syncTrainingBot(match, matchGame = matchGames.get(match.id)) {
   if (!matchGame) return null;
@@ -928,7 +931,21 @@ function syncTrainingBot(match, matchGame = matchGames.get(match.id)) {
 
   const hero = [...matchGame.players.values()][0];
   if (!hero) return null;
-  return matchGame.addBot(oppositeTeam(hero.team), { battleTeam: oppositeTeam(hero.battleTeam) });
+  const enemy = matchGame.addBot(oppositeTeam(hero.team), { battleTeam: oppositeTeam(hero.battleTeam) });
+  if (hero.team === 'diora') {
+    const friendly = matchGame.addBot('cleo', {
+      battleTeam: hero.battleTeam,
+      stationary: true,
+      name: 'Friendly dummy',
+    });
+    const direction = hero.x < WORLD.w / 2 ? 1 : -1;
+    friendly.x = Math.max(0, Math.min(WORLD.w - PLAYER.w, hero.x + direction * 180));
+    friendly.y = hero.y;
+    friendly.hp = Math.round(PLAYER.maxHp * 0.5);
+    friendly.invulnUntil = 0;
+    friendly.history.length = 0;
+  }
+  return enemy;
 }
 
 function oppositeTeam(team) {

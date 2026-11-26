@@ -14,10 +14,10 @@ import {
   ABILITY_TUNING,
 } from '/shared/constants.js';
 
-const SPRITE_SETS = { viking: '/assets/viking', cleo: '/assets/cleo', kaida: '/assets/kaida' };
+const SPRITE_SETS = { viking: '/assets/viking', cleo: '/assets/cleo', kaida: '/assets/kaida', diora: '/assets/diora' };
 // Filnamnen ar stabila mellan releaser. Versionsparametern hindrar en gammal
 // manifest-/bildkombination fran att leva kvar i webblasar- eller proxycache.
-const SPRITE_ASSET_VERSION = 2;
+const SPRITE_ASSET_VERSION = 3;
 const DEFAULT_ARENA_ASSET = '/assets/arena_nordic.png';
 
 // Namnskylten: namnet overst, halsomataren under. Matten ar ~30 % storre an
@@ -140,6 +140,20 @@ const CLEO_MELEE_FX = {
 
 const KAIDA_FX = { wind: '#7de3df', core: '#f4ffff', steel: '#a8c4d4' };
 
+const DIORA_FX = {
+  life: '#72e58c',
+  lifeCore: '#efffdc',
+  gold: '#ffe27a',
+  enemy: '#ff6b78',
+};
+
+// Panaceas langa stav pekar framat i kanalposen. Samma matt anvands av servern
+// nar kloten skapas, sa lank och klot alltid lamnar stavens ornamenterade topp.
+const DIORA_PANACEA_STAFF_TIP = {
+  x: ABILITY_TUNING.diora.panaceaStaffTipForward,
+  aboveFeet: ABILITY_TUNING.diora.panaceaStaffTipAboveFeet,
+};
+
 const SUN_FIRE_FX = {
   core: '#fffbd1',
   gold: '#ffd166',
@@ -260,6 +274,8 @@ export class Renderer {
     this.sprites = {};
     this.spriteErrors = [];
     this.attackAnims = new Map(); // spelar-id -> { started, slot } for attackanimationen
+    this.hurtAnims = new Map(); // kort traffreaktion efter en oblockerad traff
+    this.deathAnims = new Map(); // KO-serien halls kvar tills respawn
     this.iceSpikeCasts = new Map(); // spelar-id -> starttid for den korta bla kastarglodden
     this.hpTrails = new Map(); // spelar-id -> eftersladdning pa halsomataren
     this.buffs = new Map(); // spelar-id -> starttid for upplocks-effekten (blink + vaxt)
@@ -490,7 +506,15 @@ export class Renderer {
       }
     });
 
-    await Promise.all([...attackJobs, runJob, ...optionalJobs, ...fxJobs]);
+    const poseFiles = [...new Set(Object.values(manifest.polish ?? {}).flat())];
+    const poseJobs = poseFiles.map(async (file) => {
+      try {
+        sprite.poses ??= {};
+        sprite.poses[file] = await loadImage(spriteAssetUrl(`${dir}/${file}`));
+      } catch (error) { this.reportSpriteError(team, file, error); }
+    });
+
+    await Promise.all([...attackJobs, runJob, ...optionalJobs, ...fxJobs, ...poseJobs]);
   }
 
   reportSpriteError(team, part, error) {
@@ -526,6 +550,76 @@ export class Renderer {
     const color = fx.team ? TEAMS[fx.team].color : '#ffffff';
 
     switch (fx.k) {
+      case 'diora_heal':
+        if (fx.abilityId === 'lifeSerum' && fx.by) this.attackAnims.set(fx.by, { started: t, slot: 'a1' });
+        this.effects.push({ kind: 'diora_sheet', x: fx.x, y: fx.y + 8, born: t, life: 1000, prefix: 'life_ring', count: 3, w: 105, h: 105 });
+        this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 520, r0: 8, r1: 52, color: DIORA_FX.life });
+        this.effects.push({ kind: 'flash', x: fx.x, y: fx.y, born: t, life: 260, r: 90, color: DIORA_FX.lifeCore });
+        this.burst(fx.x, fx.y, 16, DIORA_FX.life, 3.5, 0, -2.8);
+        if (fx.amount > 0) this.effects.push({ kind: 'float', x: fx.x, y: fx.y - 20, born: t, life: 850, text: `+${fx.amount}`, size: 22, color: DIORA_FX.lifeCore, pop: true });
+        break;
+      case 'diora_barrier':
+        if (fx.by) this.attackAnims.set(fx.by, { started: t, slot: 'a2' });
+        this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 520, r0: 12, r1: 58, color: DIORA_FX.gold });
+        this.burst(fx.x, fx.y, 14, DIORA_FX.gold, 3.2, 0, -1.6);
+        this.effects.push({ kind: 'float', x: fx.x, y: fx.y - 25, born: t, life: 800, text: `BARRIER ${fx.amount}`, size: 17, color: DIORA_FX.gold });
+        break;
+      case 'diora_barrier_hit':
+        this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 340, r0: 30, r1: 48, color: DIORA_FX.gold });
+        this.burst(fx.x, fx.y, 10, DIORA_FX.gold, 4, 0, -1);
+        break;
+      case 'diora_tonic':
+        if (fx.by) this.attackAnims.set(fx.by, { started: t, slot: 'a3' });
+        this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 600, r0: 7, r1: 60, color: DIORA_FX.life });
+        this.burst(fx.x, fx.y, 18, DIORA_FX.gold, 3.8, 0, -3);
+        this.effects.push({ kind: 'float', x: fx.x, y: fx.y - 28, born: t, life: 900, text: 'BATTLE TONIC', size: 17, color: DIORA_FX.lifeCore });
+        break;
+      case 'diora_powerup_store': {
+        const powerup = POWERUP_KINDS[fx.powerup];
+        this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 420, r0: 7, r1: 48, color: powerup?.ring ?? DIORA_FX.gold });
+        this.burst(fx.x, fx.y, 14, powerup?.ring ?? DIORA_FX.gold, 3.2, 0, -2.5);
+        this.effects.push({ kind: 'float', x: fx.x, y: fx.y - 12, born: t, life: 850, text: 'STORED', size: 18, color: DIORA_FX.lifeCore });
+        break;
+      }
+      case 'diora_ampoule': {
+        if (fx.by) this.attackAnims.set(fx.by, { started: t, slot: 'a4' });
+        const hasTravel = Number.isFinite(fx.sx) && Number.isFinite(fx.sy) && Math.hypot(fx.x - fx.sx, fx.y - fx.sy) > 4;
+        const travelMs = hasTravel ? 300 : 0;
+        const impactAt = t + travelMs;
+        if (hasTravel) {
+          this.effects.push({ kind: 'diora_projectile', x: fx.sx, y: fx.sy, tx: fx.x, ty: fx.y, born: t, life: travelMs, prefix: 'ampoule', count: 1, w: 72, h: 72 });
+        }
+        this.effects.push({ kind: 'diora_sheet', x: fx.x, y: fx.y + 10, born: impactAt, life: 650, prefix: 'ampoule_cloud', count: 3, w: 180, h: 100 });
+        const ampouleColor = fx.hostile ? DIORA_FX.enemy : DIORA_FX.gold;
+        this.effects.push({ kind: 'flash', x: fx.x, y: fx.y, born: impactAt, life: 320, r: fx.r ?? 105, color: ampouleColor });
+        this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: impactAt, life: 620, r0: 9, r1: fx.r ?? 105, color: ampouleColor });
+        if (!hasTravel) this.burst(fx.x, fx.y, 22, ampouleColor, 5, 0, -2);
+        break;
+      }
+      case 'diora_panacea_start':
+        if (fx.id) this.attackAnims.set(fx.id, { started: t, slot: 'a5' });
+        this.effects.push({ kind: 'diora_panacea_impact', x: fx.x, y: fx.y, born: t, life: 440, color: DIORA_FX.gold, start: true });
+        this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 650, r0: 8, r1: 76, color: DIORA_FX.gold });
+        this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t + 110, life: 620, r0: 8, r1: 62, color: DIORA_FX.life });
+        this.effects.push({ kind: 'flash', x: fx.x, y: fx.y, born: t, life: 240, r: 95, color: DIORA_FX.lifeCore });
+        this.burst(fx.x, fx.y, 22, DIORA_FX.gold, 4.8, 0, -2.2);
+        break;
+      case 'diora_panacea_orb': {
+        const travelMs = ABILITY_TUNING.diora.panaceaOrbTravelMs;
+        const impactAt = t + travelMs;
+        this.effects.push({ kind: 'diora_orb', x: fx.x, y: fx.y, tx: fx.tx, ty: fx.ty, born: t, life: travelMs, prefix: 'panacea_orb', count: 3, w: 84, h: 84, color: fx.hostile ? DIORA_FX.enemy : DIORA_FX.gold });
+        this.effects.push({ kind: 'diora_sheet', x: fx.tx, y: fx.ty, born: impactAt, life: 420, prefix: 'panacea_hit', count: 3, w: 118, h: 118 });
+        const orbColor = fx.hostile ? DIORA_FX.enemy : DIORA_FX.gold;
+        this.effects.push({ kind: 'diora_panacea_impact', x: fx.tx, y: fx.ty, born: impactAt, life: 430, color: orbColor });
+        this.effects.push({ kind: 'blink_line', x: fx.x, y: fx.y, tx: fx.tx, ty: fx.ty, born: t, life: travelMs, color: orbColor });
+        this.effects.push({ kind: 'flash', x: fx.tx, y: fx.ty, born: impactAt, life: 240, r: 110, color: orbColor });
+        this.effects.push({ kind: 'ring', x: fx.tx, y: fx.ty, born: impactAt, life: 430, r0: 5, r1: 64, color: orbColor });
+        this.burst(fx.tx, fx.ty, 18, orbColor, 5, 0, -2, travelMs);
+        break;
+      }
+      case 'diora_panacea_end':
+        if (fx.interrupted) this.effects.push({ kind: 'float', x: fx.x, y: fx.y - 20, born: t, life: 800, text: 'INTERRUPTED', size: 18, color: DIORA_FX.enemy });
+        break;
       case 'kaida_cast': {
         if (fx.slot === 'a1') {
           this.effects.push({ kind: 'ring', x: fx.x + fx.f * 24, y: fx.y, born: t, life: 250, r0: 6, r1: 43, color: KAIDA_FX.wind });
@@ -629,6 +723,9 @@ export class Renderer {
           const scabbard = fx.slot === 'm2';
           this.behindEffects.push({ kind: 'kaida_sheet', x: fx.x + fx.f * 20, y: fx.y, f: fx.f, born: t, life: 240, prefix: 'wind_trail', count: 3, w: scabbard ? 125 : 155, h: scabbard ? 62 : 78, alpha: scabbard ? 0.5 : 0.8 });
           this.burst(fx.x + fx.f * 22, fx.y, 8, scabbard ? KAIDA_FX.steel : KAIDA_FX.wind, 3.2, fx.f * 1.5, -1.3);
+        }
+        if (fx.team === 'diora') {
+          this.effects.push({ kind: 'diora_sheet', x: fx.x + fx.f * 27, y: fx.y, f: fx.f, born: t, life: 240, prefix: fx.slot === 'm2' ? 'scepter_pulse' : 'staff_trail', count: 1, w: 85, h: 85 });
         }
         break;
       case 'axe_throw':
@@ -798,6 +895,10 @@ export class Renderer {
         this.effects.push({ kind: 'stun', x: fx.x, y: fx.y, born: t, life: 2000, color: '#ffe08a' });
         break;
       case 'hit': {
+        if (fx.id) {
+          const previous = this.hurtAnims.get(fx.id);
+          this.hurtAnims.set(fx.id, { started: t, frame: previous?.frame === 0 ? 1 : 0 });
+        }
         // Kritisk traff far starkare farg, storre siffra och en egen etikett -
         // man ska se skillnaden utan att lasa siffran.
         const crit = !!fx.cr;
@@ -1044,6 +1145,10 @@ export class Renderer {
         break;
       }
       case 'death':
+        if (fx.id) {
+          this.deathAnims.set(fx.id, { started: t });
+          this.hurtAnims.delete(fx.id);
+        }
         this.burst(fx.x, fx.y, 34, color, 7, 0, -2);
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 380, r0: 6, r1: 70, color });
         break;
@@ -1078,7 +1183,7 @@ export class Renderer {
     }
   }
 
-  burst(x, y, n, color, speed, dirX = 0, dirY = 0) {
+  burst(x, y, n, color, speed, dirX = 0, dirY = 0, delayMs = 0) {
     const t = performance.now();
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
@@ -1089,7 +1194,7 @@ export class Renderer {
         y,
         vx: Math.cos(a) * s + dirX * 2,
         vy: Math.sin(a) * s + dirY,
-        born: t,
+        born: t + delayMs,
         life: 330 + Math.random() * 320,
         color,
         size: 1.6 + Math.random() * 2.6,
@@ -1152,6 +1257,16 @@ export class Renderer {
         if (started < cutoff) this.attackAnims.delete(id);
       }
     }
+    if (this.hurtAnims.size || this.deathAnims.size) {
+      const playersById = new Map(players.map((p) => [p.i, p]));
+      const now = performance.now();
+      for (const [id, hurt] of this.hurtAnims) {
+        if (!playersById.has(id) || now - hurt.started > 320) this.hurtAnims.delete(id);
+      }
+      for (const id of this.deathAnims.keys()) {
+        if (!playersById.get(id)?.d) this.deathAnims.delete(id);
+      }
+    }
     if (this.hpTrails.size) {
       const live = new Set(players.map((p) => p.i));
       for (const id of this.hpTrails.keys()) {
@@ -1177,9 +1292,11 @@ export class Renderer {
     if (this.platformGuides) this.drawPlatformGuides(ctx);
     this.drawPowerups(ctx, powerups);
     this.drawBehindEffects(ctx);
+    this.drawDioraLinks(ctx, players);
 
     for (const p of players) {
       if (!p.d) this.drawPlayer(ctx, p, this.isLocalPlayer(p.i));
+      else this.drawDefeated(ctx, p);
     }
 
     this.drawReelRopes(ctx, players, projectiles);
@@ -2428,6 +2545,170 @@ export class Renderer {
     ctx.restore();
   }
 
+  drawDioraLinks(ctx, players) {
+    const lookup = new Map(players.filter((p) => !p.d).map((p) => [p.i, p]));
+    const now = performance.now();
+    for (const p of players) {
+      if (p.d || p.tm !== 'diora') continue;
+      const target = lookup.get(p.dp > 0 ? p.dpt : p.dt);
+      if (!target || target.i === p.i) continue;
+      const color = p.dp > 0 ? DIORA_FX.gold : p.dl === 2 ? DIORA_FX.enemy : DIORA_FX.life;
+      const feetY = p.y + PLAYER.h;
+      const x0 = p.dp > 0
+        ? p.x + PLAYER.w / 2 + p.f * DIORA_PANACEA_STAFF_TIP.x
+        : p.x + PLAYER.w / 2;
+      const y0 = p.dp > 0
+        ? feetY - DIORA_PANACEA_STAFF_TIP.aboveFeet
+        : p.y + PLAYER.h * 0.5;
+      const x1 = target.x + PLAYER.w / 2;
+      const y1 = target.y + PLAYER.h * 0.5;
+      const pulse = 0.58 + Math.sin(now / 180 + p.i) * 0.08;
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = p.dp > 0 ? 0.76 : pulse;
+      ctx.strokeStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = p.dp > 0 ? 16 : 12;
+      ctx.lineWidth = p.dp > 0 ? 7 : 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+      if (p.dp > 0) {
+        // A bright moving core makes the five-second channel read as active power.
+        ctx.globalAlpha = 0.5 + Math.sin(now / 95) * 0.16;
+        ctx.strokeStyle = DIORA_FX.lifeCore;
+        ctx.shadowBlur = 18;
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([19, 32]);
+        ctx.lineDashOffset = -now / 22;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 0.85;
+        ctx.fillStyle = DIORA_FX.lifeCore;
+        ctx.beginPath();
+        ctx.arc(x0, y0, 5 + Math.sin(now / 95) * 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(x1, y1, 23 + Math.sin(now / 130) * 2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  drawDioraBarrier(ctx, p, cx, cy) {
+    const now = performance.now();
+    const pulse = 0.7 + Math.sin(performance.now() / 150 + p.i) * 0.18;
+    const image = this.sprites.diora?.fx[`barrier${1 + Math.floor(now / 180) % 3}`];
+    if (image) { this.drawKaidaImage(ctx, image, cx, cy, 1, 100, 110, pulse); return; }
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = pulse;
+    ctx.strokeStyle = DIORA_FX.gold;
+    ctx.fillStyle = 'rgba(255,226,122,0.09)';
+    ctx.shadowColor = DIORA_FX.gold;
+    ctx.shadowBlur = 12;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, PLAYER.w * 0.92, PLAYER.h * 0.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawDioraTonic(ctx, p, cx, feetY) {
+    const now = performance.now();
+    const image = this.sprites.diora?.fx[`tonic${1 + Math.floor(now / 180) % 3}`];
+    if (image) { this.drawKaidaImage(ctx, image, cx, feetY - PLAYER.h * 0.5, 1, 32, 32, 0.85); return; }
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = 0.55 + Math.sin(now / 120 + p.i) * 0.16;
+    ctx.strokeStyle = DIORA_FX.life;
+    ctx.shadowColor = DIORA_FX.life;
+    ctx.shadowBlur = 8;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 7]);
+    ctx.lineDashOffset = -now / 45;
+    ctx.beginPath();
+    ctx.ellipse(cx, feetY + 1, PLAYER.w * 0.85, 9, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawDioraChannel(ctx, p, cx, feetY) {
+    const now = performance.now();
+    const radius = 34 + Math.sin(now / 110) * 3;
+    const cy = feetY - PLAYER.h * 0.48;
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = 0.85;
+    ctx.strokeStyle = DIORA_FX.gold;
+    ctx.shadowColor = DIORA_FX.lifeCore;
+    ctx.shadowBlur = 18;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p.dp);
+    ctx.stroke();
+    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = DIORA_FX.life;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([9, 13]);
+    ctx.lineDashOffset = -now / 35;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius + 10, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (let i = 0; i < 4; i++) {
+      const angle = now / 490 + i * Math.PI / 2;
+      ctx.globalAlpha = 0.42 + 0.15 * Math.sin(now / 120 + i);
+      ctx.fillStyle = i % 2 ? DIORA_FX.lifeCore : DIORA_FX.gold;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(angle) * (radius + 10), cy + Math.sin(angle) * (radius + 10), 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 0.38;
+    ctx.fillStyle = DIORA_FX.life;
+    ctx.beginPath();
+    ctx.ellipse(cx, feetY + 2, 32, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawDefeated(ctx, p) {
+    const sprite = this.sprites[p.tm];
+    const frames = sprite?.manifest.polish?.ko;
+    if (!frames?.length || !sprite.poses) return;
+    const death = this.deathAnims.get(p.i);
+    const elapsed = death ? performance.now() - death.started : Infinity;
+    const frame = Math.min(frames.length - 1, Math.floor(elapsed / 170));
+    const img = sprite.poses[frames[frame]] ?? sprite.poses[frames.at(-1)];
+    if (!img) return;
+    const m = { ...sprite.manifest, ...sprite.manifest.ko };
+    const cx = p.x + PLAYER.w / 2;
+    const feetY = p.y + PLAYER.h;
+    const dw = m.worldWidth;
+    const dh = m.worldHeight;
+    const flip = (m.facing === 'left') === (p.f > 0);
+    ctx.save();
+    if (flip) {
+      ctx.translate(cx, 0);
+      ctx.scale(-1, 1);
+      ctx.translate(-cx, 0);
+    }
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, cx - m.anchorX * dw, feetY - m.anchorY * dh, dw, dh);
+    ctx.restore();
+  }
+
+  drawDioraDefeated(ctx, p) {
+    this.drawDefeated(ctx, p);
+  }
+
   drawPlayer(ctx, p, isSelf) {
     const team = TEAMS[p.tm];
     const cx = p.x + PLAYER.w / 2;
@@ -2521,6 +2802,9 @@ export class Renderer {
     if (p.sc) this.drawShieldChargeSwoosh(ctx, p, cx, feetY);
 
     if (p.ps > 0) this.drawPowerShield(ctx, p, cx, p.y + PLAYER.h * 0.54);
+    if (p.dh > 0) this.drawDioraBarrier(ctx, p, cx, p.y + PLAYER.h * 0.54);
+    if (p.du > 0) this.drawDioraTonic(ctx, p, cx, feetY);
+    if (p.dp > 0) this.drawDioraChannel(ctx, p, cx, feetY);
 
     // Combo-ursinnet: en pulserande eldaura bakom figuren sa att man ser vem
     // som ar enraged aven pa avstand. Ligger som ett sken runtom, till skillnad
@@ -2967,7 +3251,9 @@ export class Renderer {
     const stunned = p.st && sprite.stunned && m.stunned;
     const shieldCharging = !stunned && p.sc && sprite.shieldCharge && m.shieldCharge;
     const sunFireChanneling = !stunned && !shieldCharging && p.tm === 'cleo' && p.sf > 0 && this.sunFireChanneling;
-    const activeAttack = stunned || shieldCharging || sunFireChanneling ? undefined : this.attackAnims.get(p.i);
+    const hurt = p.tm === 'diora' ? this.hurtAnims.get(p.i) : null;
+    const hurtActive = !!hurt && performance.now() - hurt.started < 280;
+    const activeAttack = stunned || shieldCharging || sunFireChanneling || hurtActive ? undefined : this.attackAnims.get(p.i);
     if (stunned) {
       img = sprite.stunned;
       frameMeta = m.stunned;
@@ -2977,9 +3263,16 @@ export class Renderer {
     } else if (sunFireChanneling) {
       img = this.sunFireChanneling;
       frameMeta = SUN_FIRE_CHANNEL_META;
+    } else if (hurtActive && sprite.poses) {
+      img = sprite.poses[`hurt${hurt.frame + 1}.png`] ?? sprite.idle;
     } else if (p.ka && sprite.attackSets[p.ka.slot]?.frames[p.ka.frame]) {
       const set = sprite.attackSets[p.ka.slot];
       img = set.frames[p.ka.frame];
+      frameMeta = set.meta ?? m;
+    } else if (p.tm === 'diora' && p.dp > 0 && sprite.attackSets.a5?.frames.length) {
+      const set = sprite.attackSets.a5;
+      // The two channel poses preserve the same staff/scepter grips as idle.
+      img = set.frames[1 + Math.floor(performance.now() / (m.channel?.frameMs ?? 240)) % 2];
       frameMeta = set.meta ?? m;
     } else if (activeAttack !== undefined) {
       const started = typeof activeAttack === 'number' ? activeAttack : activeAttack.started;
@@ -3000,6 +3293,9 @@ export class Renderer {
       const frame = (Math.floor(performance.now() / frameMs) + p.i * 2) % sprite.run.frames.length;
       img = sprite.run.frames[frame];
       if (sprite.run.meta) frameMeta = sprite.run.meta;
+    } else if (p.tm === 'diora' && !p.g && sprite.poses) {
+      const file = p.vy < -1 ? 'jump_up.png' : p.vy > 1 ? 'fall.png' : 'jump_apex.png';
+      img = sprite.poses[file] ?? sprite.idle;
     }
 
     const dw = frameMeta.worldWidth ?? m.worldWidth;
@@ -3017,7 +3313,7 @@ export class Renderer {
       ctx.scale(-1, 1);
       ctx.translate(-cx, 0);
     }
-    if (p.tm === 'kaida') ctx.imageSmoothingEnabled = false;
+    if (p.tm === 'kaida' || p.tm === 'diora') ctx.imageSmoothingEnabled = false;
     ctx.drawImage(img, cx - anchorX * dw, top, dw, dh);
 
     // Rod hinna over exakt samma bildruta - klippt mot figurens egen form, sa
@@ -3154,6 +3450,43 @@ export class Renderer {
       g.shown = Math.max(frac, g.shown - (Math.min(this.dt, 100) / 1000) * HP_TRAIL.drainPerSec);
     }
     return g.shown;
+  }
+
+  drawDioraSheet(ctx, effect, progress) {
+    if (progress < 0) return;
+    const frame = Math.min(effect.count - 1, Math.floor(progress * effect.count));
+    const key = effect.count === 1 ? effect.prefix : `${effect.prefix}${frame + 1}`;
+    const image = this.sprites.diora?.fx[key];
+    const moving = effect.kind === 'diora_orb' || effect.kind === 'diora_projectile';
+    const x = moving ? effect.x + (effect.tx - effect.x) * progress : effect.x;
+    const y = moving ? effect.y + (effect.ty - effect.y) * progress : effect.y;
+    const facing = moving ? Math.sign(effect.tx - effect.x) || 1 : effect.f ?? 1;
+    if (effect.kind === 'diora_orb') {
+      const dx = effect.tx - effect.x;
+      const dy = effect.ty - effect.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance > 1) {
+        const trail = Math.min(43, distance * progress);
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.lineCap = 'round';
+        ctx.shadowColor = effect.color;
+        ctx.shadowBlur = 14;
+        ctx.strokeStyle = effect.color;
+        ctx.globalAlpha = 0.5 * (1 - progress * 0.35);
+        ctx.lineWidth = 13;
+        ctx.beginPath();
+        ctx.moveTo(x - dx / distance * trail, y - dy / distance * trail);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.strokeStyle = DIORA_FX.lifeCore;
+        ctx.globalAlpha *= 0.8;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    this.drawKaidaImage(ctx, image, x, y, facing, effect.w, effect.h, (effect.alpha ?? 1) * Math.min(1, (1 - progress) * 4));
   }
 
   drawKaidaSheet(ctx, effect, progress) {
@@ -3406,6 +3739,7 @@ export class Renderer {
     for (let i = this.effects.length - 1; i >= 0; i--) {
       const e = this.effects[i];
       const k = (t - e.born) / e.life;
+      if (k < 0) continue;
       if (k >= 1) {
         this.effects.splice(i, 1);
         continue;
@@ -3416,7 +3750,9 @@ export class Renderer {
       }
 
       ctx.save();
-      if (e.kind === 'kaida_sheet') {
+      if (e.kind === 'diora_sheet' || e.kind === 'diora_orb' || e.kind === 'diora_projectile') {
+        this.drawDioraSheet(ctx, e, k);
+      } else if (e.kind === 'kaida_sheet') {
         this.drawKaidaSheet(ctx, e, k);
       } else if (e.kind === 'spark') {
         e.x += e.vx * step;
@@ -3432,6 +3768,28 @@ export class Renderer {
         ctx.lineWidth = 3 * (1 - k) + 1;
         ctx.beginPath();
         ctx.arc(e.x, e.y, e.r0 + (e.r1 - e.r0) * easeOut(k), 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (e.kind === 'diora_panacea_impact') {
+        const burst = easeOut(k);
+        ctx.translate(e.x, e.y);
+        ctx.globalCompositeOperation = 'screen';
+        ctx.lineCap = 'round';
+        ctx.shadowColor = e.color;
+        ctx.shadowBlur = 18;
+        for (let ray = 0; ray < 10; ray++) {
+          const angle = ray * Math.PI / 5 + (e.start ? 0 : Math.PI / 10);
+          const inner = 8 + burst * 10;
+          const outer = 20 + burst * (e.start ? 51 : 64) + (ray % 2) * 10;
+          ctx.globalAlpha = (1 - k) * (ray % 2 ? 0.58 : 0.9);
+          ctx.strokeStyle = ray % 3 === 0 ? DIORA_FX.lifeCore : e.color;
+          ctx.lineWidth = (ray % 2 ? 3 : 5) * (1 - k) + 1;
+          strokeLine(ctx, Math.cos(angle) * inner, Math.sin(angle) * inner, Math.cos(angle) * outer, Math.sin(angle) * outer);
+        }
+        ctx.globalAlpha = (1 - k) * 0.75;
+        ctx.strokeStyle = DIORA_FX.lifeCore;
+        ctx.lineWidth = 3 * (1 - k) + 1;
+        ctx.beginPath();
+        ctx.arc(0, 0, 12 + burst * (e.start ? 44 : 55), 0, Math.PI * 2);
         ctx.stroke();
       } else if (e.kind === 'blink_line') {
         ctx.globalAlpha = (1 - k) * 0.55;

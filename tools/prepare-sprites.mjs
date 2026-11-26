@@ -35,14 +35,13 @@ const SUPERSAMPLE = 3; // skriv ut 3x for skarpa pa stora skarmar
 const CHARACTERS = {
   viking: {
     facing: 'left',
-    // attack3 ar ritad i en annan stil och tydligt mindre an ovriga rutor. 1.22 ar
-    // en ogonmatt-kompensation sa animationen inte hackar - ratt losning ar att
-    // generera om rutan i samma stil, storlek och riktning som ruta 1 och 2.
+    // The axe set is finalized by prepare-viking-axe-melee.mjs below so its
+    // attack frames use their own canvas and size metadata.
     sources: [
       { key: 'idle', file: 'viking_standard_pose.png', mirror: false, scale: 1 },
-      { key: 'attack1', file: 'viking_melee_attack_frame_1.png', mirror: false, scale: 1 },
-      { key: 'attack2', file: 'viking_melee_attack_frame_2.png', mirror: false, scale: 1 },
-      { key: 'attack3', file: 'viking_melee_attack_frame_3.png', mirror: true, scale: 1.22 },
+      { key: 'attack1', file: 'viking_melee_attack_frame_1.png', mirror: false, scale: 1.55 },
+      { key: 'attack2', file: 'viking_melee_attack_frame_2.png', mirror: false, scale: 1.55 },
+      { key: 'attack3', file: 'viking_melee_attack_frame_3.png', mirror: false, scale: 1.55 },
     ],
   },
   cleo: {
@@ -305,4 +304,5 @@ for (const name of wanted) {
 
 for (const team of wanted.length ? wanted : Object.keys(CHARACTERS)) {
   await build(team, CHARACTERS[team]);
+  if (team === 'viking') await import('./prepare-viking-axe-melee.mjs');
 }

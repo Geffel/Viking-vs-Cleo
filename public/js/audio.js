@@ -400,6 +400,108 @@ const SOUNDS = {
     panDistance: 700,
     room: 0.12,
   },
+  dioraMeleeStaff: {
+    urls: [
+      '/assets/audio/diora/diora_melee_staff-01.wav',
+      '/assets/audio/diora/diora_melee_staff-02.wav',
+    ],
+    volume: 0.68,
+    cooldownMs: 35,
+    rate: [0.99, 1.02],
+    spatial: true,
+    maxDistance: 1100,
+    panDistance: 650,
+    room: 0.11,
+    distanceRoom: 0.04,
+    interruptGroup: 'dioraMelee',
+    interruptFadeMs: 12,
+  },
+  dioraMeleeScepter: {
+    urls: [
+      '/assets/audio/diora/diora_melee_scepter-01.wav',
+      '/assets/audio/diora/diora_melee_scepter-02.wav',
+      '/assets/audio/diora/diora_melee_scepter-03.wav',
+    ],
+    volume: 0.68,
+    cooldownMs: 35,
+    rate: [0.99, 1.02],
+    spatial: true,
+    maxDistance: 1100,
+    panDistance: 650,
+    room: 0.11,
+    distanceRoom: 0.04,
+    interruptGroup: 'dioraMelee',
+    interruptFadeMs: 12,
+  },
+  dioraLifeSerum: {
+    urls: ['/assets/audio/diora/diora_life_serum.wav'],
+    volume: 0.72,
+    cooldownMs: 70,
+    rate: [0.99, 1.02],
+    spatial: true,
+    maxDistance: 1250,
+    panDistance: 720,
+    room: 0.14,
+  },
+  dioraBarrierBlend: {
+    urls: ['/assets/audio/diora/diora_barrier_blend.wav'],
+    volume: 0.72,
+    cooldownMs: 70,
+    rate: [0.99, 1.02],
+    spatial: true,
+    maxDistance: 1250,
+    panDistance: 720,
+    room: 0.14,
+  },
+  dioraShockAmpouleCast: {
+    urls: ['/assets/audio/diora/diora_shockampule_cast.wav'],
+    volume: 0.72,
+    cooldownMs: 70,
+    rate: [0.99, 1.02],
+    spatial: true,
+    maxDistance: 1300,
+    panDistance: 740,
+    room: 0.13,
+  },
+  dioraShockAmpouleBurst: {
+    urls: ['/assets/audio/diora/diora_shockampule_burst.wav'],
+    volume: 0.86,
+    cooldownMs: 70,
+    rate: [0.98, 1.03],
+    spatial: true,
+    maxDistance: 1450,
+    panDistance: 820,
+    room: 0.18,
+  },
+  dioraPanaceaChannel: {
+    urls: ['/assets/audio/diora/diora_panacea_channeling.wav'],
+    volume: 0.42,
+    loop: true,
+    fadeInMs: 80,
+    fadeOutMs: 100,
+    rate: [1, 1],
+    spatial: true,
+    maxDistance: 1250,
+    panDistance: 720,
+    room: 0.12,
+  },
+  dioraPanaceaBall: {
+    urls: [
+      '/assets/audio/diora/diora_panacea_ball-01.wav',
+      '/assets/audio/diora/diora_panacea_ball-02.wav',
+      '/assets/audio/diora/diora_panacea_ball-03.wav',
+      '/assets/audio/diora/diora_panacea_ball-04.wav',
+      '/assets/audio/diora/diora_panacea_ball-05.wav',
+      '/assets/audio/diora/diora_panacea_ball-06.wav',
+    ],
+    volume: 0.68,
+    cooldownMs: 40,
+    rate: [0.99, 1.02],
+    spatial: true,
+    maxDistance: 1350,
+    panDistance: 760,
+    room: 0.15,
+  },
   powerupPickup: {
     urls: ['/assets/audio/powerups/powerup.wav'],
     volume: 0.64,
@@ -465,6 +567,8 @@ const FX_SOUND = {
   kebab: 'powerupPickup',
   cola: 'powerupPickup',
   chili: 'powerupPickup',
+  diora_powerup_store: 'powerupPickup',
+  diora_tonic: 'powerupPickup',
 };
 
 // Mixern: en buss per kanal, alla under mastern. Varje ljud sager sjalvt vilken
@@ -515,6 +619,7 @@ export class AudioManager {
     this.oneShotGroups = new Map();
     this.htmlOneShots = new Set();
     this.htmlOneShotGroups = new Map();
+    this.delayedSounds = new Set();
     this.music = null;
     this.desiredMusic = null;
     this.musicStartingId = '';
@@ -651,6 +756,10 @@ export class AudioManager {
     if (!fx?.k) return;
 
     if (fx.k === 'sun_fire_release' && fx.id) this.stopLoop('sunFireChannel', fx.id);
+    if (fx.k === 'swing' && fx.team === 'diora') {
+      this.playDioraMeleeSwing(fx);
+      return;
+    }
     if (fx.k === 'swing' && fx.team === 'kaida') {
       this.playKaidaMeleeSwing(fx);
       return;
@@ -661,6 +770,33 @@ export class AudioManager {
     }
     if (fx.k === 'kaida_impact' && fx.team === 'kaida') {
       this.play('kaidaFallingStarImpact', fx);
+      return;
+    }
+    if (fx.k === 'diora_heal' && fx.abilityId === 'lifeSerum') {
+      this.play('dioraLifeSerum', fx);
+      return;
+    }
+    if (fx.k === 'diora_barrier' && fx.abilityId === 'barrierBlend') {
+      this.play('dioraBarrierBlend', fx);
+      return;
+    }
+    if (fx.k === 'diora_ampoule') {
+      const origin = Number.isFinite(fx.sx) && Number.isFinite(fx.sy) ? { ...fx, x: fx.sx, y: fx.sy } : fx;
+      const hasTravel = Number.isFinite(fx.sx) && Number.isFinite(fx.sy) && Math.hypot(fx.x - fx.sx, fx.y - fx.sy) > 4;
+      this.play('dioraShockAmpouleCast', origin);
+      this.playDelayed('dioraShockAmpouleBurst', fx, hasTravel ? 300 : 0);
+      return;
+    }
+    if (fx.k === 'diora_panacea_start') {
+      this.startLoop('dioraPanaceaChannel', fx);
+      return;
+    }
+    if (fx.k === 'diora_panacea_orb') {
+      this.play('dioraPanaceaBall', fx);
+      return;
+    }
+    if (fx.k === 'diora_panacea_end') {
+      this.stopLoop('dioraPanaceaChannel', fx.id);
       return;
     }
     if (fx.k === 'axe_throw' && fx.team === 'viking') {
@@ -693,6 +829,10 @@ export class AudioManager {
       return;
     }
     if (fx.k === 'combo' && fx.team === 'cleo') {
+      this.play('cleoMeleeComboEnd', fx);
+      return;
+    }
+    if (fx.k === 'combo' && fx.team === 'diora') {
       this.play('cleoMeleeComboEnd', fx);
       return;
     }
@@ -748,6 +888,11 @@ export class AudioManager {
 
   playKaidaMeleeSwing(fx) {
     if (fx.slot === 'm1') this.play('kaidaMeleeSword', fx);
+  }
+
+  playDioraMeleeSwing(fx) {
+    if (fx.slot === 'm1') this.play('dioraMeleeStaff', fx);
+    else if (fx.slot === 'm2') this.play('dioraMeleeScepter', fx);
   }
 
   playKaidaMeleeHit(fx) {
@@ -811,6 +956,18 @@ export class AudioManager {
     source.onended = () => this.finishOneShot(voice);
     const startOffset = clamp(msToSec(sound.startOffsetMs), 0, Math.max(0, buffer.duration - 0.001));
     source.start(0, startOffset);
+  }
+
+  playDelayed(name, fx = {}, delayMs = 0) {
+    const delay = Math.max(0, Number(delayMs) || 0);
+    if (!delay) return this.play(name, fx);
+
+    const timer = window.setTimeout(() => {
+      this.delayedSounds.delete(timer);
+      this.play(name, fx);
+    }, delay);
+    this.delayedSounds.add(timer);
+    return timer;
   }
 
   trackOneShot(voice) {
@@ -949,25 +1106,37 @@ export class AudioManager {
   sync(players = []) {
     if (!this.unlocked) return;
 
-    const channeling = new Map();
+    const sunFireChanneling = new Map();
+    const panaceaChanneling = new Map();
     for (const p of players) {
-      if (p?.sf > 0) channeling.set(p.i, p);
+      if (p?.sf > 0) sunFireChanneling.set(p.i, p);
+      if (p?.tm === 'diora' && p?.dp > 0) panaceaChanneling.set(p.i, p);
     }
 
     for (const loop of [...this.activeLoops.values()]) {
-      if (loop.name !== 'sunFireChannel') continue;
-      const p = channeling.get(loop.id);
+      const playersById = loop.name === 'sunFireChannel'
+        ? sunFireChanneling
+        : loop.name === 'dioraPanaceaChannel'
+          ? panaceaChanneling
+          : null;
+      if (!playersById) continue;
+      const p = playersById.get(loop.id);
       if (!p) {
         this.stopLoop(loop.name, loop.id);
         continue;
       }
-      this.updateLoop(loop, fxFromChannelPlayer(p));
+      this.updateLoop(loop, loop.name === 'sunFireChannel' ? fxFromChannelPlayer(p) : fxFromDioraChannelPlayer(p));
     }
 
-    for (const p of channeling.values()) {
+    for (const p of sunFireChanneling.values()) {
       const key = this.loopKey('sunFireChannel', p.i);
       if (this.activeLoops.has(key)) continue;
       this.startLoop('sunFireChannel', fxFromChannelPlayer(p));
+    }
+    for (const p of panaceaChanneling.values()) {
+      const key = this.loopKey('dioraPanaceaChannel', p.i);
+      if (this.activeLoops.has(key)) continue;
+      this.startLoop('dioraPanaceaChannel', fxFromDioraChannelPlayer(p));
     }
   }
 
@@ -1028,6 +1197,8 @@ export class AudioManager {
 
   stopAllLoops({ keepMusicIntent = false, immediateMusic = false, preserveMusic = false } = {}) {
     for (const loop of [...this.activeLoops.values()]) this.stopLoop(loop.name, loop.id);
+    for (const timer of this.delayedSounds) window.clearTimeout(timer);
+    this.delayedSounds.clear();
     if (preserveMusic) {
       if (!keepMusicIntent) this.desiredMusic = null;
       return;
@@ -1740,6 +1911,18 @@ function fxFromChannelPlayer(p) {
     f: p.f,
     team: p.tm,
     s: p.sf,
+  };
+}
+
+function fxFromDioraChannelPlayer(p) {
+  return {
+    k: 'diora_panacea_start',
+    id: p.i,
+    x: p.x + PLAYER.w / 2,
+    y: p.y + PLAYER.h / 2,
+    f: p.f,
+    team: p.tm,
+    s: p.dp,
   };
 }
 

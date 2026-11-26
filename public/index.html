@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/css/style.css?v=9" />
+    <link rel="stylesheet" href="/css/style.css?v=11" />
   </head>
   <body>
     <div id="stage">
@@ -55,6 +55,7 @@
               <span>Cleo</span>
             </button>
             <button type="button" data-training-character="kaida"><img src="/assets/kaida/ui-v2/showcase.png" alt="" /><span>Kaida</span></button>
+            <button type="button" data-training-character="diora"><img src="/assets/diora/showcase.png" alt="" /><span>Diora</span></button>
             <button type="button" data-training-character="viking">
               <img src="/assets/viking/idle.png" alt="" />
               <span>Viking</span>
@@ -388,6 +389,12 @@
                   <span class="selected-mark">&#9670; Selected</span>
                   <span class="seat-markers" aria-hidden="true"></span>
                 </button>
+                <button class="character-option diora" type="button" data-character="diora">
+                  <img src="/assets/diora/showcase.png" alt="" />
+                  <span class="character-name">Diora</span>
+                  <span class="selected-mark">&#9670; Selected</span>
+                  <span class="seat-markers" aria-hidden="true"></span>
+                </button>
                 <button class="character-option viking" type="button" data-character="viking">
                   <img src="/assets/viking/idle.png" alt="" />
                   <span class="character-name">Viking</span>
@@ -491,6 +498,7 @@
               <button id="instructions-fighter-cleo" type="button" data-help-team="cleo" aria-pressed="true"><img src="/assets/cleo/idle.png" alt="" /><span>Cleo</span></button>
               <button id="instructions-fighter-viking" type="button" data-help-team="viking" aria-pressed="false"><img src="/assets/viking/idle.png" alt="" /><span>Viking</span></button>
               <button id="instructions-fighter-kaida" type="button" data-help-team="kaida" aria-pressed="false"><img src="/assets/kaida/ui-v2/showcase.png" alt="" /><span>Kaida</span></button>
+              <button id="instructions-fighter-diora" type="button" data-help-team="diora" aria-pressed="false"><img src="/assets/diora/showcase.png" alt="" /><span>Diora</span></button>
             </div>
           </div>
           <div class="instructions-movement" id="instructions-basics"></div>
@@ -527,6 +535,6 @@
 
     <div id="conn" hidden>Connecting...</div>
 
-    <script type="module" src="/js/main.js?v=9"></script>
+    <script type="module" src="/js/main.js?v=13"></script>
   </body>
 </html>

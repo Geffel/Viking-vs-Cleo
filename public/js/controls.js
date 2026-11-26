@@ -398,7 +398,7 @@ function rowDesc(slot) {
   const move = MOVE_COPY[slot];
   if (move) return escapeHtml(move.desc);
 
-  return ['cleo', 'viking', 'kaida']
+  return ['cleo', 'viking', 'kaida', 'diora']
     .map((team) => {
       const info = infoFor(team, slot);
       if (!info) return '';
@@ -412,7 +412,7 @@ function iconMarkup(slot) {
   const move = MOVE_COPY[slot];
   if (move) return `<span class="kb-glyph">${move.glyph}</span>`;
 
-  return ['cleo', 'viking', 'kaida']
+  return ['cleo', 'viking', 'kaida', 'diora']
     .map((team) => {
       const info = infoFor(team, slot);
       if (!info) return '';

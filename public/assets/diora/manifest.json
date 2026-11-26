@@ -1,0 +1,191 @@
+{
+  "worldWidth": 160,
+  "worldHeight": 80,
+  "anchorX": 0.4,
+  "anchorY": 1,
+  "facing": "right",
+  "idle": "idle.png",
+  "equipmentHands": {
+    "staff": "right",
+    "scepter": "left",
+    "reference": "approved idle, 2026-11-26"
+  },
+  "run": {
+    "worldWidth": 160,
+    "worldHeight": 80,
+    "anchorX": 0.4,
+    "anchorY": 1,
+    "facing": "right",
+    "files": [
+      "run1.png",
+      "run2.png",
+      "run3.png",
+      "run4.png",
+      "run5.png",
+      "run6.png",
+      "run7.png",
+      "run8.png"
+    ],
+    "frameMs": 85
+  },
+  "stunned": {
+    "worldWidth": 160,
+    "worldHeight": 80,
+    "anchorX": 0.4,
+    "anchorY": 1,
+    "facing": "right",
+    "file": "stunned.png"
+  },
+  "attack": {
+    "m1": {
+      "worldWidth": 160,
+      "worldHeight": 80,
+      "anchorX": 0.4,
+      "anchorY": 1,
+      "facing": "right",
+      "files": [
+        "staff_sweep1.png",
+        "staff_sweep2.png",
+        "staff_sweep3.png"
+      ]
+    },
+    "m2": {
+      "worldWidth": 160,
+      "worldHeight": 80,
+      "anchorX": 0.4,
+      "anchorY": 1,
+      "facing": "right",
+      "files": [
+        "scepter_thrust1.png",
+        "scepter_thrust2.png",
+        "scepter_thrust3.png"
+      ]
+    },
+    "a1": {
+      "worldWidth": 160,
+      "worldHeight": 80,
+      "anchorX": 0.4,
+      "anchorY": 1,
+      "facing": "right",
+      "files": [
+        "life_cast1.png",
+        "life_cast2.png",
+        "life_cast3.png"
+      ]
+    },
+    "a2": {
+      "worldWidth": 160,
+      "worldHeight": 80,
+      "anchorX": 0.4,
+      "anchorY": 1,
+      "facing": "right",
+      "files": [
+        "support_cast1.png",
+        "support_cast2.png",
+        "support_cast3.png"
+      ]
+    },
+    "a3": {
+      "worldWidth": 160,
+      "worldHeight": 80,
+      "anchorX": 0.4,
+      "anchorY": 1,
+      "facing": "right",
+      "files": [
+        "support_cast1.png",
+        "support_cast2.png",
+        "support_cast3.png"
+      ]
+    },
+    "a4": {
+      "worldWidth": 160,
+      "worldHeight": 80,
+      "anchorX": 0.4,
+      "anchorY": 1,
+      "facing": "right",
+      "files": [
+        "ampoule_cast1.png",
+        "ampoule_cast2.png",
+        "ampoule_cast3.png"
+      ]
+    },
+    "a5": {
+      "worldWidth": 160,
+      "worldHeight": 80,
+      "anchorX": 0.4,
+      "anchorY": 1,
+      "facing": "right",
+      "files": [
+        "panacea1.png",
+        "panacea2.png",
+        "panacea3.png",
+        "panacea4.png"
+      ]
+    }
+  },
+  "channel": {
+    "worldWidth": 160,
+    "worldHeight": 80,
+    "anchorX": 0.4,
+    "anchorY": 1,
+    "facing": "right",
+    "files": [
+      "panacea2.png",
+      "panacea3.png"
+    ],
+    "frameMs": 240
+  },
+  "fx": {
+    "life_ring1": "fx/life_ring1.png",
+    "life_ring2": "fx/life_ring2.png",
+    "life_ring3": "fx/life_ring3.png",
+    "barrier1": "fx/barrier1.png",
+    "barrier2": "fx/barrier2.png",
+    "barrier3": "fx/barrier3.png",
+    "tonic1": "fx/tonic1.png",
+    "tonic2": "fx/tonic2.png",
+    "tonic3": "fx/tonic3.png",
+    "ampoule": "fx/ampoule.png",
+    "ampoule_cloud1": "fx/ampoule_cloud1.png",
+    "ampoule_cloud2": "fx/ampoule_cloud2.png",
+    "ampoule_cloud3": "fx/ampoule_cloud3.png",
+    "panacea_orb1": "fx/panacea_orb1.png",
+    "panacea_orb2": "fx/panacea_orb2.png",
+    "panacea_orb3": "fx/panacea_orb3.png",
+    "panacea_hit1": "fx/panacea_hit1.png",
+    "panacea_hit2": "fx/panacea_hit2.png",
+    "panacea_hit3": "fx/panacea_hit3.png",
+    "staff_trail": "fx/staff_trail.png",
+    "scepter_pulse": "fx/scepter_pulse.png"
+  },
+  "icons": {
+    "staff_sweep": "icons/staff_sweep.png",
+    "scepter_thrust": "icons/scepter_thrust.png",
+    "life_serum": "icons/life_serum.png",
+    "barrier_blend": "icons/barrier_blend.png",
+    "battle_tonic": "icons/battle_tonic.png",
+    "shock_ampoule": "icons/shock_ampoule.png",
+    "panacea": "icons/panacea.png"
+  },
+  "polish": {
+    "jump": [
+      "jump_up.png",
+      "jump_apex.png",
+      "fall.png"
+    ],
+    "hurt": [
+      "hurt1.png",
+      "hurt2.png"
+    ],
+    "ko": [
+      "ko1.png",
+      "ko2.png",
+      "ko3.png"
+    ],
+    "victory": [
+      "victory1.png",
+      "victory2.png",
+      "victory3.png"
+    ]
+  }
+}

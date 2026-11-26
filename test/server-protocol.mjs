@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import WebSocket from 'ws';
 import { startTestServer } from './test-server.mjs';
 import { MAX_MESSAGE_BYTES, parseClientMessage } from '../server/protocol.js';
-import { MAPS, MATCH_MODES, MATCH_PHASES } from '../shared/constants.js';
+import { FIGHTER_IDS, MAPS, MATCH_MODES, MATCH_PHASES } from '../shared/constants.js';
 
 const server = await startTestServer({
   authenticatedProfiles: ['Protocol test'],
@@ -43,7 +43,7 @@ try {
   const performancePage = await fetch(`${server.origin}/performance-test`);
   assert.equal(performancePage.status, 200);
   assert.match(performancePage.headers.get('cache-control') ?? '', /no-store/);
-  assert.match(await performancePage.text(), /\/js\/main\.js\?v=9/);
+  assert.match(await performancePage.text(), /\/js\/main\.js\?v=13/);
 
   assert.equal(await rejectedUpgrade('', server.origin), 401, 'a handwritten anonymous WebSocket is rejected');
   assert.equal(await rejectedUpgrade('vvc_session=%', server.origin), 401,
@@ -73,8 +73,13 @@ try {
   performance.send(JSON.stringify({ t: 'voteMap', mapId: MAPS[0].id }));
   await performanceReady;
   const performanceState = await message(performance, (m) => m.t === 'state' && m.players.length === 5);
-  assert.equal(performanceState.players.filter((player) => player.n.startsWith('Perf Bot ')).length, 4,
+  const performanceBots = performanceState.players.filter((player) => player.n.startsWith('Perf Bot '));
+  assert.equal(performanceBots.length, 4,
     'visual performance state contains the selected bot count plus its observer');
+  assert.deepEqual(performanceBots.map((bot) => bot.tm), FIGHTER_IDS,
+    'performance bots include every available fighter');
+  assert.deepEqual(performanceBots.map((bot) => bot.bt), ['cleo', 'viking', 'cleo', 'viking'],
+    'performance fighters alternate battle teams');
 
   const ws = await connect();
   for (const raw of ['null', '[]', 'true', '42', '"text"', '{}', '{',

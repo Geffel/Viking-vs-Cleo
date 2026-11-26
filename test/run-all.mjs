@@ -4,6 +4,10 @@ import { startTestServer } from './test-server.mjs';
 const node = process.execPath;
 const logicTests = [
   ['kaida', 'test/kaida.mjs'],
+  ['diora', 'test/diora.mjs'],
+  ['diora-assets', 'test/diora-assets.mjs'],
+  ['browser-diora-assets', 'test/browser-diora-assets.mjs'],
+  ['ko-assets', 'test/ko-assets.mjs'],
   ['training-cooldowns', 'test/training-cooldowns.mjs'],
   ['browser-kaida', 'test/browser-kaida.mjs'],
   ['documentation-links', 'test/documentation-links.mjs'],

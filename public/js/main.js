@@ -1,5 +1,5 @@
 import { Net } from '/js/net.js';
-import { Renderer } from '/js/render.js?v=9';
+import { Renderer } from '/js/render.js?v=13';
 import { AudioManager } from '/js/audio.js';
 import { Hud } from '/js/hud.js';
 import { AchievementsUi } from '/js/achievements.js';
@@ -1197,7 +1197,7 @@ function renderInstructions() {
       </div>
     </article>`).join('');
 
-  instructionsComboGuide.innerHTML = `<div><h3>How to land a combo</h3><p>Both fighters use the same combos. Hit an opponent with your two melee attacks in the exact order shown below. Every strike must connect within ${secondsText(COMBO.windowMs)} of the previous hit. A miss or a blocked hit resets the chain. The HUD shows your progress and the next button.</p></div>`;
+  instructionsComboGuide.innerHTML = `<div><h3>How to land a combo</h3><p>All fighters use the same combos. Hit an opponent with your two melee attacks in the exact order shown below. Every strike must connect within ${secondsText(COMBO.windowMs)} of the previous hit. A miss or a blocked hit resets the chain. Viking gets ${Math.round((COMBO.vikingBonusMul - 1) * 100)}% more of each finisher's bonus damage. The HUD shows your progress and the next button.</p></div>`;
   instructionsCombos.innerHTML = COMBO.list.map((combo, index) => {
     const bonus = comboBonus(combo);
     return `
@@ -1223,8 +1223,8 @@ function instructionMoveArt(team, id) {
     },
     viking: {
       axe: '/assets/viking/attack2.png', shield: '/assets/viking/shield1.png',
-      axeThrow: '/assets/viking/axe_throw.png', shieldCharge: '/assets/viking/shield_charge.png',
-      mushrooms: '/assets/mushroom.png', lasso: '/assets/viking_harpoon_projectile.png',
+      axeThrow: '/assets/viking/icons/axe_throw.png', shieldCharge: '/assets/viking/icons/shield_charge.png',
+      mushrooms: '/assets/mushroom.png', lasso: '/assets/viking/icons/harpoon.png',
       iceSpikes: '/assets/viking/ice_spikes/ice_spike_8.png',
     },
   };
@@ -2109,7 +2109,7 @@ function renderRoundResults(match) {
   const freeForAll = isFreeForAllMatch(match);
   const ffaWinner = freeForAll ? match.roundResult?.winnerPlayer ?? null : null;
   const winner = freeForAll ? ffaWinner?.team ?? '' : cleo === viking ? '' : cleo > viking ? 'cleo' : 'viking';
-  const winnerColor = winner === 'kaida' ? 'rgba(125,227,223,' : winner === 'viking' ? 'rgba(77,195,255,' : 'rgba(255,77,157,';
+  const winnerColor = winner === 'kaida' ? 'rgba(125,227,223,' : winner === 'diora' ? 'rgba(142,230,154,' : winner === 'viking' ? 'rgba(77,195,255,' : 'rgba(255,77,157,';
   const podium = Array.isArray(match.roundResult?.podium)
     ? match.roundResult.podium
     : match.roundResult?.mvp ? [{ ...match.roundResult.mvp, rank: 1 }] : [];
@@ -2161,7 +2161,7 @@ function resultPodiumCard(player, index, freeForAll = false) {
     <article class="podium-entry rank-${rank}" data-team="${team}">
       <div class="podium-card">
         <div class="podium-place"><b>#${rank}</b><span>${label}</span></div>
-        <div class="podium-art"><img src="${fighterPresentationAsset(team)}" alt="${teamName}" /></div>
+        <div class="podium-art">${podiumFighterArt(team, teamName)}</div>
         <div class="podium-identity"><small>${teamName}</small><strong>${escapeHtml(player?.name || 'Unknown fighter')}</strong></div>
         <div class="podium-stats">
           <div class="podium-stat"><b>${kills}</b><span>Kills</span></div>
@@ -2608,13 +2608,25 @@ function currentArena(match = net.match) {
 
 function characterLabel(character) {
   if (character === 'kaida') return 'Kaida';
+  if (character === 'diora') return 'Diora';
   if (character === 'cleo') return 'Cleo';
   if (character === 'viking') return 'Viking';
   return 'Unpicked';
 }
 
 function fighterPresentationAsset(character) {
-  return character === 'kaida' ? '/assets/kaida/ui-v2/showcase.png' : `/assets/${character}/idle.png`;
+  if (character === 'kaida') return '/assets/kaida/ui-v2/showcase.png';
+  if (character === 'diora') return '/assets/diora/showcase.png';
+  return `/assets/${character}/idle.png`;
+}
+
+function podiumFighterArt(character, label) {
+  if (character === 'diora') {
+    return [1, 2, 3]
+      .map((frame) => `<img class="diora-victory-frame frame-${frame}" src="/assets/diora/victory${frame}.png" alt="${frame === 1 ? escapeHtml(label) : ''}" />`)
+      .join('');
+  }
+  return `<img src="${fighterPresentationAsset(character)}" alt="${escapeHtml(label)}" />`;
 }
 
 function playerStatus(player, match) {
@@ -2671,6 +2683,7 @@ function remainingMs(endsAt) {
 
 function characterColor(character) {
   if (character === 'kaida') return '#7de3df';
+  if (character === 'diora') return '#8ee69a';
   if (character === 'cleo') return '#ff4d9d';
   if (character === 'viking') return '#4dc3ff';
   return 'rgba(255,255,255,0.22)';

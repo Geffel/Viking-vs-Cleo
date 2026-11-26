@@ -1,4 +1,4 @@
-import { ABILITIES, ABILITY_BINDS, COMBO, MELEE_ATTACKS, MELEE_BINDS, TEAMS } from '/shared/constants.js';
+import { ABILITIES, ABILITY_BINDS, COMBO, MELEE_ATTACKS, MELEE_BINDS, POWERUP_KINDS, TEAMS } from '/shared/constants.js';
 import { inputCap, keycapFor, onBindingsChange, padCap } from '/js/keybinds.js';
 import { abilityForPosition, moveAbility, onAbilityOrderChange, positionForAbility } from '/js/ability-layout.js';
 
@@ -12,6 +12,7 @@ const MELEE_SLOT_SET = new Set(MELEE_BINDS.map((bind) => bind.slot));
 const SHIELD = 'powerShield'; // raknar kvarvarande skoldar i stallet for sekunder
 const WIND_STEP = 'windStep';
 const BERSERK = 'mushrooms'; // rutan glover sa lange raseriet varar
+const BATTLE_TONIC = 'battleTonic';
 const HOLD_TO_EDIT_MS = 2000;
 const HOLD_MOVE_TOLERANCE = 10;
 
@@ -20,10 +21,10 @@ const KILL_ICON_IMAGES = {
   powerShield: '/assets/cleo_shield_icon.png',
   sunFire: '/assets/cleo/sun_fire_ball.png',
   chargedUppercut: '/assets/cleo/punch2.png',
-  axeThrow: '/assets/viking/axe_throw.png',
-  shieldCharge: '/assets/viking/shield_charge.png',
-  lasso: '/assets/viking_harpoon_projectile.png',
-  harpoon: '/assets/viking_harpoon_projectile.png',
+  axeThrow: '/assets/viking/icons/axe_throw.png',
+  shieldCharge: '/assets/viking/icons/shield_charge.png',
+  lasso: '/assets/viking/icons/harpoon.png',
+  harpoon: '/assets/viking/icons/harpoon.png',
   mushrooms: '/assets/mushroom.png',
   iceSpikes: '/assets/viking/ice_spikes/ice_spike_8.png',
 };
@@ -83,6 +84,7 @@ export class Hud {
         key: el.querySelector('.key'),
         sweep: el.querySelector('.sweep'),
         timer: el.querySelector('.timer'),
+        storedPowerup: el.querySelector('.stored-powerup'),
         total: 1000,
         left: 0,
         charges: 0,
@@ -163,6 +165,8 @@ export class Hud {
       slot.left = 0;
       slot.charges = 0;
       slot.active = false;
+      slot.storedPowerup.hidden = true;
+      slot.storedPowerup.removeAttribute('src');
       slot.el.classList.remove('raging');
       if (!info) {
         slot.id = '';
@@ -230,6 +234,15 @@ export class Hud {
       if (slot.id === WIND_STEP) slot.charges = me?.wc ?? ABILITIES.kaida.a3.charges;
       // Raseriet pagar: rutan lyser sa lange svampen sitter i.
       if (slot.id === BERSERK) slot.active = (me?.bz ?? 0) > 0;
+      const stored = slot.id === BATTLE_TONIC ? POWERUP_KINDS[me?.dpu] : null;
+      slot.storedPowerup.hidden = !stored;
+      if (stored) {
+        slot.storedPowerup.src = stored.sprite;
+        slot.storedPowerup.alt = `Stored ${me.dpu} powerup`;
+      } else {
+        slot.storedPowerup.removeAttribute('src');
+        slot.storedPowerup.alt = '';
+      }
     }
     this.showCombo(me?.cb ?? -1, me?.cs ?? 0, me?.cw ?? 0);
   }
@@ -601,6 +614,7 @@ function sharedActionMarkup(info, slot, player, seat, kind, team, keySlot = slot
   const key = sharedInputCap(seat, keySlot);
   const status = windStep ? String(charges) : charges > 0 ? String(charges) : cooling && kind !== 'melee' ? formatSeconds(left) : '';
   const img = sharedActionIcon(team, slot, info);
+  const stored = info.id === BATTLE_TONIC ? POWERUP_KINDS[player?.dpu] : null;
   const title = `${key} - ${info.name}${windStep ? ` (${charges}/${info.charges} charges${left > 0 ? `, next in ${formatSeconds(left)}s` : ''})` : charges > 0 ? ` (${charges} shield${charges === 1 ? '' : 's'})` : cooling ? ` (${formatSeconds(left)}s)` : ready ? ' (ready)' : ''}`;
   const classes = ['shared-action', kind];
   if (cooling) classes.push('cooling');
@@ -614,6 +628,7 @@ function sharedActionMarkup(info, slot, player, seat, kind, team, keySlot = slot
       <span class="shared-action-icon ${img ? 'img' : ''}">
         ${img ? `<img src="${escapeHtml(img)}" alt="" />` : escapeHtml(iconText(info.id, info.icon))}
       </span>
+      ${stored ? `<img class="shared-stored-powerup" src="${escapeHtml(stored.sprite)}" alt="Stored ${escapeHtml(player.dpu)} powerup" />` : ''}
       <span class="shared-action-key">${escapeHtml(key)}</span>
       ${status ? `<span class="shared-action-timer">${escapeHtml(status)}</span>` : ''}
     </span>`;
@@ -710,6 +725,7 @@ function labelFor(id) {
 
 function characterName(team) {
   if (team === 'kaida') return 'Kaida';
+  if (team === 'diora') return 'Diora';
   if (team === 'cleo') return 'Cleo';
   if (team === 'viking') return 'Viking';
   return 'Local';
@@ -730,6 +746,7 @@ function slotMarkup(slot) {
     <div class="ability" data-slot="${slot}">
       <div class="sweep"></div>
       <div class="icon"></div>
+      <img class="stored-powerup" alt="" hidden />
       <div class="key"></div>
       <div class="timer"></div>
     </div>`;

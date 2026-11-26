@@ -44,8 +44,9 @@ export const BATTLE_TEAMS = {
 };
 export const BATTLE_TEAM_IDS = Object.keys(BATTLE_TEAMS);
 // Fighters are independent from battle teams.
-export const FIGHTER_IDS = [...TEAM_IDS, 'kaida'];
+export const FIGHTER_IDS = [...TEAM_IDS, 'kaida', 'diora'];
 TEAMS.kaida = { id: 'kaida', name: 'Kaida', color: '#7de3df', dark: '#24304a', accent: '#d64a4a' };
+TEAMS.diora = { id: 'diora', name: 'Diora', color: '#8ee69a', dark: '#244a31', accent: '#ffe27a' };
 export function fighterAvailable(id, match) {
   return FIGHTER_IDS.includes(id);
 }
@@ -190,6 +191,10 @@ MELEE_ATTACKS.kaida = {
   m1: { id: 'katanaCut', name: 'Katana cut', icon: 'KC', iconImage: '/assets/kaida/icons/m1.png', cooldown: MELEE.cooldown, desc: 'A quick katana cut. Chains into the standard melee combos.' },
   m2: { id: 'scabbardStrike', name: 'Scabbard strike', icon: 'SS', iconImage: '/assets/kaida/icons/m2.png', cooldown: MELEE.cooldown, desc: 'Strike with the scabbard. Chains into the standard melee combos.' },
 };
+MELEE_ATTACKS.diora = {
+  m1: { id: 'staffSweep', name: 'Staff sweep', icon: 'ST', iconImage: '/assets/diora/icons/staff_sweep.png', cooldown: MELEE.cooldown, desc: 'A broad sweep with the long staff.' },
+  m2: { id: 'scepterJab', name: 'Scepter jab', icon: 'SJ', iconImage: '/assets/diora/icons/scepter_thrust.png', cooldown: MELEE.cooldown, desc: 'A quick close-range jab with the scepter.' },
+};
 
 // Kritisk traff: rak sannolikhet pa allt som gor skada - narstrid, formagor och
 // kastad yxa. Ingen uppbyggnad, ingen tur som sparas: varje traff slar sin egen
@@ -222,6 +227,9 @@ export const CRIT = {
 // vaktar det at dig.
 export const COMBO = {
   windowMs: 1400,
+  // Viking far 25 % mer av finisherns bonusskada. Exempel: 2x (100 % bonus)
+  // blir 2.25x (125 % bonus), medan grundskadan fortfarande ar oforandrad.
+  vikingBonusMul: 1.25,
   list: [
     {
       id: 'crusher',
@@ -308,6 +316,7 @@ export const ABILITIES = {
       id: 'axeThrow',
       name: 'Axe throw',
       icon: '🪓',
+      iconImage: '/assets/viking/icons/axe_throw.png',
       cooldown: 3500,
       desc: 'Send your axe flying - 25-35 damage to the first enemy it hits.',
     },
@@ -315,6 +324,7 @@ export const ABILITIES = {
       id: 'shieldCharge',
       name: 'Shield charge',
       icon: '🛡️',
+      iconImage: '/assets/viking/icons/shield_charge.png',
       cooldown: 8000,
       desc: 'Barrel forward behind your shield: 25-35 damage and a 2 second stun.',
     },
@@ -330,6 +340,7 @@ export const ABILITIES = {
       id: 'lasso',
       name: 'Harpoon',
       icon: '🪝',
+      iconImage: '/assets/viking/icons/harpoon.png',
       cooldown: 9000,
       desc: 'Hook the first enemy ahead and reel them all the way in to you - 8-14 damage.',
     },
@@ -350,6 +361,14 @@ ABILITIES.kaida = {
   a3: { id: 'windStep', name: 'Wind step', icon: 'WS', iconImage: '/assets/kaida/ui-v2/wind-step.png', cooldown: 30000, charges: 3, desc: 'Dash forward, dealing 8–12 damage to the first enemy in your path. Holds 3 charges that recharge over time.' },
   a4: { id: 'fallingStar', name: 'Falling star', icon: 'FS', iconImage: '/assets/kaida/ui-v2/falling-star.png', cooldown: 13000, desc: 'Leap forward and dive into your enemies. Direct hits deal 18–28 damage, and the landing deals 6–10 damage. Longer falls deal more damage.' },
   a5: { id: 'silentHorizon', name: 'Silent horizon', icon: 'SH', iconImage: '/assets/kaida/ui-v2/silent-horizon.png', cooldown: 30000, desc: 'Focus briefly, then slash through enemies ahead for 45–60 damage. Being stunned interrupts the attack.' },
+};
+
+ABILITIES.diora = {
+  a1: { id: 'lifeSerum', name: 'Life serum', icon: 'LS', iconImage: '/assets/diora/icons/life_serum.png', cooldown: 7000, desc: 'Heal the linked ally for 50 HP, or heal Diora when no ally is linked.' },
+  a2: { id: 'barrierBlend', name: 'Barrier blend', icon: 'BB', iconImage: '/assets/diora/icons/barrier_blend.png', cooldown: 10000, desc: 'Give the linked ally, or Diora, a temporary 30 HP barrier.' },
+  a3: { id: 'battleTonic', name: 'Battle tonic', icon: 'BT', iconImage: '/assets/diora/icons/battle_tonic.png', cooldown: 14000, desc: 'Give the linked ally, or Diora, 10% more speed and damage for 5 seconds. A stored powerup is delivered with the tonic.' },
+  a4: { id: 'shockAmpoule', name: 'Shock ampoule', icon: 'SA', iconImage: '/assets/diora/icons/shock_ampoule.png', cooldown: 12000, desc: 'Pulse around the linked target: damage enemies and protect a friendly anchor.' },
+  a5: { id: 'panacea', name: 'Panacea', icon: 'PA', iconImage: '/assets/diora/icons/panacea.png', cooldown: 60000, desc: 'Channel four light orbs over 5 seconds. They heal allies or damage an enemy link.' },
 };
 
 export const ABILITY_BINDS = [
@@ -565,6 +584,26 @@ export const ABILITY_TUNING = {
     retractMs: 180,
     minHeight: 29,
     maxHeight: 86,
+  },
+  diora: {
+    linkRange: 280,
+    lifeSerumHeal: 50,
+    barrierHp: 30,
+    barrierMs: 5000,
+    tonicMs: 5000,
+    tonicMul: 1.1,
+    ampouleRadius: 105,
+    ampouleDamage: 18,
+    ampouleFriendlyBarrier: 18,
+    panaceaDurationMs: 5000,
+    panaceaOrbTimes: [500, 1800, 3100, 4400],
+    panaceaOrbTravelMs: 430,
+    panaceaHeal: 30,
+    panaceaDamage: 21,
+    // Measured from the ornamental head of the horizontal staff in the two
+    // Panacea channel frames. The horizontal offset follows Diora's facing.
+    panaceaStaffTipForward: 32,
+    panaceaStaffTipAboveFeet: 42,
   },
 };
 

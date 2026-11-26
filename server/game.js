@@ -29,6 +29,7 @@ import {
 } from '../shared/constants.js';
 import { extrapolatePlayer, samplePlayer, validView } from '../shared/netcode.js';
 import { useKaida, updateKaida, parryKaida } from './kaida.js';
+import { useDiora, updateDiora, updateDioraImpacts } from './diora.js';
 
 let nextId = 1;
 let nextGameId = 1;
@@ -83,6 +84,7 @@ export class Game {
     this.powerups = []; // powerups pa kartan just nu: { id, kind, spawn, x, y, expiresAt }
     this.projectiles = []; // kastade vapen: { id, ownerId, team, x, y, vx, vy, born }
     this.iceSpikeWaves = []; // aktiva Ice spikes-vagor; varje spik traffar nar den skjuter upp
+    this.dioraPanaceaImpacts = []; // avfyrade klot som delar ut effekt vid visuell traff
     this.nextPowerupId = 1;
     this.nextProjectileId = 1;
     this.nextPowerupAt = this.now() + POWERUP.firstSpawnMs;
@@ -103,6 +105,7 @@ export class Game {
     this.powerups = [];
     this.projectiles = [];
     this.iceSpikeWaves = [];
+    this.dioraPanaceaImpacts = [];
     this.nextPowerupId = 1;
     this.nextProjectileId = 1;
     this.nextPowerupAt = this.now() + POWERUP.firstSpawnMs;
@@ -188,6 +191,13 @@ export class Game {
       berserkUntil: 0, // flugsvampen: mer utdelad OCH mer mottagen skada
       rageUntil: 0, // combo-ursinnet: en combo-dodsstot ger mer utdelad skada
       iceSlowUntil: 0, // Ice spikes: 25 % lagre rorelsefart sa lange tiden ar kvar
+      dioraTargetId: 0,
+      dioraLink: 'none',
+      dioraShieldHp: 0,
+      dioraShieldUntil: 0,
+      dioraBuffUntil: 0,
+      dioraStoredPowerup: '',
+      dioraChannel: null,
       lastHitBy: 0,
       lastHitAt: 0,
       comboSeq: [], // melee-platser som traffat i rad, senaste sist
@@ -225,19 +235,19 @@ export class Game {
    * Traningsdockan. Den slass aldrig tillbaka - servern satter bara gangriktning
    * varje tick sa att den vandrar fram och tillbaka i mitten av kartan.
    */
-  addBot(team, { widthFrac = TRAINING.patrolWidthFrac, combat = false, index = 0, battleTeam = null } = {}) {
-    const name = combat ? `Perf Bot ${index + 1}` : TRAINING_BOT_NAME;
+  addBot(team, { widthFrac = TRAINING.patrolWidthFrac, combat = false, stationary = false, index = 0, battleTeam = null, name = null } = {}) {
+    name ??= combat ? `Perf Bot ${index + 1}` : stationary ? 'Friendly dummy' : TRAINING_BOT_NAME;
     const p = this.addPlayer(name, team, { clientId: null, profileId: 0, battleTeam });
     p.bot = true;
-    p.botMode = combat ? 'combat' : 'patrol';
+    p.botMode = combat ? 'combat' : stationary ? 'stationary' : 'patrol';
     p.nextBotActionAt = this.now() + this.botAttackDelay();
     p.nextBotAbilityAt = this.now() + this.botAbilityDelay() + (index % 6) * 180;
     p.botAbilityIndex = index;
-    p.patrol = patrolBand(widthFrac);
-    p.speedMul = combat ? 1 : TRAINING.botSpeedMul;
+    p.patrol = stationary ? null : patrolBand(widthFrac);
+    p.speedMul = stationary ? 0 : combat ? 1 : TRAINING.botSpeedMul;
     // Boten borjar mitt i bandet i stallet for pa lagets spawn, sa att den
     // syns direkt dar man ska ova.
-    p.x = (p.patrol.minX + p.patrol.maxX) / 2;
+    if (p.patrol) p.x = (p.patrol.minX + p.patrol.maxX) / 2;
     p.history.length = 0;
     return p;
   }
@@ -246,6 +256,11 @@ export class Game {
   driveBot(p, t) {
     if (p.botMode === 'combat') {
       this.driveCombatBot(p, t);
+      return;
+    }
+    if (p.botMode === 'stationary') {
+      p.input.left = false;
+      p.input.right = false;
       return;
     }
     if (!p.patrol) return;
@@ -441,6 +456,13 @@ export class Game {
     p.berserkUntil = 0;
     p.rageUntil = 0;
     p.iceSlowUntil = 0;
+    p.dioraTargetId = 0;
+    p.dioraLink = 'none';
+    p.dioraShieldHp = 0;
+    p.dioraShieldUntil = 0;
+    p.dioraBuffUntil = 0;
+    p.dioraStoredPowerup = '';
+    p.dioraChannel = null;
     // Historiken nollstalls: en spawn ar ett hopp i rummet, och att interpolera
     // over det skulle ge traffkontrollen positioner spelaren aldrig varit pa.
     p.history.length = 0;
@@ -456,6 +478,7 @@ export class Game {
 
   action(p, kind, view = null, localPlayerIds = [p.id]) {
     if (p.dead) return;
+    if (p.dioraChannel && this.now() < p.dioraChannel.until) return;
     if (p.kaida && this.now() < p.kaida.until) return;
     if (kind === 'melee') kind = MELEE_SLOTS[0];
     const t = this.now();
@@ -595,6 +618,7 @@ export class Game {
 
   useAbility(p, id, t) {
     if (p.team === 'kaida') return useKaida(this, p, id, t);
+    if (p.team === 'diora') return useDiora(this, p, id, t);
     const cfg = ABILITY_TUNING[id];
     const hpBefore = p.hp;
     switch (id) {
@@ -688,6 +712,7 @@ export class Game {
       }
       this.expirePowerShield(p, t);
       if (p.bot) this.driveBot(p, t);
+      updateDiora(this, p, t);
       updateKaida(this, p, t);
       this.movePlayer(p, t);
       updateKaida(this, p, t, true);
@@ -703,6 +728,7 @@ export class Game {
       this.resolveCharge(p, t);
     }
 
+    updateDioraImpacts(this, t);
     this.updateProjectiles(t);
     this.updateIceSpikes(t);
     this.updatePowerups(t);
@@ -1267,11 +1293,10 @@ export class Game {
     return true;
   }
 
-  applyPowerup(p, pu, t) {
+  applyPowerup(p, pu, t, { allowDioraStorage = true, trackPickup = true } = {}) {
     const hpBefore = p.hp;
-    if (pu.kind === 'kebab') {
-      p.dmgBuffUntil = t + DAMAGE_BUFF.durationMs;
-      this.fx.push({ k: 'kebab', id: p.id, x: pu.x, y: pu.y });
+    const notePickup = (details = {}) => {
+      if (!trackPickup) return;
       p.stats.powerups++;
       this.stat('powerup', {
         player: this.playerRef(p),
@@ -1283,47 +1308,55 @@ export class Game {
         hpAfter: Math.round(p.hp),
         lowHp: hpBefore <= PLAYER.maxHp * LOW_HP_FRAC,
         center: isCenterPowerup(pu),
-        durationMs: DAMAGE_BUFF.durationMs,
+        ...details,
       });
+    };
+
+    // Battle tonic fungerar som en enda transportplats. Diora lagrar bara nar
+    // tonicen ar redo och det finns en levande medspelare i matchen; annars far
+    // hon powerup-effekten direkt precis som alla andra.
+    if (allowDioraStorage && p.team === 'diora' && this.canStoreDioraPowerup(p, t)) {
+      p.dioraStoredPowerup = pu.kind;
+      this.fx.push({ k: 'diora_powerup_store', id: p.id, x: pu.x, y: pu.y, powerup: pu.kind, team: p.team });
+      notePickup({ stored: true });
+      return;
+    }
+
+    if (pu.kind === 'kebab') {
+      p.dmgBuffUntil = t + DAMAGE_BUFF.durationMs;
+      this.fx.push({ k: 'kebab', id: p.id, x: pu.x, y: pu.y });
+      notePickup({ durationMs: DAMAGE_BUFF.durationMs });
       return;
     }
     if (pu.kind === 'cola') {
       p.colaUntil = t + COLA_BUFF.durationMs;
       this.fx.push({ k: 'cola', id: p.id, x: pu.x, y: pu.y });
-      p.stats.powerups++;
-      this.stat('powerup', {
-        player: this.playerRef(p), kind: pu.kind, spawn: pu.spawn, x: pu.x, y: pu.y,
-        hpBefore: Math.round(hpBefore), hpAfter: Math.round(p.hp),
-        lowHp: hpBefore <= PLAYER.maxHp * LOW_HP_FRAC, center: isCenterPowerup(pu), durationMs: COLA_BUFF.durationMs,
-      });
+      notePickup({ durationMs: COLA_BUFF.durationMs });
       return;
     }
     if (pu.kind === 'chili') {
       p.chiliArmed = true;
       this.fx.push({ k: 'chili', id: p.id, x: pu.x, y: pu.y });
-      p.stats.powerups++;
-      this.stat('powerup', {
-        player: this.playerRef(p), kind: pu.kind, spawn: pu.spawn, x: pu.x, y: pu.y,
-        hpBefore: Math.round(hpBefore), hpAfter: Math.round(p.hp),
-        lowHp: hpBefore <= PLAYER.maxHp * LOW_HP_FRAC, center: isCenterPowerup(pu), armed: true,
-      });
+      notePickup({ armed: true });
       return;
     }
     p.hp = Math.min(PLAYER.maxHp, p.hp + POWERUP.heal);
     this.fx.push({ k: 'pizza', id: p.id, x: pu.x, y: pu.y });
-    p.stats.powerups++;
-    this.stat('powerup', {
-      player: this.playerRef(p),
-      kind: pu.kind,
-      spawn: pu.spawn,
-      x: pu.x,
-      y: pu.y,
-      hpBefore: Math.round(hpBefore),
-      hpAfter: Math.round(p.hp),
-      healed: Math.round(p.hp - hpBefore),
-      lowHp: hpBefore <= PLAYER.maxHp * LOW_HP_FRAC,
-      center: isCenterPowerup(pu),
-    });
+    notePickup({ healed: Math.round(p.hp - hpBefore) });
+  }
+
+  canStoreDioraPowerup(p, t) {
+    if (p.dioraStoredPowerup || t < p.cd.a3 || this.gameMode === GAME_MODES.freeForAll) return false;
+    return [...this.players.values()].some((other) =>
+      other.id !== p.id && !other.dead && other.battleTeam === p.battleTeam);
+  }
+
+  deliverDioraPowerup(source, target, kind, t) {
+    if (!kind || !target || target.dead) return false;
+    const x = target.x + PLAYER.w / 2;
+    const y = target.y + PLAYER.h / 2;
+    this.applyPowerup(target, { kind, spawn: -1, x, y }, t, { allowDioraStorage: false, trackPickup: false });
+    return true;
   }
 
   /** Valjer en ledig spawnpunkt sa att tva powerups aldrig hamnar pa samma stalle. */
@@ -1432,10 +1465,11 @@ export class Game {
     const charging = t < p.chargeUntil;
     const stunned = t < p.stunnedUntil;
     const uppercutLaunched = t < p.uppercutLaunchUntil;
+    const dioraChanneling = !!p.dioraChannel && t < p.dioraChannel.until;
     // Reprisen satter farten mot fangaren och gar fore allt annat: den som
     // slapas in kan varken springa emot eller bromsas av stun-friktionen.
     const pulled = t < p.pulledUntil && this.applyPull(p, t);
-    const locked = dashing || charging || stunned || uppercutLaunched || pulled;
+    const locked = dashing || charging || stunned || uppercutLaunched || pulled || dioraChanneling;
 
     if (pulled) {
       // applyPull har redan satt vx och facing mot fangaren - ror dem inte.
@@ -1444,7 +1478,8 @@ export class Game {
       const channelMul = p.channel?.id === 'sunFire' ? ABILITY_TUNING.sunFire.moveSpeedMul : 1;
       const iceSlowMul = t < p.iceSlowUntil ? ABILITY_TUNING.iceSpikes.slowMul : 1;
       const colaMul = t < p.colaUntil ? COLA_BUFF.mul : 1;
-      const speedMul = channelMul * iceSlowMul * colaMul * (p.speedMul ?? 1);
+      const dioraMul = t < p.dioraBuffUntil ? ABILITY_TUNING.diora.tonicMul : 1;
+      const speedMul = channelMul * iceSlowMul * colaMul * dioraMul * (p.speedMul ?? 1);
       const maxSpeed = PLAYER.maxSpeed * speedMul;
       if (dir !== 0) {
         const baseAccel = p.onGround ? PLAYER.accel : PLAYER.airAccel;
@@ -1457,6 +1492,8 @@ export class Game {
         p.vx *= p.onGround ? PLAYER.groundFriction : PLAYER.airFriction;
         if (Math.abs(p.vx) < 0.05) p.vx = 0;
       }
+    } else if (dioraChanneling) {
+      p.vx = 0;
     } else if (stunned) {
       p.vx *= p.onGround ? 0.5 : 0.88;
       if (Math.abs(p.vx) < 0.05) p.vx = 0;
@@ -1610,7 +1647,9 @@ export class Game {
       let ky = MELEE.knockbackY;
 
       if (combo) {
-        amount = Math.round(amount * combo.finisherMul);
+        const bonusMul = p.team === 'viking' ? COMBO.vikingBonusMul : 1;
+        const finisherMul = 1 + (combo.finisherMul - 1) * bonusMul;
+        amount = Math.round(amount * finisherMul);
         if (combo.knockback) {
           kx = s.facing * combo.knockback.x;
           ky = combo.knockback.y;
@@ -1904,6 +1943,7 @@ export class Game {
     const sourceHadKebab = !noDamageModifiers && t < source.dmgBuffUntil;
     const sourceHadEnrage = !noDamageModifiers && t < source.rageUntil;
     const sourceHadBerserk = !noDamageModifiers && t < source.berserkUntil;
+    const sourceHadDioraBuff = !noDamageModifiers && t < source.dioraBuffUntil;
     const targetHadBerserk = !noDamageModifiers && t < target.berserkUntil;
     const retaliation = source.lastHitBy === target.id && t - source.lastHitAt <= RECENT_HIT_MS;
 
@@ -1917,6 +1957,7 @@ export class Game {
     // Flugsvampen: den som ar berserk slar hardare - och tar mer stryk sjalv.
     const berserk = ABILITY_TUNING.mushrooms;
     if (sourceHadBerserk) amount = Math.round(amount * berserk.dealtMul);
+    if (sourceHadDioraBuff) amount = Math.round(amount * ABILITY_TUNING.diora.tonicMul);
     if (targetHadBerserk) amount = Math.round(amount * berserk.takenMul);
 
     // Traff i ryggen (angriparen ar pa targetens baksida) gor extra skada.
@@ -1927,11 +1968,29 @@ export class Game {
     const crit = !noDamageModifiers && this.rng() < CRIT.chance;
     if (crit) amount = Math.round(amount * CRIT.mul);
 
+    if (target.dioraShieldHp > 0 && t < target.dioraShieldUntil) {
+      const absorbed = Math.min(target.dioraShieldHp, amount);
+      target.dioraShieldHp -= absorbed;
+      amount -= absorbed;
+      this.fx.push({
+        k: 'diora_barrier_hit',
+        id: target.id,
+        by: source.id,
+        x: target.x + PLAYER.w / 2,
+        y: target.y + PLAYER.h / 2,
+        amount: absorbed,
+        left: target.dioraShieldHp,
+        team: target.team,
+      });
+      if (target.dioraShieldHp <= 0) target.dioraShieldUntil = 0;
+      if (amount <= 0) return;
+    }
+
     target.hp -= amount;
     const hpAfter = Math.max(0, target.hp);
     const actualDamage = Math.max(0, Math.min(hpBefore, amount));
     const killed = target.hp <= 0;
-    const buffCount = [sourceHadKebab, sourceHadEnrage, sourceHadBerserk].filter(Boolean).length;
+    const buffCount = [sourceHadKebab, sourceHadEnrage, sourceHadBerserk, sourceHadDioraBuff].filter(Boolean).length;
     const quickDamage = t - this.startedAt <= QUICK_DAMAGE_MS;
     const harpoonSetupKill = killed && target.lastHarpoonedBy === source.id && t - target.lastHarpoonedAt <= HARPOON_SETUP_MS;
 
@@ -2135,6 +2194,13 @@ export class Game {
         bz: Math.max(0, Math.round(p.berserkUntil - t)), // ms kvar pa flugsvampen, 0 = nykter
         rg: Math.max(0, Math.round(p.rageUntil - t)), // ms kvar pa combo-ursinnet, 0 = lugn
         is: Math.max(0, Math.round(p.iceSlowUntil - t)), // ms kvar pa Ice spikes-slow, 0 = normal fart
+        dh: t < p.dioraShieldUntil ? Math.max(0, Math.round(p.dioraShieldHp)) : 0,
+        du: Math.max(0, Math.round(p.dioraBuffUntil - t)),
+        dpu: p.team === 'diora' ? p.dioraStoredPowerup : undefined,
+        dt: p.team === 'diora' ? p.dioraTargetId : 0,
+        dl: p.team === 'diora' ? (p.dioraLink === 'green' ? 1 : p.dioraLink === 'red' ? 2 : 0) : 0,
+        dp: p.dioraChannel ? Math.max(0.01, clamp((t - p.dioraChannel.started) / ABILITY_TUNING.diora.panaceaDurationMs, 0, 1)) : 0,
+        dpt: p.dioraChannel?.targetId ?? 0,
         sf: p.channel?.id === 'sunFire' ? Math.max(0.01, clamp((t - p.channel.started) / ABILITY_TUNING.sunFire.channelMaxMs, 0, 1)) : 0,
         cb: combo ? combo.index : -1, // pagaende combo, index i COMBO.list
         cs: combo ? combo.steps : 0, // hur manga steg som sitter

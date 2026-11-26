@@ -29,6 +29,13 @@ const FX_ACTIONS = {
     lasso_throw: 'a4',
     ice_spikes: 'a5',
   },
+  diora: {
+    diora_heal: 'a1',
+    diora_barrier: 'a2',
+    diora_tonic: 'a3',
+    diora_ampoule: 'a4',
+    diora_panacea_start: 'a5',
+  },
 };
 
 export class Net {

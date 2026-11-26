@@ -1,0 +1,230 @@
+import assert from 'node:assert/strict';
+import { Game } from '../server/game.js';
+import { ABILITIES, ABILITY_TUNING, DAMAGE_BUFF, GAME_MODES, PLAYER, TICK_MS } from '../shared/constants.js';
+
+let clock = 100000;
+
+function scenario({ ally = true } = {}) {
+  clock = 100000;
+  const layout = {
+    platforms: [{ x: 0, y: 700, w: 1600, h: 200, ground: true }],
+    spawns: { cleo: [{ x: 200, y: 656 }], viking: [{ x: 600, y: 656 }] },
+  };
+  const g = new Game({ clock: () => clock, rng: () => 1, layout, gameMode: GAME_MODES.teamBattle });
+  const diora = g.addPlayer('Diora', 'diora', { battleTeam: 'cleo' });
+  const friend = ally ? g.addPlayer('Friend', 'kaida', { battleTeam: 'cleo' }) : null;
+  const enemy = g.addPlayer('Enemy', 'viking', { battleTeam: 'viking' });
+  place(diora, 200, 1);
+  if (friend) place(friend, 300, 1);
+  place(enemy, 235, -1);
+  return { g, diora, friend, enemy };
+}
+
+function place(p, x, facing) {
+  p.x = x;
+  p.y = 656;
+  p.vx = 0;
+  p.vy = 0;
+  p.facing = facing;
+  p.onGround = true;
+  p.invulnUntil = 0;
+}
+
+function advance(g, ms) {
+  const end = clock + ms;
+  while (clock < end) {
+    clock = Math.min(end, clock + TICK_MS);
+    g.update();
+  }
+}
+
+{
+  const { g, diora, friend, enemy } = scenario();
+  friend.hp = 180;
+  g.update();
+  const snapshot = g.snapshot().players.find((p) => p.i === diora.id);
+  assert.equal(snapshot.dt, friend.id, 'a teammate is preferred even when an enemy is closer');
+  assert.equal(snapshot.dl, 1, 'the teammate link is green');
+  g.action(diora, 'a1');
+  assert.equal(friend.hp, 230);
+  assert.equal(enemy.hp, PLAYER.maxHp);
+  assert.equal(diora.cd.a1, clock + ABILITIES.diora.a1.cooldown);
+}
+
+{
+  const { g, diora, enemy } = scenario({ ally: false });
+  diora.hp = 190;
+  g.update();
+  const snapshot = g.snapshot().players.find((p) => p.i === diora.id);
+  assert.equal(snapshot.dt, enemy.id);
+  assert.equal(snapshot.dl, 2, 'an enemy-only link is red');
+  g.action(diora, 'a1');
+  assert.equal(diora.hp, 240, 'support spells target Diora herself through a red link');
+  assert.equal(enemy.hp, PLAYER.maxHp);
+}
+
+{
+  const { g, diora, friend, enemy } = scenario();
+  g.update();
+  g.action(diora, 'a2');
+  assert.equal(friend.dioraShieldHp, ABILITY_TUNING.diora.barrierHp);
+  assert.ok(g.fx.some((fx) => fx.k === 'diora_barrier' && fx.abilityId === 'barrierBlend'), 'Barrier Blend identifies its cast sound');
+  g.damage(friend, enemy, 40, 0, 0, clock, { cause: 'test', noDamageModifiers: true, noKnockback: true });
+  assert.equal(friend.hp, PLAYER.maxHp - 10, 'the barrier absorbs damage before health');
+  assert.equal(friend.dioraShieldHp, 0);
+  assert.ok(g.fx.some((fx) => fx.k === 'diora_barrier_hit'));
+}
+
+{
+  const { g, diora, friend, enemy } = scenario();
+  enemy.x = 360;
+  enemy.facing = -1;
+  g.update();
+  g.action(diora, 'a3');
+  assert.equal(friend.dioraBuffUntil, clock + ABILITY_TUNING.diora.tonicMs);
+  g.damage(enemy, friend, 10, 0, 0, clock, { cause: 'test', noKnockback: true });
+  assert.equal(enemy.hp, PLAYER.maxHp - 11, 'battle tonic increases the linked ally damage by 10%');
+}
+
+{
+  const { g, diora, friend } = scenario();
+  friend.hp = 100;
+  g.applyPowerup(diora, { kind: 'pizza', spawn: 0, x: diora.x, y: diora.y }, clock);
+  assert.equal(diora.dioraStoredPowerup, 'pizza', 'Diora stores a powerup while Battle tonic is ready');
+  assert.equal(diora.hp, PLAYER.maxHp, 'a stored powerup is not applied to Diora immediately');
+  assert.ok(g.fx.some((fx) => fx.k === 'diora_powerup_store' && fx.powerup === 'pizza'));
+  assert.equal(g.snapshot().players.find((p) => p.i === diora.id).dpu, 'pizza', 'the stored powerup is exposed to the HUD');
+
+  g.update();
+  g.action(diora, 'a3');
+  assert.equal(friend.hp, 100 + 45, 'Battle tonic forwards the stored powerup to the linked ally');
+  assert.equal(friend.dioraBuffUntil, clock + ABILITY_TUNING.diora.tonicMs, 'the regular tonic buff is kept');
+  assert.equal(diora.dioraStoredPowerup, '', 'the delivered powerup leaves Battle tonic');
+  assert.equal(diora.stats.powerups, 1, 'the pickup is credited to Diora');
+  assert.equal(friend.stats.powerups, 0, 'forwarding does not count as a second pickup');
+}
+
+{
+  const { g, diora } = scenario();
+  diora.hp = 100;
+  diora.cd.a3 = clock + 1000;
+  g.applyPowerup(diora, { kind: 'pizza', spawn: 0, x: diora.x, y: diora.y }, clock);
+  assert.equal(diora.dioraStoredPowerup, '', 'Diora cannot store a powerup while Battle tonic is cooling down');
+  assert.equal(diora.hp, 145, 'a powerup collected during cooldown is used on Diora');
+}
+
+{
+  const { g, diora } = scenario({ ally: false });
+  diora.hp = 100;
+  g.applyPowerup(diora, { kind: 'pizza', spawn: 0, x: diora.x, y: diora.y }, clock);
+  assert.equal(diora.dioraStoredPowerup, '', 'Diora does not store a powerup without a teammate');
+  assert.equal(diora.hp, 145, 'without a teammate the powerup is used on Diora');
+}
+
+{
+  const { g, diora, friend } = scenario();
+  diora.hp = 100;
+  g.applyPowerup(diora, { kind: 'kebab', spawn: 0, x: diora.x, y: diora.y }, clock);
+  g.applyPowerup(diora, { kind: 'pizza', spawn: 1, x: diora.x, y: diora.y }, clock);
+  assert.equal(diora.dioraStoredPowerup, 'kebab', 'the first stored powerup stays in the single tonic slot');
+  assert.equal(diora.hp, 145, 'an additional powerup is used by Diora while the slot is full');
+
+  friend.x = 1400;
+  g.update();
+  g.action(diora, 'a3');
+  assert.equal(diora.dmgBuffUntil, clock + DAMAGE_BUFF.durationMs, 'a stored powerup goes to Diora when no ally is linked at cast time');
+  assert.equal(diora.dioraStoredPowerup, '');
+}
+
+{
+  const { g, diora, enemy } = scenario({ ally: false });
+  g.update();
+  g.action(diora, 'a4');
+  assert.equal(enemy.hp, PLAYER.maxHp - ABILITY_TUNING.diora.ampouleDamage);
+  assert.ok(g.fx.some((fx) => fx.k === 'diora_ampoule' && fx.hostile));
+}
+
+{
+  const { g, diora, friend } = scenario();
+  g.update();
+  g.action(diora, 'a4');
+  assert.ok(g.fx.some((fx) => fx.k === 'diora_barrier' && fx.abilityId === 'shockAmpoule'), 'Shock Ampoule barrier does not trigger the Barrier Blend sound');
+}
+
+{
+  const { g, diora, friend } = scenario();
+  friend.hp = 100;
+  g.update();
+  g.action(diora, 'a5');
+  assert.ok(diora.dioraChannel);
+  const beforeX = diora.x;
+  diora.input.right = true;
+  advance(g, ABILITY_TUNING.diora.panaceaDurationMs - 100);
+  assert.equal(diora.x, beforeX, 'Diora stands still while channeling');
+  advance(g, 100);
+  assert.equal(friend.hp, 220, 'four Panacea orbs heal 30 HP each');
+  assert.equal(diora.dioraChannel, null);
+  const orbs = g.fx.filter((fx) => fx.k === 'diora_panacea_orb');
+  assert.equal(orbs.length, 4);
+  assert.deepEqual(
+    { x: orbs[0].x, y: orbs[0].y },
+    {
+      x: beforeX + PLAYER.w / 2 + diora.facing * ABILITY_TUNING.diora.panaceaStaffTipForward,
+      y: diora.y + PLAYER.h - ABILITY_TUNING.diora.panaceaStaffTipAboveFeet,
+    },
+    'Panacea orbs leave the ornamental tip of Diora\'s staff',
+  );
+}
+
+{
+  const { g, diora, enemy } = scenario({ ally: false });
+  g.update();
+  g.action(diora, 'a5');
+  advance(g, ABILITY_TUNING.diora.panaceaDurationMs);
+  assert.equal(enemy.hp, PLAYER.maxHp - ABILITY_TUNING.diora.panaceaDamage * 4, 'red-link Panacea deals four damage pulses');
+}
+
+{
+  const { g, diora, enemy } = scenario({ ally: false });
+  g.update();
+  g.action(diora, 'a5');
+  advance(g, ABILITY_TUNING.diora.panaceaOrbTimes[0]);
+  assert.equal(enemy.hp, PLAYER.maxHp, 'Panacea does not deal damage when the orb launches');
+  advance(g, ABILITY_TUNING.diora.panaceaOrbTravelMs - 1);
+  assert.equal(enemy.hp, PLAYER.maxHp, 'Panacea waits for the orb to reach its target');
+  advance(g, 1);
+  assert.equal(enemy.hp, PLAYER.maxHp - ABILITY_TUNING.diora.panaceaDamage, 'Panacea deals damage exactly when the orb arrives');
+}
+
+{
+  const { g, diora, enemy } = scenario({ ally: false });
+  enemy.hp = ABILITY_TUNING.diora.panaceaDamage;
+  g.update();
+  g.action(diora, 'a5');
+  advance(g, ABILITY_TUNING.diora.panaceaOrbTimes[0]);
+  assert.equal(enemy.dead, false, 'the target lives while the first Panacea orb is travelling');
+  advance(g, ABILITY_TUNING.diora.panaceaOrbTravelMs);
+  assert.equal(enemy.dead, true, 'the first Panacea orb kills the low-health target');
+  advance(g, TICK_MS);
+  assert.equal(diora.dioraChannel, null, 'Panacea releases a target as soon as it dies');
+  const orbCount = g.fx.filter((fx) => fx.k === 'diora_panacea_orb').length;
+  advance(g, PLAYER.respawnMs + 100);
+  assert.equal(enemy.dead, false, 'the target has respawned while the original channel would still be active');
+  assert.equal(g.fx.filter((fx) => fx.k === 'diora_panacea_orb').length, orbCount, 'the old channel does not attack the respawned target');
+  const snapshot = g.snapshot().players.find((p) => p.i === diora.id);
+  assert.equal(snapshot.dp, 0, 'the old Panacea beam stays gone after target respawn');
+  assert.equal(snapshot.dpt, 0, 'the respawned player is no longer the old channel target');
+}
+
+{
+  const { g, diora } = scenario({ ally: false });
+  const friendly = g.addBot('cleo', { battleTeam: diora.battleTeam, stationary: true, name: 'Friendly dummy' });
+  place(friendly, 380, -1);
+  const startX = friendly.x;
+  advance(g, 2000);
+  assert.equal(friendly.x, startX, 'the friendly training dummy stays stationary');
+  assert.equal(friendly.botMode, 'stationary');
+}
+
+assert.equal(Object.keys(ABILITIES.diora).length, 5);
+console.log('DIORA TESTS OK: links, self-cast, barrier, tonic powerup storage, shock ampoule and Panacea');
