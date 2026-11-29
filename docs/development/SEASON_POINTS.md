@@ -37,7 +37,10 @@ podium. The lobby and public leaderboards show the active season's points.
 The fighter profile shows all-time points: historical kills × 50 plus points
 earned in every season. It also shows the season breakdown, lifetime kills and
 support totals. Historical kills remain stored independently of the converted
-point display.
+point display. The profile has an all-time tab and one tab per tracked season.
+Season tabs show points, kills, deaths, assists, effective damage, healing,
+protection, buff impact, matches and wins. Season 1 has only historical kill
+points; its other statistics cannot be reliably separated from lifetime totals.
 
 ## Release and rollback
 

@@ -60,6 +60,11 @@ for (const player of [support, ally, enemy]) {
 const round = buildRoundResult(game, { cleo: 1, viking: 0 });
 assert.equal(round.mvp?.name, 'Ally');
 assert.ok(round.podium.some((player) => player.name === 'Support' && player.points > 0));
+assert.equal(profiles.get(3).stats.seasons['2'].deaths, 1, 'season deaths follow the victim');
+statistics.applyMatchResult({ finalScore: { cleo: 1, viking: 0 } }, game);
+assert.equal(profiles.get(1).stats.seasons['2'].matches, 1);
+assert.equal(profiles.get(1).stats.seasons['2'].wins, 1);
+assert.equal(profiles.get(3).stats.seasons['2'].wins, 0);
 assert.deepEqual(sanitizeProfileStats(profiles.get(1).stats).seasons['2'], profiles.get(1).stats.seasons['2']);
 
 const tempPath = await mkdtemp(join(tmpdir(), 'vvc-season-'));

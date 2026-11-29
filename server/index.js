@@ -1214,6 +1214,7 @@ function leaderboardRow(profile, view) {
     season: view.season,
     legacyPts: view.legacyPoints,
     contribution: view.season ? view.stats?.seasons?.[view.season] ?? null : null,
+    seasons: view.stats?.seasons ?? {},
     seasonHistory: Object.entries(view.stats?.seasons ?? {})
       .map(([id, counters]) => ({ id, pts: contributionPoints(counters, id) }))
       .sort((a, b) => Number(b.id) - Number(a.id)),
@@ -1224,6 +1225,7 @@ function leaderboardRow(profile, view) {
     prey: view.prey,
     fav: view.favoriteCharacter,
     stats: {
+      combat: { damageDealt: Math.max(0, Number(view.stats?.combat?.damageDealt) || 0) },
       matches: {
         played: Math.max(0, Number(matches.played) || 0),
         wins: Math.max(0, Number(matches.wins) || 0),

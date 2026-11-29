@@ -456,6 +456,7 @@ export class Net {
         e.prey?.name,
         e.prey?.count,
         e.fav,
+        e.seasons,
         e.stats,
         e.achievements,
       ]),
@@ -475,6 +476,7 @@ export class Net {
       season: own.season,
       contribution: own.contribution,
       seasonHistory: own.seasonHistory,
+      stats: { ...this.profile.stats, seasons: own.seasons ?? this.profile.stats?.seasons ?? {} },
     });
     this.emit('leaderboard', list);
   }

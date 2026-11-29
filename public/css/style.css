@@ -3214,6 +3214,44 @@ body {
   min-height: 0;
 }
 
+.profile-details {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.profile-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.profile-tabs button {
+  padding: 9px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-family: "Oswald", sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.profile-tabs button:hover,
+.profile-tabs button.active {
+  border-color: var(--profile-accent, var(--gold));
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.profile-tabs button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
 .profile-hero {
   position: relative;
   display: flex;
@@ -3294,7 +3332,7 @@ body {
 .profile-tiles {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  grid-auto-rows: 1fr;
+  grid-auto-rows: minmax(110px, auto);
   gap: 12px;
   min-height: 0;
 }

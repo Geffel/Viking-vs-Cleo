@@ -143,6 +143,7 @@ export class ProfileStatistics {
     const winner = freeForAll ? null : score.cleo === score.viking ? null : score.cleo > score.viking ? 'cleo' : 'viking';
     const winnerProfileId = freeForAll ? normalizeProfileId(match.roundResult?.winnerPlayer?.profileId) : null;
     const mapId = match.selectedMap || matchGame.mapId || 'unknown';
+    const season = seasonAt(typeof matchGame.now === 'function' ? matchGame.now() : Date.now());
     for (const player of matchGame.players.values()) {
       const profile = this.getProfileById(player.profileId);
       if (!profile) continue;
@@ -154,6 +155,11 @@ export class ProfileStatistics {
         ? winnerProfileId === null ? 'draws' : normalizeProfileId(player.profileId) === winnerProfileId ? 'wins' : 'losses'
         : !winner ? 'draws' : (player.battleTeam ?? player.team) === winner ? 'wins' : 'losses';
       stats.matches[result]++;
+      if (season) {
+        const counters = stats.seasons[season.id] ??= freshContribution();
+        counters.matches++;
+        if (result === 'wins') counters.wins++;
+      }
       map[result]++;
       stats.matches.bestKills = Math.max(stats.matches.bestKills, player.kills);
       stats.matches.bestCritHits = Math.max(stats.matches.bestCritHits, player.stats?.critHits ?? 0);
@@ -237,6 +243,7 @@ export class ProfileStatistics {
         if (touch(target)) {
           const stats = ensureProfileStats(target);
           stats.combat.deaths++;
+          if (season) (stats.seasons[season.id] ??= freshContribution()).deaths++;
           increment(stats.combat.deathsByCause, event.cause || 'unknown');
           if (event.victimHadBerserk) stats.combat.deathsWhileBerserk++;
         }
