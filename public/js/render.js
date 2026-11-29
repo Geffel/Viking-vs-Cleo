@@ -296,6 +296,12 @@ export class Renderer {
     this.sunFireProjectile = null; // Cleos flygande Sun fire-projektil
     this.mushroom = null; // Vikings flugsvamp
     this.silhouettes = new Map(); // bild -> farg -> fardig rod hinna (byggs en gang)
+    this.dioraScaledSprites = new WeakMap(); // Dioras statusbilder i faktisk ritstorlek
+    this.dioraFlashSprites = new Map(); // farg -> fardigrastrerad radial ljusstot
+    this.cleoFxSprites = new Map(); // fardigrastrerade glod-, sigill- och partikelbilder
+    this.cleoScaledSprites = new WeakMap(); // Cleos stora kallbilder i faktisk ritstorlek
+    this.vikingFxSprites = new Map(); // Vikings statiska glod- och dimlager
+    this.mapFxSprites = new Map(); // ateranvanda dim- och ljusgradienter for arenorna
     this.shake = { amp: 0, x: 0, y: 0 }; // skarmskak, se punch()
     this.selfId = 0; // satts vid varje draw()
     this.localPlayerIds = new Set();
@@ -515,6 +521,13 @@ export class Renderer {
     });
 
     await Promise.all([...attackJobs, runJob, ...optionalJobs, ...fxJobs, ...poseJobs]);
+    if (team === 'diora') {
+      for (let frame = 1; frame <= 3; frame++) {
+        if (sprite.fx[`barrier${frame}`]) this.dioraScaledSprite(sprite.fx[`barrier${frame}`], 100, 110);
+        if (sprite.fx[`tonic${frame}`]) this.dioraScaledSprite(sprite.fx[`tonic${frame}`], 32, 32);
+      }
+      for (const color of [DIORA_FX.lifeCore, DIORA_FX.gold, DIORA_FX.enemy]) this.dioraFlashSprite(color);
+    }
   }
 
   reportSpriteError(team, part, error) {
@@ -554,30 +567,30 @@ export class Renderer {
         if (fx.abilityId === 'lifeSerum' && fx.by) this.attackAnims.set(fx.by, { started: t, slot: 'a1' });
         this.effects.push({ kind: 'diora_sheet', x: fx.x, y: fx.y + 8, born: t, life: 1000, prefix: 'life_ring', count: 3, w: 105, h: 105 });
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 520, r0: 8, r1: 52, color: DIORA_FX.life });
-        this.effects.push({ kind: 'flash', x: fx.x, y: fx.y, born: t, life: 260, r: 90, color: DIORA_FX.lifeCore });
-        this.burst(fx.x, fx.y, 16, DIORA_FX.life, 3.5, 0, -2.8);
+        this.effects.push({ kind: 'diora_flash', x: fx.x, y: fx.y, born: t, life: 260, r: 90, color: DIORA_FX.lifeCore });
+        this.dioraBurst(fx.x, fx.y, 16, DIORA_FX.life, 3.5, 0, -2.8);
         if (fx.amount > 0) this.effects.push({ kind: 'float', x: fx.x, y: fx.y - 20, born: t, life: 850, text: `+${fx.amount}`, size: 22, color: DIORA_FX.lifeCore, pop: true });
         break;
       case 'diora_barrier':
         if (fx.by) this.attackAnims.set(fx.by, { started: t, slot: 'a2' });
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 520, r0: 12, r1: 58, color: DIORA_FX.gold });
-        this.burst(fx.x, fx.y, 14, DIORA_FX.gold, 3.2, 0, -1.6);
+        this.dioraBurst(fx.x, fx.y, 14, DIORA_FX.gold, 3.2, 0, -1.6);
         this.effects.push({ kind: 'float', x: fx.x, y: fx.y - 25, born: t, life: 800, text: `BARRIER ${fx.amount}`, size: 17, color: DIORA_FX.gold });
         break;
       case 'diora_barrier_hit':
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 340, r0: 30, r1: 48, color: DIORA_FX.gold });
-        this.burst(fx.x, fx.y, 10, DIORA_FX.gold, 4, 0, -1);
+        this.dioraBurst(fx.x, fx.y, 10, DIORA_FX.gold, 4, 0, -1);
         break;
       case 'diora_tonic':
         if (fx.by) this.attackAnims.set(fx.by, { started: t, slot: 'a3' });
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 600, r0: 7, r1: 60, color: DIORA_FX.life });
-        this.burst(fx.x, fx.y, 18, DIORA_FX.gold, 3.8, 0, -3);
+        this.dioraBurst(fx.x, fx.y, 18, DIORA_FX.gold, 3.8, 0, -3);
         this.effects.push({ kind: 'float', x: fx.x, y: fx.y - 28, born: t, life: 900, text: 'BATTLE TONIC', size: 17, color: DIORA_FX.lifeCore });
         break;
       case 'diora_powerup_store': {
         const powerup = POWERUP_KINDS[fx.powerup];
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 420, r0: 7, r1: 48, color: powerup?.ring ?? DIORA_FX.gold });
-        this.burst(fx.x, fx.y, 14, powerup?.ring ?? DIORA_FX.gold, 3.2, 0, -2.5);
+        this.dioraBurst(fx.x, fx.y, 14, powerup?.ring ?? DIORA_FX.gold, 3.2, 0, -2.5);
         this.effects.push({ kind: 'float', x: fx.x, y: fx.y - 12, born: t, life: 850, text: 'STORED', size: 18, color: DIORA_FX.lifeCore });
         break;
       }
@@ -591,9 +604,9 @@ export class Renderer {
         }
         this.effects.push({ kind: 'diora_sheet', x: fx.x, y: fx.y + 10, born: impactAt, life: 650, prefix: 'ampoule_cloud', count: 3, w: 180, h: 100 });
         const ampouleColor = fx.hostile ? DIORA_FX.enemy : DIORA_FX.gold;
-        this.effects.push({ kind: 'flash', x: fx.x, y: fx.y, born: impactAt, life: 320, r: fx.r ?? 105, color: ampouleColor });
+        this.effects.push({ kind: 'diora_flash', x: fx.x, y: fx.y, born: impactAt, life: 320, r: fx.r ?? 105, color: ampouleColor });
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: impactAt, life: 620, r0: 9, r1: fx.r ?? 105, color: ampouleColor });
-        if (!hasTravel) this.burst(fx.x, fx.y, 22, ampouleColor, 5, 0, -2);
+        if (!hasTravel) this.dioraBurst(fx.x, fx.y, 22, ampouleColor, 5, 0, -2);
         break;
       }
       case 'diora_panacea_start':
@@ -601,8 +614,8 @@ export class Renderer {
         this.effects.push({ kind: 'diora_panacea_impact', x: fx.x, y: fx.y, born: t, life: 440, color: DIORA_FX.gold, start: true });
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 650, r0: 8, r1: 76, color: DIORA_FX.gold });
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t + 110, life: 620, r0: 8, r1: 62, color: DIORA_FX.life });
-        this.effects.push({ kind: 'flash', x: fx.x, y: fx.y, born: t, life: 240, r: 95, color: DIORA_FX.lifeCore });
-        this.burst(fx.x, fx.y, 22, DIORA_FX.gold, 4.8, 0, -2.2);
+        this.effects.push({ kind: 'diora_flash', x: fx.x, y: fx.y, born: t, life: 240, r: 95, color: DIORA_FX.lifeCore });
+        this.dioraBurst(fx.x, fx.y, 22, DIORA_FX.gold, 4.8, 0, -2.2);
         break;
       case 'diora_panacea_orb': {
         const travelMs = ABILITY_TUNING.diora.panaceaOrbTravelMs;
@@ -612,9 +625,9 @@ export class Renderer {
         const orbColor = fx.hostile ? DIORA_FX.enemy : DIORA_FX.gold;
         this.effects.push({ kind: 'diora_panacea_impact', x: fx.tx, y: fx.ty, born: impactAt, life: 430, color: orbColor });
         this.effects.push({ kind: 'blink_line', x: fx.x, y: fx.y, tx: fx.tx, ty: fx.ty, born: t, life: travelMs, color: orbColor });
-        this.effects.push({ kind: 'flash', x: fx.tx, y: fx.ty, born: impactAt, life: 240, r: 110, color: orbColor });
+        this.effects.push({ kind: 'diora_flash', x: fx.tx, y: fx.ty, born: impactAt, life: 240, r: 110, color: orbColor });
         this.effects.push({ kind: 'ring', x: fx.tx, y: fx.ty, born: impactAt, life: 430, r0: 5, r1: 64, color: orbColor });
-        this.burst(fx.tx, fx.ty, 18, orbColor, 5, 0, -2, travelMs);
+        this.dioraBurst(fx.tx, fx.ty, 18, orbColor, 5, 0, -2, travelMs);
         break;
       }
       case 'diora_panacea_end':
@@ -623,19 +636,19 @@ export class Renderer {
       case 'kaida_cast': {
         if (fx.slot === 'a1') {
           this.effects.push({ kind: 'ring', x: fx.x + fx.f * 24, y: fx.y, born: t, life: 250, r0: 6, r1: 43, color: KAIDA_FX.wind });
-          this.burst(fx.x + fx.f * 22, fx.y, 13, KAIDA_FX.core, 4.2, fx.f * 2.2, -1.1);
+          this.kaidaBurst(fx.x + fx.f * 22, fx.y, 13, KAIDA_FX.core, 4.2, fx.f * 2.2, -1.1);
         } else if (fx.slot === 'a2') {
           this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 420, r0: 12, r1: 42, color: KAIDA_FX.steel });
           this.effects.push({ kind: 'float', x: fx.x, y: Math.max(55, fx.y - 78), born: t, life: 900, text: 'Deflect', size: 24, color: KAIDA_FX.core, pop: true });
         } else if (fx.slot === 'a3') {
           this.behindEffects.push({ kind: 'kaida_sheet', x: fx.x - fx.f * 35, y: fx.y + 8, f: fx.f, born: t, life: 340, prefix: 'wind_trail', count: 3, w: 190, h: 95 });
-          this.burst(fx.x, fx.y + 12, 14, KAIDA_FX.wind, 4.5, -fx.f * 2.4, -0.9);
+          this.kaidaBurst(fx.x, fx.y + 12, 14, KAIDA_FX.wind, 4.5, -fx.f * 2.4, -0.9);
         } else if (fx.slot === 'a4') {
           this.effects.push({ kind: 'ring', x: fx.x, y: fx.y + 10, born: t, life: 360, r0: 8, r1: 48, color: KAIDA_FX.wind });
-          this.burst(fx.x, fx.y + 12, 13, KAIDA_FX.core, 3.8, 0, -3.5);
+          this.kaidaBurst(fx.x, fx.y + 12, 13, KAIDA_FX.core, 3.8, 0, -3.5);
         } else {
           this.effects.push({ kind: 'flash', x: fx.x, y: fx.y, born: t, life: 260, r: 110, color: KAIDA_FX.wind });
-          this.burst(fx.x, fx.y, 16, KAIDA_FX.wind, 3.7, 0, -2);
+          this.kaidaBurst(fx.x, fx.y, 16, KAIDA_FX.wind, 3.7, 0, -2);
         }
         break;
       }
@@ -643,14 +656,14 @@ export class Renderer {
         this.effects.push({ kind: 'kaida_sheet', x: fx.x, y: fx.y, f: fx.f, born: t, life: 420, prefix: 'deflect_flash', count: 3, w: 170, h: 85 });
         this.effects.push({ kind: 'flash', x: fx.x, y: fx.y, born: t, life: 230, r: 145, color: KAIDA_FX.core });
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 350, r0: 8, r1: 55, color: KAIDA_FX.wind });
-        this.burst(fx.x, fx.y, 18, KAIDA_FX.wind, 5.2, 0, -1.8);
+        this.kaidaBurst(fx.x, fx.y, 18, KAIDA_FX.wind, 5.2, 0, -1.8);
         if (this.isLocalPlayer(fx.id)) this.punch(3);
         break;
       case 'kaida_crescent_hit':
         this.effects.push({ kind: 'kaida_sheet', x: fx.x, y: fx.y, f: fx.f, born: t, life: 380, prefix: 'crescent_hit', count: 3, w: 180, h: 90 });
         this.effects.push({ kind: 'flash', x: fx.x, y: fx.y, born: t, life: 180, r: 110, color: KAIDA_FX.wind });
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 350, r0: 5, r1: 47, color: KAIDA_FX.core });
-        this.burst(fx.x, fx.y, 16, KAIDA_FX.wind, 5, fx.f, -1.5);
+        this.kaidaBurst(fx.x, fx.y, 16, KAIDA_FX.wind, 5, fx.f, -1.5);
         if (this.isLocalPlayer(fx.by)) this.punch(2.5);
         break;
       case 'kaida_impact':
@@ -659,15 +672,15 @@ export class Renderer {
         this.effects.push({ kind: 'kaida_sheet', x: fx.x, y: fx.y - 50, f: fx.f, born: t, life: 470, prefix: 'falling_impact', count: 3, w: 235, h: 118 });
         this.effects.push({ kind: 'flash', x: fx.x, y: fx.y - 15, born: t, life: 250, r: 185, color: KAIDA_FX.wind });
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y - 5, born: t, life: 500, r0: 12, r1: 90, color: KAIDA_FX.core });
-        this.burst(fx.x, fx.y - 10, 28, KAIDA_FX.wind, 6.2, 0, -3.1);
-        this.burst(fx.x, fx.y - 10, 12, KAIDA_FX.core, 4, 0, -4.3);
+        this.kaidaBurst(fx.x, fx.y - 10, 28, KAIDA_FX.wind, 6.2, 0, -3.1);
+        this.kaidaBurst(fx.x, fx.y - 10, 12, KAIDA_FX.core, 4, 0, -4.3);
         if (this.isLocalPlayer(fx.id)) this.punch(5);
         break;
       case 'kaida_horizon':
         this.effects.push({ kind: 'kaida_sheet', x: fx.x + fx.f * 230, y: fx.y, f: fx.f, born: t, life: 600, prefix: 'horizon_slash', count: 4, w: 520, h: 130 });
         this.effects.push({ kind: 'blink_line', x: fx.x, y: fx.y, tx: fx.x + fx.f * 460, ty: fx.y, born: t, life: 400, color: KAIDA_FX.core });
         this.effects.push({ kind: 'flash', x: fx.x + fx.f * 220, y: fx.y, born: t, life: 280, r: 220, color: KAIDA_FX.wind });
-        this.burst(fx.x + fx.f * 30, fx.y, 24, KAIDA_FX.core, 6.3, fx.f * 3, -1.7);
+        this.kaidaBurst(fx.x + fx.f * 30, fx.y, 24, KAIDA_FX.core, 6.3, fx.f * 3, -1.7);
         if (this.isLocalPlayer(fx.id)) this.punch(7);
         break;
       case 'swing':
@@ -739,11 +752,11 @@ export class Renderer {
           life: AXE_THROW_FX.swooshMs,
         });
         this.effects.push({ kind: 'ring', x: fx.x + fx.f * 22, y: fx.y, born: t, life: 220, r0: 4, r1: 30, color: AXE_THROW_FX.impact });
-        this.burst(fx.x + fx.f * 18, fx.y, 13, '#d8e2f0', 3.8, fx.f * 2.2, -1.2);
-        this.burst(fx.x + fx.f * 14, fx.y, 6, AXE_THROW_FX.glow, 3, fx.f * 1.4, -1.8);
+        this.vikingBurst(fx.x + fx.f * 18, fx.y, 13, '#d8e2f0', 3.8, fx.f * 2.2, -1.2);
+        this.vikingBurst(fx.x + fx.f * 14, fx.y, 6, AXE_THROW_FX.glow, 3, fx.f * 1.4, -1.8);
         break;
       case 'axe_hit':
-        this.effects.push({ kind: 'flash', x: fx.x, y: fx.y, born: t, life: 220, r: 105, color: AXE_THROW_FX.glow });
+        this.effects.push({ kind: 'viking_flash', x: fx.x, y: fx.y, born: t, life: 220, r: 105, color: AXE_THROW_FX.glow });
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 220, r0: 3, r1: 34, color: AXE_THROW_FX.core });
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 340, r0: 8, r1: 54, color: AXE_THROW_FX.glow });
         this.effects.push({
@@ -759,31 +772,31 @@ export class Renderer {
             len: 14 + Math.random() * 28,
           })),
         });
-        this.burst(fx.x, fx.y, 16, '#d8e2f0', 5.2, 0, -1.7);
-        this.burst(fx.x, fx.y, 8, AXE_THROW_FX.glow, 3.8, 0, -2.1);
+        this.vikingBurst(fx.x, fx.y, 16, '#d8e2f0', 5.2, 0, -1.7);
+        this.vikingBurst(fx.x, fx.y, 8, AXE_THROW_FX.glow, 3.8, 0, -2.1);
         break;
       case 'sun_fire_channel':
         this.effects.push({ kind: 'solar_seal', x: fx.x, y: fx.y, born: t, life: 520 });
         this.effects.push({ kind: 'flash', x: fx.x, y: fx.y, born: t, life: 260, r: 100, color: SUN_FIRE_FX.gold });
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 420, r0: 6, r1: 48, color: SUN_FIRE_FX.rose });
-        this.burst(fx.x, fx.y, 16, SUN_FIRE_FX.gold, 3.6, 0, -1.8);
-        this.burst(fx.x, fx.y, 7, SUN_FIRE_FX.core, 2.8, 0, -2.6);
+        this.cleoBurst(fx.x, fx.y, 16, SUN_FIRE_FX.gold, 3.6, 0, -1.8);
+        this.cleoBurst(fx.x, fx.y, 7, SUN_FIRE_FX.core, 2.8, 0, -2.6);
         break;
       case 'sun_fire_release':
         this.behindEffects.push({ kind: 'sun_fire_recoil', x: fx.x, y: fx.y, f: fx.f, born: t, life: 360, s: fx.s ?? 0 });
         this.effects.push({ kind: 'solar_seal', x: fx.x, y: fx.y, born: t, life: 380, s: fx.s ?? 0 });
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 340, r0: 8, r1: 58 + (fx.s ?? 0) * 36, color: SUN_FIRE_FX.hot });
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 460, r0: 14, r1: 82 + (fx.s ?? 0) * 42, color: SUN_FIRE_FX.rose });
-        this.burst(fx.x + fx.f * 18, fx.y, 24, SUN_FIRE_FX.hot, 5.4, fx.f * 2.8, -1.4);
-        this.burst(fx.x + fx.f * 14, fx.y, 10, SUN_FIRE_FX.core, 4, fx.f * 2, -2.3);
+        this.cleoBurst(fx.x + fx.f * 18, fx.y, 24, SUN_FIRE_FX.hot, 5.4, fx.f * 2.8, -1.4);
+        this.cleoBurst(fx.x + fx.f * 14, fx.y, 10, SUN_FIRE_FX.core, 4, fx.f * 2, -2.3);
         break;
       case 'sun_fire_hit':
         this.effects.push({ kind: 'solar_burst', x: fx.x, y: fx.y, born: t, life: 520, s: fx.s ?? 0 });
         this.effects.push({ kind: 'flash', x: fx.x, y: fx.y, born: t, life: 300, r: 280 + (fx.s ?? 0) * 220, color: SUN_FIRE_FX.hot });
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 320, r0: 8, r1: 54 + (fx.s ?? 0) * 52, color: SUN_FIRE_FX.core });
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 520, r0: 18, r1: 102 + (fx.s ?? 0) * 78, color: SUN_FIRE_FX.rose });
-        this.burst(fx.x, fx.y, 30, SUN_FIRE_FX.hot, 7.2, 0, -2.1);
-        this.burst(fx.x, fx.y, 16, SUN_FIRE_FX.core, 4.8, 0, -3);
+        this.cleoBurst(fx.x, fx.y, 30, SUN_FIRE_FX.hot, 7.2, 0, -2.1);
+        this.cleoBurst(fx.x, fx.y, 16, SUN_FIRE_FX.core, 4.8, 0, -3);
         break;
       case 'sand_blast':
         if (fx.id) this.attackAnims.set(fx.id, { started: t, slot: fx.slot ?? 'default' });
@@ -800,8 +813,8 @@ export class Renderer {
           motes: makeSandMotes(34),
         });
         this.effects.push({ kind: 'sand_crown', x: fx.x + fx.f * 34, y: fx.y, f: fx.f, born: t, life: 360 });
-        this.burst(fx.x + fx.f * 24, fx.y + 18, 18, CLEO_FX.sand, 4.8, fx.f * 2.3, -1.2);
-        this.burst(fx.x + fx.f * 18, fx.y + 4, 8, CLEO_FX.rose, 3.3, fx.f * 1.6, -2);
+        this.cleoBurst(fx.x + fx.f * 24, fx.y + 18, 18, CLEO_FX.sand, 4.8, fx.f * 2.3, -1.2);
+        this.cleoBurst(fx.x + fx.f * 18, fx.y + 4, 8, CLEO_FX.rose, 3.3, fx.f * 1.6, -2);
         break;
       case 'charged_uppercut':
         // Cleo ateranvander sin knytnavessprite, medan den egna solbagen gor
@@ -810,13 +823,14 @@ export class Renderer {
         this.effects.push({ kind: 'uppercut_swoosh', x: fx.x, y: fx.y, f: fx.f, born: t, life: 340 });
         this.effects.push({ kind: 'cleo_lotus_impact', x: fx.x + fx.f * 25, y: fx.y - 14, f: fx.f, born: t, life: 380 });
         this.effects.push({ kind: 'ring', x: fx.x + fx.f * 22, y: fx.y - 12, born: t, life: 300, r0: 5, r1: 48, color: CLEO_FX.gold });
-        this.burst(fx.x + fx.f * 24, fx.y - 8, 24, CLEO_FX.gold, 5.5, fx.f * 1.9, -4.2);
-        this.burst(fx.x + fx.f * 20, fx.y - 5, 10, CLEO_FX.rose, 3.8, fx.f * 1.2, -5.2);
+        this.cleoBurst(fx.x + fx.f * 24, fx.y - 8, 24, CLEO_FX.gold, 5.5, fx.f * 1.9, -4.2);
+        this.cleoBurst(fx.x + fx.f * 20, fx.y - 5, 10, CLEO_FX.rose, 3.8, fx.f * 1.2, -5.2);
         if (this.debug && fx.bw) this.effects.push({ kind: 'box', x: fx.bx, y: fx.by, w: fx.bw, h: fx.bh, born: t, life: 400, color: '#ffd166' });
         break;
       case 'ice_spikes': {
         const cfg = ABILITY_TUNING.iceSpikes;
         const count = fx.n ?? cfg.count;
+        const range = fx.r ?? cfg.range;
         const lastRise = (count - 1) * cfg.stepMs + cfg.riseMs;
         const life = lastRise + cfg.holdMs + (count - 1) * cfg.retractStepMs + cfg.retractMs;
         if (fx.id) {
@@ -832,14 +846,20 @@ export class Renderer {
           f: fx.f,
           born: t,
           life,
-          range: fx.r ?? cfg.range,
+          range,
           count,
           motes: makeIceSpikeMotes(count),
+          spikes: Array.from({ length: count }, (_, i) => ({
+            i,
+            visible: 0,
+            height: lerp(cfg.minHeight, cfg.maxHeight, cfg.count <= 1 ? 1 : i / (cfg.count - 1)),
+            x: fx.x + fx.f * (((i + 1) / cfg.count) * range),
+          })),
         });
-        this.effects.push({ kind: 'flash', x: fx.x + fx.f * 42, y: fx.y - 8, born: t, life: 260, r: 105, color: '#35bdff' });
+        this.effects.push({ kind: 'viking_flash', x: fx.x + fx.f * 42, y: fx.y - 8, born: t, life: 260, r: 105, color: '#35bdff' });
         this.effects.push({ kind: 'ring', x: fx.x + fx.f * 36, y: fx.y, born: t, life: 380, r0: 6, r1: 58, color: '#bcefff' });
-        this.burst(fx.x + fx.f * 38, fx.y - 4, 20, '#45caff', 4.8, fx.f * 1.5, -2.7);
-        this.burst(fx.x + fx.f * 38, fx.y - 8, 9, '#e8fcff', 3.3, fx.f, -3.5);
+        this.vikingBurst(fx.x + fx.f * 38, fx.y - 4, 20, '#45caff', 4.8, fx.f * 1.5, -2.7);
+        this.vikingBurst(fx.x + fx.f * 38, fx.y - 8, 9, '#e8fcff', 3.3, fx.f, -3.5);
         break;
       }
       case 'mushrooms': {
@@ -849,11 +869,11 @@ export class Renderer {
         this.behindEffects.push({ kind: 'berserk_eruption', x: fx.x, y: fx.y, born: t, life: 720 });
         this.effects.push({ kind: 'mushroom', x: fx.x, y: fx.y - 10, born: t, life: 900 });
         this.effects.push({ kind: 'berserk_runes', x: fx.x, y: fx.y + PLAYER.h * 0.5, born: t, life: 900 });
-        this.effects.push({ kind: 'flash', x: fx.x, y: fx.y, born: t, life: 300, r: 150, color: MUSHROOM_FX.hot });
+        this.effects.push({ kind: 'viking_flash', x: fx.x, y: fx.y, born: t, life: 300, r: 150, color: MUSHROOM_FX.hot });
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 420, r0: 10, r1: 66, color: '#ff3c28' });
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 620, r0: 14, r1: 96, color: '#ff7a4d' });
-        this.burst(fx.x, fx.y, 26, MUSHROOM_FX.rage, 5.2, 0, -2.2);
-        this.burst(fx.x, fx.y, 14, MUSHROOM_FX.core, 3.8, 0, -3.2);
+        this.vikingBurst(fx.x, fx.y, 26, MUSHROOM_FX.rage, 5.2, 0, -2.2);
+        this.vikingBurst(fx.x, fx.y, 14, MUSHROOM_FX.core, 3.8, 0, -3.2);
         this.effects.push({
           kind: 'float',
           x: fx.x,
@@ -870,14 +890,14 @@ export class Renderer {
         this.effects.push({ kind: 'power_shield_burst', x: fx.x, y: fx.y, born: t, life: 620, c: fx.c ?? 3 });
         this.effects.push({ kind: 'flash', x: fx.x, y: fx.y, born: t, life: 280, r: 145, color: CLEO_FX.rose });
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 560, r0: 12, r1: 82, color: CLEO_FX.gold });
-        this.burst(fx.x, fx.y, 22, CLEO_FX.gold, 4.1, 0, -2);
-        this.burst(fx.x, fx.y, 10, CLEO_FX.rose, 3.1, 0, -3);
+        this.cleoBurst(fx.x, fx.y, 22, CLEO_FX.gold, 4.1, 0, -2);
+        this.cleoBurst(fx.x, fx.y, 10, CLEO_FX.rose, 3.1, 0, -3);
         break;
       case 'power_shield_hit':
         this.effects.push({ kind: 'cleo_shield_impact', x: fx.x, y: fx.y, born: t, life: 360, left: fx.left ?? 0 });
         this.effects.push({ kind: 'flash', x: fx.x, y: fx.y, born: t, life: 190, r: 95, color: CLEO_FX.gold });
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 300, r0: 12, r1: 48, color: CLEO_FX.ivory });
-        this.burst(fx.x, fx.y, 16, CLEO_FX.gold, 4.5, 0, -1.1);
+        this.cleoBurst(fx.x, fx.y, 16, CLEO_FX.gold, 4.5, 0, -1.1);
         if (typeof fx.left === 'number') {
           this.effects.push({
             kind: 'float',
@@ -1062,9 +1082,9 @@ export class Renderer {
         this.effects.push({ kind: 'cleo_blink', x: fx.x, y: fx.y, tx: fx.tx, ty: fx.ty, f: fx.f, born: t, life: 360 });
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 260, r0: 5, r1: 42, color: CLEO_FX.gold });
         this.effects.push({ kind: 'ring', x: fx.tx, y: fx.ty, born: t, life: 340, r0: 6, r1: 54, color: CLEO_FX.rose });
-        this.burst(fx.x, fx.y, 18, CLEO_FX.sand, 4, -fx.f, -1.5);
-        this.burst(fx.tx, fx.ty, 24, CLEO_FX.gold, 4.6, fx.f, -1.8);
-        this.burst(fx.tx, fx.ty, 8, CLEO_FX.rose, 3.2, fx.f, -3);
+        this.cleoBurst(fx.x, fx.y, 18, CLEO_FX.sand, 4, -fx.f, -1.5);
+        this.cleoBurst(fx.tx, fx.ty, 24, CLEO_FX.gold, 4.6, fx.f, -1.8);
+        this.cleoBurst(fx.tx, fx.ty, 8, CLEO_FX.rose, 3.2, fx.f, -3);
         break;
       case 'pizza':
         // Startar blink/vaxt-effekten pa spelaren som at pizzan.
@@ -1160,7 +1180,7 @@ export class Renderer {
         this.effects.push({ kind: 'trail', x: fx.x, y: fx.y, f: fx.f, born: t, life: 280, color });
         break;
       case 'shield_charge':
-        this.burst(fx.x - fx.f * 18, fx.y + PLAYER.h * 0.35, 10, '#d8e2f0', 2.8, -fx.f, -0.6);
+        this.vikingBurst(fx.x - fx.f * 18, fx.y + PLAYER.h * 0.35, 10, '#d8e2f0', 2.8, -fx.f, -0.6);
         break;
       case 'lasso_throw':
         // Samma kastrorelse som yxan spelas nar harpunen slungas ivag. Sjalva
@@ -1168,17 +1188,17 @@ export class Renderer {
         if (fx.id) this.attackAnims.set(fx.id, { started: t, slot: fx.slot ?? 'default' });
         this.behindEffects.push({ kind: 'harpoon_cast', x: fx.x, y: fx.y, f: fx.f, born: t, life: HARPOON_FX.castMs });
         this.effects.push({ kind: 'ring', x: fx.x + fx.f * 28, y: fx.y, born: t, life: 220, r0: 4, r1: 30, color: HARPOON_FX.hook });
-        this.burst(fx.x + fx.f * 20, fx.y, 11, HARPOON_FX.core, 3.6, fx.f * 2, -1.4);
+        this.vikingBurst(fx.x + fx.f * 20, fx.y, 11, HARPOON_FX.core, 3.6, fx.f * 2, -1.4);
         break;
       case 'lasso_hit':
         // Kroken satt: en dubbel metall/iskall stot och fyra hakar som nyper
         // ihop runt traffpunkten innan repet borjar dra.
-        this.effects.push({ kind: 'flash', x: fx.x, y: fx.y, born: t, life: 220, r: 105, color: HARPOON_FX.glow });
+        this.effects.push({ kind: 'viking_flash', x: fx.x, y: fx.y, born: t, life: 220, r: 105, color: HARPOON_FX.glow });
         this.effects.push({ kind: 'harpoon_impact', x: fx.x, y: fx.y, born: t, life: 360 });
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 260, r0: 4, r1: 34, color: HARPOON_FX.hook });
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 420, r0: 9, r1: 54, color: HARPOON_FX.glow });
-        this.burst(fx.x, fx.y, 16, HARPOON_FX.hook, 4.4, 0, -1.3);
-        this.burst(fx.x, fx.y, 8, HARPOON_FX.core, 3.2, 0, -2.1);
+        this.vikingBurst(fx.x, fx.y, 16, HARPOON_FX.hook, 4.4, 0, -1.3);
+        this.vikingBurst(fx.x, fx.y, 8, HARPOON_FX.core, 3.2, 0, -2.1);
         break;
     }
   }
@@ -1200,6 +1220,97 @@ export class Renderer {
         size: 1.6 + Math.random() * 2.6,
       });
     }
+  }
+
+  // Vikings abilities kan slappa flera dussin gnistor samtidigt. Rorelsen och
+  // lagerordningen ar densamma som i burst(), men de delar listpost och
+  // save/restore sa kostnaden inte vaxer med ett helt objekt per gnista.
+  vikingBurst(x, y, n, color, speed, dirX = 0, dirY = 0, delayMs = 0) {
+    const t = performance.now();
+    const particles = [];
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = speed * (0.35 + Math.random() * 0.85);
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(a) * s + dirX * 2,
+        vy: Math.sin(a) * s + dirY,
+        born: t + delayMs,
+        life: 330 + Math.random() * 320,
+        color,
+        size: 1.6 + Math.random() * 2.6,
+      });
+    }
+    this.effects.push({ kind: 'viking_sparks', born: t, life: delayMs + 650, particles });
+  }
+
+  // Samma partiklar, fysik och lagerordning som burst(), men ett enda
+  // effects-objekt och ett Canvas-save per Kaida-skur i stallet for upp till 28.
+  kaidaBurst(x, y, n, color, speed, dirX = 0, dirY = 0, delayMs = 0) {
+    const t = performance.now();
+    const particles = [];
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = speed * (0.35 + Math.random() * 0.85);
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(a) * s + dirX * 2,
+        vy: Math.sin(a) * s + dirY,
+        born: t + delayMs,
+        life: 330 + Math.random() * 320,
+        color,
+        size: 1.6 + Math.random() * 2.6,
+      });
+    }
+    this.effects.push({ kind: 'kaida_sparks', born: t, life: delayMs + 650, particles });
+  }
+
+  // Dioras kast slapper manga gnistor samtidigt. En batch bevarar varje
+  // partikels rorelse men betalar bara ett effects-objekt och ett canvas-save
+  // per bildruta i stallet for upp till 22 av vardera.
+  dioraBurst(x, y, n, color, speed, dirX = 0, dirY = 0, delayMs = 0) {
+    const t = performance.now();
+    const particles = [];
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = speed * (0.35 + Math.random() * 0.85);
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(a) * s + dirX * 2,
+        vy: Math.sin(a) * s + dirY,
+        born: t + delayMs,
+        life: 330 + Math.random() * 320,
+        color,
+        size: 1.6 + Math.random() * 2.6,
+      });
+    }
+    this.effects.push({ kind: 'diora_sparks', born: t, life: delayMs + 650, particles });
+  }
+
+  // Cleos ability-partiklar behaller exakt samma slumpade rorelse som burst(),
+  // men samlas i ett effektobjekt. Det tar bort upp till 50 save/restore-par
+  // och lika manga listiterationer per bildruta under de storsta kasten.
+  cleoBurst(x, y, n, color, speed, dirX = 0, dirY = 0, delayMs = 0) {
+    const t = performance.now();
+    const particles = [];
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = speed * (0.35 + Math.random() * 0.85);
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(a) * s + dirX * 2,
+        vy: Math.sin(a) * s + dirY,
+        born: t + delayMs,
+        life: 330 + Math.random() * 320,
+        color,
+        size: 1.6 + Math.random() * 2.6,
+      });
+    }
+    this.effects.push({ kind: 'cleo_sparks', born: t, life: delayMs + 650, particles });
   }
 
   // ------------------------------------------------------------------ rita
@@ -1420,14 +1531,12 @@ export class Renderer {
     for (const w of this.forest.fog) {
       const x = wrap(w.x + t * w.speed, -w.w, WORLD.w + w.w);
       const y = w.y + Math.sin(t * 0.00036 + w.phase) * 9;
-      const g = ctx.createLinearGradient(x - w.w, y, x + w.w, y);
-      g.addColorStop(0, 'rgba(165,230,210,0)');
-      g.addColorStop(0.5, `rgba(165,230,210,${w.alpha})`);
-      g.addColorStop(1, 'rgba(165,230,210,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.ellipse(x, y, w.w, w.h, 0, 0, Math.PI * 2);
-      ctx.fill();
+      const mist = this.mapMistSprite(`forest:${w.alpha}`, [
+        [0, 'rgba(165,230,210,0)'],
+        [0.5, `rgba(165,230,210,${w.alpha})`],
+        [1, 'rgba(165,230,210,0)'],
+      ]);
+      ctx.drawImage(mist, x - w.w, y - w.h, w.w * 2, w.h * 2);
     }
     ctx.restore();
   }
@@ -1438,14 +1547,12 @@ export class Renderer {
     for (const g of FOREST_GLOWS) {
       const pulse = 0.82 + Math.sin(t * 0.0038 + g.x * 0.02) * 0.16 + Math.sin(t * 0.011 + g.y) * 0.05;
       const r = g.r * pulse;
-      const glow = ctx.createRadialGradient(g.x, g.y, 0, g.x, g.y, r);
-      glow.addColorStop(0, `rgba(${g.color},0.18)`);
-      glow.addColorStop(0.38, `rgba(${g.color},0.075)`);
-      glow.addColorStop(1, `rgba(${g.color},0)`);
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(g.x, g.y, r, 0, Math.PI * 2);
-      ctx.fill();
+      const glow = this.mapRadialSprite(`forest:${g.color}`, [
+        [0, `rgba(${g.color},0.18)`],
+        [0.38, `rgba(${g.color},0.075)`],
+        [1, `rgba(${g.color},0)`],
+      ]);
+      ctx.drawImage(glow, g.x - r, g.y - r, r * 2, r * 2);
     }
     ctx.restore();
   }
@@ -1458,15 +1565,13 @@ export class Renderer {
       const y = f.y + Math.sin(t * f.float + f.phase * 1.7) * f.bob;
       const pulse = 0.55 + Math.sin(t * f.pulse + f.phase) * 0.45;
       const r = f.r * (1 + pulse * 0.55);
-      const glow = ctx.createRadialGradient(x, y, 0, x, y, r * 5);
-      ctx.globalAlpha = 1;
-      glow.addColorStop(0, `rgba(255,220,92,${0.35 * f.alpha * alphaMul})`);
-      glow.addColorStop(0.28, `rgba(180,255,152,${0.18 * f.alpha * alphaMul})`);
-      glow.addColorStop(1, 'rgba(180,255,152,0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(x, y, r * 5, 0, Math.PI * 2);
-      ctx.fill();
+      const glow = this.mapRadialSprite('forest-firefly', [
+        [0, 'rgba(255,220,92,0.35)'],
+        [0.28, 'rgba(180,255,152,0.18)'],
+        [1, 'rgba(180,255,152,0)'],
+      ]);
+      ctx.globalAlpha = f.alpha * alphaMul;
+      ctx.drawImage(glow, x - r * 5, y - r * 5, r * 10, r * 10);
 
       ctx.globalAlpha = f.alpha * alphaMul * pulse;
       ctx.fillStyle = '#fff2a6';
@@ -1559,14 +1664,12 @@ export class Renderer {
     for (const w of this.fogWisps) {
       const x = wrap(w.x + t * w.speed, -w.w, WORLD.w + w.w);
       const y = w.y + Math.sin(t * 0.00045 + w.phase) * 7;
-      const g = ctx.createLinearGradient(x - w.w, y, x + w.w, y);
-      g.addColorStop(0, 'rgba(210,235,255,0)');
-      g.addColorStop(0.5, `rgba(210,235,255,${w.alpha})`);
-      g.addColorStop(1, 'rgba(210,235,255,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.ellipse(x, y, w.w, w.h, 0, 0, Math.PI * 2);
-      ctx.fill();
+      const mist = this.mapMistSprite(`fjord:${w.alpha}`, [
+        [0, 'rgba(210,235,255,0)'],
+        [0.5, `rgba(210,235,255,${w.alpha})`],
+        [1, 'rgba(210,235,255,0)'],
+      ]);
+      ctx.drawImage(mist, x - w.w, y - w.h, w.w * 2, w.h * 2);
     }
     ctx.restore();
   }
@@ -1613,14 +1716,12 @@ export class Renderer {
     for (const g of WARM_GLOWS) {
       const pulse = 0.8 + Math.sin(t * 0.006 + g.x * 0.01) * 0.14 + Math.sin(t * 0.017 + g.y) * 0.06;
       const r = g.r * pulse;
-      const glow = ctx.createRadialGradient(g.x, g.y, 0, g.x, g.y, r);
-      glow.addColorStop(0, 'rgba(255,205,102,0.23)');
-      glow.addColorStop(0.36, 'rgba(255,133,50,0.09)');
-      glow.addColorStop(1, 'rgba(255,133,50,0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(g.x, g.y, r, 0, Math.PI * 2);
-      ctx.fill();
+      const glow = this.mapRadialSprite('fjord-warm', [
+        [0, 'rgba(255,205,102,0.23)'],
+        [0.36, 'rgba(255,133,50,0.09)'],
+        [1, 'rgba(255,133,50,0)'],
+      ]);
+      ctx.drawImage(glow, g.x - r, g.y - r, r * 2, r * 2);
     }
     ctx.restore();
   }
@@ -1635,14 +1736,13 @@ export class Renderer {
         const y = stack.y - age * stack.rise;
         const r = stack.size * (0.55 + age * 1.2);
         const alpha = stack.alpha * Math.pow(1 - age, 1.5);
-        const puff = ctx.createRadialGradient(x, y, 0, x, y, r);
-        puff.addColorStop(0, `rgba(225,237,246,${alpha})`);
-        puff.addColorStop(0.62, `rgba(162,184,204,${alpha * 0.55})`);
-        puff.addColorStop(1, 'rgba(162,184,204,0)');
-        ctx.fillStyle = puff;
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fill();
+        const puff = this.mapRadialSprite('fjord-smoke', [
+          [0, 'rgba(225,237,246,1)'],
+          [0.62, 'rgba(162,184,204,0.55)'],
+          [1, 'rgba(162,184,204,0)'],
+        ]);
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(puff, x - r, y - r, r * 2, r * 2);
       }
     }
     ctx.restore();
@@ -1730,14 +1830,13 @@ export class Renderer {
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
     ctx.globalAlpha = 0.5 * pulse;
-    const g = ctx.createRadialGradient(sun.x, sun.y, 0, sun.x, sun.y, sun.r * pulse);
-    g.addColorStop(0, 'rgba(255,238,196,0.4)');
-    g.addColorStop(0.35, 'rgba(255,212,150,0.14)');
-    g.addColorStop(1, 'rgba(255,196,130,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(sun.x, sun.y, sun.r * pulse, 0, Math.PI * 2);
-    ctx.fill();
+    const glow = this.mapRadialSprite('ivory-sun', [
+      [0, 'rgba(255,238,196,0.4)'],
+      [0.35, 'rgba(255,212,150,0.14)'],
+      [1, 'rgba(255,196,130,0)'],
+    ]);
+    const r = sun.r * pulse;
+    ctx.drawImage(glow, sun.x - r, sun.y - r, r * 2, r * 2);
     ctx.restore();
   }
 
@@ -1782,14 +1881,12 @@ export class Renderer {
     for (const w of this.city.mist) {
       const x = wrap(w.x + t * w.speed, -w.w, WORLD.w + w.w);
       const y = w.y + Math.sin(t * 0.0003 + w.phase) * 7;
-      const g = ctx.createLinearGradient(x - w.w, y, x + w.w, y);
-      g.addColorStop(0, 'rgba(236,240,246,0)');
-      g.addColorStop(0.5, `rgba(236,240,246,${w.alpha})`);
-      g.addColorStop(1, 'rgba(236,240,246,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.ellipse(x, y, w.w, w.h, 0, 0, Math.PI * 2);
-      ctx.fill();
+      const mist = this.mapMistSprite(`ivory:${w.alpha}`, [
+        [0, 'rgba(236,240,246,0)'],
+        [0.5, `rgba(236,240,246,${w.alpha})`],
+        [1, 'rgba(236,240,246,0)'],
+      ]);
+      ctx.drawImage(mist, x - w.w, y - w.h, w.w * 2, w.h * 2);
     }
     ctx.restore();
   }
@@ -2300,38 +2397,26 @@ export class Renderer {
     const py = nx;
     const tail = spriteSize * (1.05 + strength * 0.55);
 
+    // Den breda, blurrade eldsvansen ar statisk i projektilens lokala rum.
+    // Rastrera den en gang och transformera bilden i stallet for att skapa en
+    // ny gradient och stor blur-yta for varje projektil och bildruta.
     ctx.save();
+    ctx.translate(pr.x, pr.y);
+    ctx.rotate(Math.atan2(ny, nx));
     ctx.globalCompositeOperation = 'screen';
-    const flame = ctx.createLinearGradient(pr.x - nx * tail, pr.y - ny * tail, pr.x, pr.y);
-    flame.addColorStop(0, 'rgba(255, 77, 157, 0)');
-    flame.addColorStop(0.35, 'rgba(255, 77, 157, 0.28)');
-    flame.addColorStop(0.72, 'rgba(255, 138, 31, 0.68)');
-    flame.addColorStop(1, 'rgba(255, 251, 209, 0.92)');
     ctx.globalAlpha = 0.74 + strength * 0.2;
-    ctx.strokeStyle = flame;
-    ctx.shadowColor = SUN_FIRE_FX.hot;
-    ctx.shadowBlur = 14 + strength * 10;
-    ctx.lineWidth = 12 + strength * 12;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(pr.x - nx * spriteSize * 0.22, pr.y - ny * spriteSize * 0.22);
-    ctx.quadraticCurveTo(
-      pr.x - nx * tail * 0.58 + px * Math.sin(t / 72 + (pr.i ?? 0)) * 7,
-      pr.y - ny * tail * 0.58 + py * Math.sin(t / 72 + (pr.i ?? 0)) * 7,
-      pr.x - nx * tail,
-      pr.y - ny * tail,
-    );
-    ctx.stroke();
+    ctx.drawImage(this.cleoSunTrailSprite(), -tail, -spriteSize * 0.55, tail + spriteSize * 0.22, spriteSize * 1.1);
+    ctx.restore();
 
     // Tva rosa sidoband flatar sig runt solkarnan och skiljer Cleos eld fran
     // vanliga orange projektiler.
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.lineCap = 'round';
     ctx.lineWidth = 2.2 + strength * 1.8;
     ctx.strokeStyle = SUN_FIRE_FX.rose;
-    ctx.shadowColor = SUN_FIRE_FX.rose;
-    ctx.shadowBlur = 9;
     for (const side of [-1, 1]) {
       const wave = Math.sin(t / 58 + side * Math.PI * 0.5) * spriteSize * 0.11;
-      ctx.globalAlpha = 0.52 + strength * 0.22;
       ctx.beginPath();
       ctx.moveTo(pr.x - nx * 12 + px * side * spriteSize * 0.2, pr.y - ny * 12 + py * side * spriteSize * 0.2);
       ctx.quadraticCurveTo(
@@ -2340,49 +2425,35 @@ export class Renderer {
         pr.x - nx * tail * 0.9,
         pr.y - ny * tail * 0.9,
       );
+      ctx.globalAlpha = 0.12 + strength * 0.08;
+      ctx.lineWidth = 10 + strength * 3;
+      ctx.stroke();
+      ctx.globalAlpha = 0.52 + strength * 0.22;
+      ctx.lineWidth = 2.2 + strength * 1.8;
       ctx.stroke();
     }
     ctx.restore();
 
     ctx.save();
     ctx.globalAlpha = 0.2 + strength * 0.18;
-    const glow = ctx.createRadialGradient(pr.x, pr.y, spriteSize * 0.12, pr.x, pr.y, spriteSize * 0.75);
-    glow.addColorStop(0, '#fff6bf');
-    glow.addColorStop(0.42, '#ff9f1c');
-    glow.addColorStop(1, 'rgba(255, 159, 28, 0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(pr.x, pr.y, spriteSize * 0.75, 0, Math.PI * 2);
-    ctx.fill();
+    const glowSize = spriteSize * 1.5;
+    ctx.drawImage(this.cleoGlowSprite('sunProjectile'), pr.x - glowSize / 2, pr.y - glowSize / 2, glowSize, glowSize);
     ctx.restore();
 
     ctx.save();
     ctx.translate(pr.x, pr.y);
+    ctx.rotate(t / 330);
     ctx.globalCompositeOperation = 'screen';
-    ctx.strokeStyle = SUN_FIRE_FX.core;
-    ctx.shadowColor = SUN_FIRE_FX.gold;
-    ctx.shadowBlur = 13;
     ctx.globalAlpha = 0.62 + strength * 0.28;
-    ctx.lineWidth = 2.4 + strength * 1.5;
-    ctx.setLineDash([8 + strength * 5, 7]);
-    ctx.lineDashOffset = -t / 20;
-    ctx.beginPath();
-    ctx.arc(0, 0, spriteSize * (0.38 + Math.sin(t / 90) * 0.025), 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    for (let ray = 0; ray < 8; ray++) {
-      const a = (ray / 8) * Math.PI * 2 + t / 330;
-      const r0 = spriteSize * 0.38;
-      const r1 = spriteSize * (0.48 + strength * 0.08 + (ray % 2) * 0.04);
-      strokeLine(ctx, Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * r1, Math.sin(a) * r1);
-    }
+    const crownSize = spriteSize * (1.05 + strength * 0.2 + Math.sin(t / 90) * 0.03);
+    ctx.drawImage(this.cleoSunCrownSprite(SUN_FIRE_FX.core, 8), -crownSize / 2, -crownSize / 2, crownSize, crownSize);
     ctx.restore();
 
     ctx.save();
     ctx.translate(pr.x, pr.y);
     if (dir > 0) ctx.scale(-1, 1);
     if (this.sunFireProjectile) {
-      ctx.drawImage(this.sunFireProjectile, -spriteSize / 2, -spriteSize / 2, spriteSize, spriteSize);
+      ctx.drawImage(this.cleoScaledSprite(this.sunFireProjectile, 192), -spriteSize / 2, -spriteSize / 2, spriteSize, spriteSize);
     } else {
       drawFallbackSunFireProjectile(ctx, spriteSize);
     }
@@ -2565,79 +2636,366 @@ export class Renderer {
       const pulse = 0.58 + Math.sin(now / 180 + p.i) * 0.08;
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
-      ctx.globalAlpha = p.dp > 0 ? 0.76 : pulse;
-      ctx.strokeStyle = color;
-      ctx.shadowColor = color;
-      ctx.shadowBlur = p.dp > 0 ? 16 : 12;
-      ctx.lineWidth = p.dp > 0 ? 7 : 6;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(x0, y0);
       ctx.lineTo(x1, y1);
-      ctx.stroke();
       if (p.dp > 0) {
+        // Canvas shadowBlur pa en lang, rorlig lank ar mycket dyrt pa aldre
+        // integrerade GPU:er. Tre vanliga streck ger samma mjuka silhuett utan
+        // att webblasaren maste blurra en stor mellanbuffer varje bildruta.
+        strokeDioraGlow(ctx, color, 0.76, 7, 18);
         // A bright moving core makes the five-second channel read as active power.
-        ctx.globalAlpha = 0.5 + Math.sin(now / 95) * 0.16;
-        ctx.strokeStyle = DIORA_FX.lifeCore;
-        ctx.shadowBlur = 18;
-        ctx.lineWidth = 2.5;
         ctx.setLineDash([19, 32]);
         ctx.lineDashOffset = -now / 22;
         ctx.beginPath();
         ctx.moveTo(x0, y0);
         ctx.lineTo(x1, y1);
-        ctx.stroke();
+        strokeDioraGlow(ctx, DIORA_FX.lifeCore, 0.5 + Math.sin(now / 95) * 0.16, 2.5, 9);
         ctx.setLineDash([]);
-        ctx.globalAlpha = 0.85;
-        ctx.fillStyle = DIORA_FX.lifeCore;
-        ctx.beginPath();
-        ctx.arc(x0, y0, 5 + Math.sin(now / 95) * 1.5, 0, Math.PI * 2);
-        ctx.fill();
+        fillDioraGlow(ctx, x0, y0, 5 + Math.sin(now / 95) * 1.5, DIORA_FX.lifeCore, 0.85, 9);
+      } else {
+        strokeDioraGlow(ctx, color, pulse, 6, 14);
       }
       ctx.beginPath();
       ctx.arc(x1, y1, 23 + Math.sin(now / 130) * 2, 0, Math.PI * 2);
-      ctx.stroke();
+      if (p.dp > 0) strokeDioraGlow(ctx, DIORA_FX.lifeCore, 0.85, 2.5, 10);
+      else strokeDioraGlow(ctx, color, pulse, 6, 14);
       ctx.restore();
     }
   }
 
   drawDioraBarrier(ctx, p, cx, cy) {
     const now = performance.now();
-    const pulse = 0.7 + Math.sin(performance.now() / 150 + p.i) * 0.18;
+    const pulse = 0.7 + Math.sin(now / 150 + p.i) * 0.18;
     const image = this.sprites.diora?.fx[`barrier${1 + Math.floor(now / 180) % 3}`];
-    if (image) { this.drawKaidaImage(ctx, image, cx, cy, 1, 100, 110, pulse); return; }
+    if (image) {
+      this.drawKaidaImage(ctx, this.dioraScaledSprite(image, 100, 110), cx, cy, 1, 100, 110, pulse);
+      return;
+    }
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    ctx.globalAlpha = pulse;
-    ctx.strokeStyle = DIORA_FX.gold;
-    ctx.fillStyle = 'rgba(255,226,122,0.09)';
-    ctx.shadowColor = DIORA_FX.gold;
-    ctx.shadowBlur = 12;
-    ctx.lineWidth = 2.5;
+    ctx.globalAlpha = pulse * 0.16;
+    ctx.fillStyle = DIORA_FX.gold;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, PLAYER.w * 1.02, PLAYER.h * 0.9, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.beginPath();
     ctx.ellipse(cx, cy, PLAYER.w * 0.92, PLAYER.h * 0.8, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    strokeDioraGlow(ctx, DIORA_FX.gold, pulse, 2.5, 9);
     ctx.restore();
   }
 
   drawDioraTonic(ctx, p, cx, feetY) {
     const now = performance.now();
     const image = this.sprites.diora?.fx[`tonic${1 + Math.floor(now / 180) % 3}`];
-    if (image) { this.drawKaidaImage(ctx, image, cx, feetY - PLAYER.h * 0.5, 1, 32, 32, 0.85); return; }
+    if (image) {
+      this.drawKaidaImage(ctx, this.dioraScaledSprite(image, 32, 32), cx, feetY - PLAYER.h * 0.5, 1, 32, 32, 0.85);
+      return;
+    }
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    ctx.globalAlpha = 0.55 + Math.sin(now / 120 + p.i) * 0.16;
-    ctx.strokeStyle = DIORA_FX.life;
-    ctx.shadowColor = DIORA_FX.life;
-    ctx.shadowBlur = 8;
-    ctx.lineWidth = 2;
     ctx.setLineDash([6, 7]);
     ctx.lineDashOffset = -now / 45;
     ctx.beginPath();
     ctx.ellipse(cx, feetY + 1, PLAYER.w * 0.85, 9, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    strokeDioraGlow(ctx, DIORA_FX.life, 0.55 + Math.sin(now / 120 + p.i) * 0.16, 2, 6);
     ctx.restore();
+  }
+
+  dioraScaledSprite(image, width, height) {
+    let sizes = this.dioraScaledSprites.get(image);
+    if (!sizes) {
+      sizes = new Map();
+      this.dioraScaledSprites.set(image, sizes);
+    }
+    const key = `${width}x${height}`;
+    let canvas = sizes.get(key);
+    if (canvas) return canvas;
+    canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(image, 0, 0, width, height);
+    sizes.set(key, canvas);
+    return canvas;
+  }
+
+  dioraFlashSprite(color) {
+    let canvas = this.dioraFlashSprites.get(color);
+    if (canvas) return canvas;
+    canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    const gradient = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+    gradient.addColorStop(0, '#ffffff');
+    gradient.addColorStop(0.35, color);
+    gradient.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 256, 256);
+    this.dioraFlashSprites.set(color, canvas);
+    return canvas;
+  }
+
+  vikingFxSprite(key, width, height, paint) {
+    let canvas = this.vikingFxSprites.get(key);
+    if (canvas) return canvas;
+    canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    paint(canvas.getContext('2d'), width, height);
+    this.vikingFxSprites.set(key, canvas);
+    return canvas;
+  }
+
+  vikingFlashSprite(color) {
+    return this.vikingFxSprite(`flash:${color}`, 256, 256, (ctx) => {
+      const gradient = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+      gradient.addColorStop(0, '#ffffff');
+      gradient.addColorStop(0.35, color);
+      gradient.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, 256, 256);
+    });
+  }
+
+  vikingIceMistSprite() {
+    return this.vikingFxSprite('ice-mist', 128, 128, (ctx) => {
+      const mist = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+      mist.addColorStop(0, ICE_SPIKE_FX.mistCore);
+      mist.addColorStop(0.48, ICE_SPIKE_FX.mistEdge);
+      mist.addColorStop(1, 'rgba(20, 132, 210, 0)');
+      ctx.fillStyle = mist;
+      ctx.fillRect(0, 0, 128, 128);
+    });
+  }
+
+  mapFxSprite(key, width, height, paint) {
+    let canvas = this.mapFxSprites.get(key);
+    if (canvas) return canvas;
+    canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    paint(canvas.getContext('2d'), width, height);
+    this.mapFxSprites.set(key, canvas);
+    return canvas;
+  }
+
+  mapRadialSprite(key, stops) {
+    return this.mapFxSprite(`radial:${key}`, 256, 256, (ctx) => {
+      const gradient = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+      for (const [offset, color] of stops) gradient.addColorStop(offset, color);
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, 256, 256);
+    });
+  }
+
+  mapMistSprite(key, stops) {
+    return this.mapFxSprite(`mist:${key}`, 256, 128, (ctx) => {
+      const gradient = ctx.createLinearGradient(0, 64, 256, 64);
+      for (const [offset, color] of stops) gradient.addColorStop(offset, color);
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.ellipse(128, 64, 128, 64, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  cleoFxSprite(key, width, height, paint) {
+    let canvas = this.cleoFxSprites.get(key);
+    if (canvas) return canvas;
+    canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    paint(canvas.getContext('2d'), width, height);
+    this.cleoFxSprites.set(key, canvas);
+    return canvas;
+  }
+
+  cleoScaledSprite(image, width, height = width) {
+    if (!image) return image;
+    let sizes = this.cleoScaledSprites.get(image);
+    if (!sizes) {
+      sizes = new Map();
+      this.cleoScaledSprites.set(image, sizes);
+    }
+    const key = `${width}x${height}`;
+    let canvas = sizes.get(key);
+    if (canvas) return canvas;
+    canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(image, 0, 0, width, height);
+    sizes.set(key, canvas);
+    return canvas;
+  }
+
+  cleoGlowSprite(kind) {
+    const specs = {
+      sunChannel: [
+        [0, '#fff8c7'],
+        [0.42, 'rgba(255, 196, 38, 0.72)'],
+        [1, 'rgba(255, 126, 0, 0)'],
+      ],
+      sunProjectile: [
+        [0, '#fff6bf'],
+        [0.42, '#ff9f1c'],
+        [1, 'rgba(255, 159, 28, 0)'],
+      ],
+      shieldAura: [
+        [0, 'rgba(255, 209, 102, 0.8)'],
+        [0.55, 'rgba(255, 77, 157, 0.5)'],
+        [1, 'rgba(255, 77, 157, 0)'],
+      ],
+      shieldOrb: [
+        [0, 'rgba(255, 248, 214, 0.95)'],
+        [0.38, 'rgba(255, 209, 102, 0.72)'],
+        [1, 'rgba(255, 77, 157, 0)'],
+      ],
+    };
+    const stops = specs[kind];
+    return this.cleoFxSprite(`glow:${kind}`, 256, 256, (ctx) => {
+      const gradient = ctx.createRadialGradient(128, 128, kind === 'sunChannel' ? 24 : 0, 128, 128, 128);
+      for (const [offset, color] of stops) gradient.addColorStop(offset, color);
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, 256, 256);
+    });
+  }
+
+  cleoSunCrownSprite(color, rays) {
+    return this.cleoFxSprite(`sun-crown:${color}:${rays}`, 192, 192, (ctx) => {
+      ctx.translate(96, 96);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.strokeStyle = color;
+      ctx.shadowColor = SUN_FIRE_FX.hot;
+      ctx.shadowBlur = 12;
+      ctx.lineWidth = 3;
+      ctx.setLineDash([10, 8]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 52, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      for (let ray = 0; ray < rays; ray++) {
+        const a = (ray / rays) * Math.PI * 2;
+        const r0 = 50;
+        const r1 = 61 + (ray % 2) * 7;
+        strokeLine(ctx, Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * r1, Math.sin(a) * r1);
+      }
+    });
+  }
+
+  cleoSunTrailSprite() {
+    return this.cleoFxSprite('sun-trail', 256, 128, (ctx) => {
+      const flame = ctx.createLinearGradient(18, 64, 242, 64);
+      flame.addColorStop(0, 'rgba(255, 77, 157, 0)');
+      flame.addColorStop(0.35, 'rgba(255, 77, 157, 0.28)');
+      flame.addColorStop(0.72, 'rgba(255, 138, 31, 0.68)');
+      flame.addColorStop(1, 'rgba(255, 251, 209, 0.92)');
+      ctx.strokeStyle = flame;
+      ctx.shadowColor = SUN_FIRE_FX.hot;
+      ctx.shadowBlur = 20;
+      ctx.lineWidth = 26;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(238, 64);
+      ctx.quadraticCurveTo(136, 45, 18, 64);
+      ctx.stroke();
+    });
+  }
+
+  cleoSolarBurstSprite() {
+    return this.cleoFxSprite('sun-burst', 320, 320, (ctx) => {
+      ctx.translate(160, 160);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.lineCap = 'round';
+      ctx.shadowColor = SUN_FIRE_FX.hot;
+      ctx.shadowBlur = 16;
+      for (let ray = 0; ray < 14; ray++) {
+        const a = (ray / 14) * Math.PI * 2;
+        const inner = 24;
+        const outer = 106 + (ray % 3) * 11;
+        ctx.globalAlpha = ray % 2 ? 0.62 : 0.9;
+        ctx.strokeStyle = ray % 3 === 0 ? CLEO_FX.rose : ray % 2 ? SUN_FIRE_FX.gold : SUN_FIRE_FX.core;
+        ctx.lineWidth = ray % 2 ? 4.5 : 7;
+        strokeLine(ctx, Math.cos(a) * inner, Math.sin(a) * inner, Math.cos(a) * outer, Math.sin(a) * outer);
+      }
+    });
+  }
+
+  cleoPowerShieldSigilSprite() {
+    return this.cleoFxSprite('power-shield-sigil', 192, 192, (ctx) => {
+      ctx.translate(96, 96);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.shadowColor = CLEO_FX.rose;
+      ctx.shadowBlur = 9;
+      ctx.strokeStyle = CLEO_FX.gold;
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash([10, 7]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 45, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([3, 10]);
+      ctx.strokeStyle = CLEO_FX.ivory;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 53, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = CLEO_FX.gold;
+      ctx.lineWidth = 2;
+      for (let petal = 0; petal < 6; petal++) {
+        ctx.save();
+        ctx.rotate((petal / 6) * Math.PI * 2);
+        ctx.beginPath();
+        ctx.moveTo(0, -8);
+        ctx.quadraticCurveTo(9, -19, 0, -30);
+        ctx.quadraticCurveTo(-9, -19, 0, -8);
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+  }
+
+  cleoSandConeSprite(width, nearH, farH) {
+    const pad = 16;
+    const height = Math.ceil(farH * 2.5 + pad * 2);
+    return this.cleoFxSprite(`sand-cone:${width}:${nearH}:${farH}`, Math.ceil(width + pad * 2), height, (ctx, canvasW, canvasH) => {
+      ctx.translate(pad, canvasH / 2);
+      const cone = ctx.createLinearGradient(0, 0, width, 0);
+      cone.addColorStop(0, 'rgba(255, 248, 214, 0.06)');
+      cone.addColorStop(0.28, 'rgba(255, 209, 102, 0.25)');
+      cone.addColorStop(0.78, 'rgba(232, 184, 93, 0.16)');
+      cone.addColorStop(1, 'rgba(255, 77, 157, 0)');
+      ctx.fillStyle = cone;
+      ctx.shadowColor = CLEO_FX.gold;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.moveTo(5, -nearH * 0.72);
+      ctx.quadraticCurveTo(width * 0.5, -farH * 1.18, width, -farH * 0.56);
+      ctx.lineTo(width, farH * 0.56);
+      ctx.quadraticCurveTo(width * 0.5, farH * 1.18, 5, nearH * 0.72);
+      ctx.closePath();
+      ctx.fill();
+    });
+  }
+
+  cleoSandMoteSprite(kind, tilt = 0) {
+    const tiltStep = Math.round(clamp(tilt, -0.65, 0.65) / 0.26);
+    const color = kind === 'rose' ? CLEO_FX.rose : kind === 'light' ? CLEO_FX.ivory : CLEO_FX.gold;
+    const glow = kind === 'rose' ? CLEO_FX.rose : CLEO_FX.sand;
+    return this.cleoFxSprite(`sand-mote:${kind}:${tiltStep}`, 32, 24, (ctx) => {
+      ctx.fillStyle = color;
+      ctx.shadowColor = glow;
+      ctx.shadowBlur = kind === 'rose' ? 7 : 4;
+      ctx.beginPath();
+      ctx.ellipse(16, 12, 6.5, 2.8, tiltStep * 0.26, 0, Math.PI * 2);
+      ctx.fill();
+    });
   }
 
   drawDioraChannel(ctx, p, cx, feetY) {
@@ -2646,33 +3004,33 @@ export class Renderer {
     const cy = feetY - PLAYER.h * 0.48;
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    ctx.globalAlpha = 0.85;
-    ctx.strokeStyle = DIORA_FX.gold;
-    ctx.shadowColor = DIORA_FX.lifeCore;
-    ctx.shadowBlur = 18;
-    ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.arc(cx, cy, radius, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p.dp);
-    ctx.stroke();
-    ctx.globalAlpha = 0.55;
-    ctx.strokeStyle = DIORA_FX.life;
-    ctx.lineWidth = 2;
+    strokeDioraGlow(ctx, DIORA_FX.gold, 0.85, 4, 13);
     ctx.setLineDash([9, 13]);
     ctx.lineDashOffset = -now / 35;
     ctx.beginPath();
     ctx.arc(cx, cy, radius + 10, 0, Math.PI * 2);
-    ctx.stroke();
+    strokeDioraGlow(ctx, DIORA_FX.life, 0.55, 2, 8);
     ctx.setLineDash([]);
     for (let i = 0; i < 4; i++) {
       const angle = now / 490 + i * Math.PI / 2;
-      ctx.globalAlpha = 0.42 + 0.15 * Math.sin(now / 120 + i);
-      ctx.fillStyle = i % 2 ? DIORA_FX.lifeCore : DIORA_FX.gold;
-      ctx.beginPath();
-      ctx.arc(cx + Math.cos(angle) * (radius + 10), cy + Math.sin(angle) * (radius + 10), 2.8, 0, Math.PI * 2);
-      ctx.fill();
+      fillDioraGlow(
+        ctx,
+        cx + Math.cos(angle) * (radius + 10),
+        cy + Math.sin(angle) * (radius + 10),
+        2.8,
+        i % 2 ? DIORA_FX.lifeCore : DIORA_FX.gold,
+        0.42 + 0.15 * Math.sin(now / 120 + i),
+        6,
+      );
     }
-    ctx.globalAlpha = 0.38;
+    ctx.globalAlpha = 0.09;
     ctx.fillStyle = DIORA_FX.life;
+    ctx.beginPath();
+    ctx.ellipse(cx, feetY + 2, 40, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.38;
     ctx.beginPath();
     ctx.ellipse(cx, feetY + 2, 32, 9, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -2720,7 +3078,8 @@ export class Renderer {
 
     if (p.ka?.preparing) {
       const rangeX = p.f > 0 ? cx : cx - 460;
-      const pulse = 0.65 + Math.sin(performance.now() / 75) * 0.16;
+      const now = performance.now();
+      const pulse = 0.65 + Math.sin(now / 75) * 0.16;
       ctx.save();
       ctx.globalAlpha = pulse;
       const warning = ctx.createLinearGradient(rangeX, 0, rangeX + 460, 0);
@@ -2732,7 +3091,7 @@ export class Renderer {
       ctx.strokeStyle = KAIDA_FX.wind;
       ctx.lineWidth = 2;
       ctx.setLineDash([12, 9]);
-      ctx.lineDashOffset = -performance.now() / 45;
+      ctx.lineDashOffset = -now / 45;
       ctx.strokeRect(rangeX, p.y, 460, PLAYER.h);
       this.drawKaidaImage(ctx, sprite.fx.horizon_telegraph, rangeX + 230, p.y + PLAYER.h / 2, p.f, 510, 74, 0.9);
       ctx.restore();
@@ -2952,40 +3311,22 @@ export class Renderer {
     const pulse = 0.78 + Math.sin(t / 115) * 0.12 + strength * 0.12;
 
     ctx.save();
-    const glow = ctx.createRadialGradient(bx, by, size * 0.18, bx, by, size * 0.9);
-    glow.addColorStop(0, '#fff8c7');
-    glow.addColorStop(0.42, 'rgba(255, 196, 38, 0.72)');
-    glow.addColorStop(1, 'rgba(255, 126, 0, 0)');
     ctx.globalAlpha = 0.55 + strength * 0.25;
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(bx, by, size * pulse, 0, Math.PI * 2);
-    ctx.fill();
+    const glowSize = size * pulse * 2;
+    ctx.drawImage(this.cleoGlowSprite('sunChannel'), bx - glowSize / 2, by - glowSize / 2, glowSize, glowSize);
     ctx.restore();
 
     // Solkrona och tva omloppsgnistor gor laddningsnivan lasbar aven om
     // bollspriten ar delvis dold av figuren.
     ctx.save();
     ctx.translate(bx, by);
+    ctx.rotate(t / 620);
     ctx.globalCompositeOperation = 'screen';
-    ctx.strokeStyle = strength > 0.72 ? SUN_FIRE_FX.rose : SUN_FIRE_FX.gold;
-    ctx.shadowColor = SUN_FIRE_FX.hot;
-    ctx.shadowBlur = 10 + strength * 8;
     ctx.globalAlpha = 0.48 + strength * 0.42;
-    ctx.lineWidth = 1.8 + strength * 1.6;
-    ctx.setLineDash([5 + strength * 6, 6]);
-    ctx.lineDashOffset = -t / 24;
-    ctx.beginPath();
-    ctx.arc(0, 0, size * (0.48 + strength * 0.09), 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    for (let ray = 0; ray < 10; ray++) {
-      const a = (ray / 10) * Math.PI * 2 + t / 620;
-      const r0 = size * 0.48;
-      const r1 = size * (0.55 + strength * 0.11 + (ray % 2) * 0.04);
-      ctx.globalAlpha = (0.28 + strength * 0.55) * (ray % 2 ? 0.72 : 1);
-      strokeLine(ctx, Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * r1, Math.sin(a) * r1);
-    }
+    const crownSize = size * (1.4 + strength * 0.14);
+    const crownColor = strength > 0.72 ? SUN_FIRE_FX.rose : SUN_FIRE_FX.gold;
+    ctx.drawImage(this.cleoSunCrownSprite(crownColor, 10), -crownSize / 2, -crownSize / 2, crownSize, crownSize);
+    ctx.rotate(-t / 620);
     for (const side of [-1, 1]) {
       const a = side * t / (360 - strength * 80) + side * 0.9;
       const ox = Math.cos(a) * size * 0.62;
@@ -3002,7 +3343,7 @@ export class Renderer {
     ctx.translate(bx, by);
     ctx.rotate((t / 260) * (p.f || 1));
     if (this.sunFireBall) {
-      ctx.drawImage(this.sunFireBall, -size / 2, -size / 2, size, size);
+      ctx.drawImage(this.cleoScaledSprite(this.sunFireBall, 128), -size / 2, -size / 2, size, size);
     } else {
       drawFallbackSunFireBall(ctx, size);
     }
@@ -3146,71 +3487,31 @@ export class Renderer {
 
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    const aura = ctx.createRadialGradient(cx, cy, radius * 0.15, cx, cy, radius * 1.7);
-    aura.addColorStop(0, `rgba(255, 209, 102, ${0.13 * pulse})`);
-    aura.addColorStop(0.55, `rgba(255, 77, 157, ${0.09 * pulse})`);
-    aura.addColorStop(1, 'rgba(255, 77, 157, 0)');
-    ctx.fillStyle = aura;
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius * 1.7, 0, Math.PI * 2);
-    ctx.fill();
+    const auraSize = radius * 3.4;
+    ctx.globalAlpha = 0.18 * pulse;
+    ctx.drawImage(this.cleoGlowSprite('shieldAura'), cx - auraSize / 2, cy - auraSize / 2, auraSize, auraSize);
 
-    ctx.strokeStyle = `rgba(255, 209, 102, ${0.52 * pulse})`;
-    ctx.shadowColor = CLEO_FX.rose;
-    ctx.shadowBlur = 8;
-    ctx.lineWidth = 2.4;
-    ctx.setLineDash([10, 7]);
-    ctx.lineDashOffset = -t / 55;
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius + 7, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.setLineDash([3, 10]);
-    ctx.lineDashOffset = t / 70;
-    ctx.strokeStyle = `rgba(255, 248, 214, ${0.38 * pulse})`;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius + 15, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // En liten krona/lotus i centrum ger skolden Cleos kungliga signatur.
+    // Ringarna och lotusformen ar oforandrade men rastreras en gang. Rotation
+    // ersatter dash-offseten och haller den langlivade skolden rorlig.
+    ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(-spin * 0.32);
-    ctx.globalAlpha = 0.24 + pulse * 0.22;
-    ctx.strokeStyle = CLEO_FX.gold;
-    ctx.lineWidth = 2;
-    for (let petal = 0; petal < 6; petal++) {
-      ctx.save();
-      ctx.rotate((petal / 6) * Math.PI * 2);
-      ctx.beginPath();
-      ctx.moveTo(0, -8);
-      ctx.quadraticCurveTo(9, -19, 0, -30);
-      ctx.quadraticCurveTo(-9, -19, 0, -8);
-      ctx.stroke();
-      ctx.restore();
-    }
-    ctx.rotate(spin * 0.32);
-    ctx.translate(-cx, -cy);
+    ctx.globalAlpha = 0.38 + pulse * 0.24;
+    const sigilSize = (radius + 22) * 2;
+    ctx.drawImage(this.cleoPowerShieldSigilSprite(), -sigilSize / 2, -sigilSize / 2, sigilSize, sigilSize);
+    ctx.restore();
 
     for (let i = 0; i < p.ps; i++) {
       const a = spin + (i / p.ps) * Math.PI * 2;
       const x = cx + Math.cos(a) * radius;
       const y = cy + Math.sin(a) * (radius * 0.62);
       const size = 22 + Math.sin(t / 150 + i) * 1.8;
-      ctx.save();
       ctx.globalAlpha = 0.3 + pulse * 0.34;
-      ctx.fillStyle = i % 2 ? CLEO_FX.rose : CLEO_FX.gold;
-      ctx.shadowColor = CLEO_FX.gold;
-      ctx.shadowBlur = 12;
-      ctx.beginPath();
-      ctx.arc(x, y, size * 0.76, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      const orbSize = size * 2.15;
+      ctx.drawImage(this.cleoGlowSprite('shieldOrb'), x - orbSize / 2, y - orbSize / 2, orbSize, orbSize);
       ctx.save();
       ctx.globalCompositeOperation = 'source-over';
-      ctx.shadowColor = CLEO_FX.gold;
-      ctx.shadowBlur = 6;
+      ctx.globalAlpha = 1;
       this.drawShieldIcon(ctx, x, y, size);
       ctx.restore();
     }
@@ -3221,7 +3522,7 @@ export class Renderer {
     if (this.shieldIcon) {
       const w = size;
       const h = w * (this.shieldIcon.height / this.shieldIcon.width);
-      ctx.drawImage(this.shieldIcon, x - w / 2, y - h / 2, w, h);
+      ctx.drawImage(this.cleoScaledSprite(this.shieldIcon, 48), x - w / 2, y - h / 2, w, h);
       return;
     }
 
@@ -3261,7 +3562,7 @@ export class Renderer {
       img = sprite.shieldCharge;
       frameMeta = m.shieldCharge;
     } else if (sunFireChanneling) {
-      img = this.sunFireChanneling;
+      img = this.cleoScaledSprite(this.sunFireChanneling, 128);
       frameMeta = SUN_FIRE_CHANNEL_META;
     } else if (hurtActive && sprite.poses) {
       img = sprite.poses[`hurt${hurt.frame + 1}.png`] ?? sprite.idle;
@@ -3357,26 +3658,43 @@ export class Renderer {
     const pulse = 0.82 + Math.sin(t / 95 + p.i) * 0.16;
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    ctx.globalAlpha = pulse;
-    ctx.shadowColor = '#ff4b16';
-    ctx.shadowBlur = 10;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
 
     for (let i = 0; i < 6; i++) {
       const phase = t / 170 + p.i * 0.73 + i * 1.91;
       const x = cx + (i - 2.5) * 6 + Math.sin(phase * 1.7) * 2;
       const baseY = feetY - 8 - (i % 3) * 10;
       const h = 15 + ((Math.sin(phase) + 1) * 0.5) * 13;
-      ctx.fillStyle = i % 2 ? '#ff4b16' : '#ff8a18';
+      const color = i % 2 ? '#ff4b16' : '#ff8a18';
       ctx.beginPath();
       ctx.moveTo(x - 4, baseY + 4);
       ctx.quadraticCurveTo(x - 6, baseY - h * 0.25, x + Math.sin(phase) * 3, baseY - h);
       ctx.quadraticCurveTo(x + 7, baseY - h * 0.3, x + 4, baseY + 4);
       ctx.closePath();
+
+      // Skiktade konturer ger samma varma glod utan Canvas shadowBlur. Blur
+      // skapar en temporar raster-yta for varje fill och blev mycket dyr vid
+      // hog DPR; vanliga strokes ar stabila aven pa integrerad laptopgrafik.
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = pulse * 0.12;
+      ctx.lineWidth = 9;
+      ctx.stroke();
+      ctx.globalAlpha = pulse * 0.3;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.globalAlpha = pulse;
+      ctx.fillStyle = color;
       ctx.fill();
+
+      const coreY = baseY - h * 0.38;
+      const coreH = Math.max(4, h * 0.32);
+      ctx.globalAlpha = pulse * 0.24;
+      ctx.fillStyle = '#ff8a18';
+      ctx.fillRect(x - 3, coreY - 2, 6, coreH + 4);
       ctx.globalAlpha = pulse * 0.86;
       ctx.fillStyle = '#ffe08a';
-      ctx.fillRect(x - 1.5, baseY - h * 0.38, 3, Math.max(4, h * 0.32));
-      ctx.globalAlpha = pulse;
+      ctx.fillRect(x - 1.5, coreY, 3, coreH);
     }
     ctx.restore();
   }
@@ -3470,19 +3788,12 @@ export class Renderer {
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
         ctx.lineCap = 'round';
-        ctx.shadowColor = effect.color;
-        ctx.shadowBlur = 14;
-        ctx.strokeStyle = effect.color;
-        ctx.globalAlpha = 0.5 * (1 - progress * 0.35);
-        ctx.lineWidth = 13;
         ctx.beginPath();
         ctx.moveTo(x - dx / distance * trail, y - dy / distance * trail);
         ctx.lineTo(x, y);
-        ctx.stroke();
-        ctx.strokeStyle = DIORA_FX.lifeCore;
-        ctx.globalAlpha *= 0.8;
-        ctx.lineWidth = 3;
-        ctx.stroke();
+        const trailAlpha = 0.5 * (1 - progress * 0.35);
+        strokeDioraGlow(ctx, effect.color, trailAlpha, 13, 12);
+        strokeDioraGlow(ctx, DIORA_FX.lifeCore, trailAlpha * 0.8, 3, 6);
         ctx.restore();
       }
     }
@@ -3762,6 +4073,21 @@ export class Renderer {
         ctx.globalAlpha = 1 - k;
         ctx.fillStyle = e.color;
         ctx.fillRect(e.x, e.y, e.size, e.size);
+      } else if (e.kind === 'diora_sparks' || e.kind === 'kaida_sparks' || e.kind === 'cleo_sparks' || e.kind === 'viking_sparks') {
+        // Baklanges ordning bevarar samma lagerordning som de tidigare
+        // separata spark-objekten, eftersom effects-listan ritas baklanges.
+        for (let particle = e.particles.length - 1; particle >= 0; particle--) {
+          const spark = e.particles[particle];
+          const sparkProgress = (t - spark.born) / spark.life;
+          if (sparkProgress < 0 || sparkProgress >= 1) continue;
+          spark.x += spark.vx * step;
+          spark.y += spark.vy * step;
+          spark.vy += 0.28 * step;
+          spark.vx *= 0.98;
+          ctx.globalAlpha = 1 - sparkProgress;
+          ctx.fillStyle = spark.color;
+          ctx.fillRect(spark.x, spark.y, spark.size, spark.size);
+        }
       } else if (e.kind === 'ring') {
         ctx.globalAlpha = (1 - k) * 0.9;
         ctx.strokeStyle = e.color;
@@ -3774,23 +4100,24 @@ export class Renderer {
         ctx.translate(e.x, e.y);
         ctx.globalCompositeOperation = 'screen';
         ctx.lineCap = 'round';
-        ctx.shadowColor = e.color;
-        ctx.shadowBlur = 18;
         for (let ray = 0; ray < 10; ray++) {
           const angle = ray * Math.PI / 5 + (e.start ? 0 : Math.PI / 10);
           const inner = 8 + burst * 10;
           const outer = 20 + burst * (e.start ? 51 : 64) + (ray % 2) * 10;
-          ctx.globalAlpha = (1 - k) * (ray % 2 ? 0.58 : 0.9);
-          ctx.strokeStyle = ray % 3 === 0 ? DIORA_FX.lifeCore : e.color;
-          ctx.lineWidth = (ray % 2 ? 3 : 5) * (1 - k) + 1;
-          strokeLine(ctx, Math.cos(angle) * inner, Math.sin(angle) * inner, Math.cos(angle) * outer, Math.sin(angle) * outer);
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
+          ctx.lineTo(Math.cos(angle) * outer, Math.sin(angle) * outer);
+          strokeDioraGlow(
+            ctx,
+            ray % 3 === 0 ? DIORA_FX.lifeCore : e.color,
+            (1 - k) * (ray % 2 ? 0.58 : 0.9),
+            (ray % 2 ? 3 : 5) * (1 - k) + 1,
+            10,
+          );
         }
-        ctx.globalAlpha = (1 - k) * 0.75;
-        ctx.strokeStyle = DIORA_FX.lifeCore;
-        ctx.lineWidth = 3 * (1 - k) + 1;
         ctx.beginPath();
         ctx.arc(0, 0, 12 + burst * (e.start ? 44 : 55), 0, Math.PI * 2);
-        ctx.stroke();
+        strokeDioraGlow(ctx, DIORA_FX.lifeCore, (1 - k) * 0.75, 3 * (1 - k) + 1, 10);
       } else if (e.kind === 'blink_line') {
         ctx.globalAlpha = (1 - k) * 0.55;
         ctx.strokeStyle = e.color;
@@ -3887,41 +4214,18 @@ export class Renderer {
         ctx.rotate(-k * 0.9);
         ctx.globalCompositeOperation = 'screen';
         ctx.globalAlpha = (1 - k) * (0.68 + strength * 0.22);
-        ctx.strokeStyle = CLEO_FX.gold;
-        ctx.shadowColor = CLEO_FX.rose;
-        ctx.shadowBlur = 12;
-        ctx.lineWidth = 2.2;
         const radius = 12 + open * (34 + strength * 14);
-        ctx.setLineDash([7, 5]);
-        ctx.lineDashOffset = k * 30;
-        ctx.beginPath();
-        ctx.arc(0, 0, radius, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        for (let ray = 0; ray < 8; ray++) {
-          const a = (ray / 8) * Math.PI * 2;
-          const r0 = radius * 0.64;
-          const r1 = radius * (ray % 2 ? 1.08 : 1.28);
-          strokeLine(ctx, Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * r1, Math.sin(a) * r1);
-        }
+        const sealSize = radius * 2.7;
+        ctx.drawImage(this.cleoSunCrownSprite(CLEO_FX.gold, 8), -sealSize / 2, -sealSize / 2, sealSize, sealSize);
       } else if (e.kind === 'solar_burst') {
         const open = easeOut(k);
         const strength = clamp(e.s ?? 0, 0, 1);
         ctx.translate(e.x, e.y);
         ctx.rotate(k * 0.35);
         ctx.globalCompositeOperation = 'screen';
-        ctx.lineCap = 'round';
-        ctx.shadowColor = SUN_FIRE_FX.hot;
-        ctx.shadowBlur = 16;
-        for (let ray = 0; ray < 14; ray++) {
-          const a = (ray / 14) * Math.PI * 2;
-          const inner = 10 + open * 14;
-          const outer = 28 + open * (58 + strength * 55) + (ray % 3) * 9;
-          ctx.globalAlpha = (1 - k) * (ray % 2 ? 0.62 : 0.9);
-          ctx.strokeStyle = ray % 3 === 0 ? CLEO_FX.rose : ray % 2 ? SUN_FIRE_FX.gold : SUN_FIRE_FX.core;
-          ctx.lineWidth = (ray % 2 ? 4.5 : 7) * (1 - k) + 0.8;
-          strokeLine(ctx, Math.cos(a) * inner, Math.sin(a) * inner, Math.cos(a) * outer, Math.sin(a) * outer);
-        }
+        ctx.globalAlpha = 1 - k;
+        const burstRadius = 38 + open * (68 + strength * 55);
+        ctx.drawImage(this.cleoSolarBurstSprite(), -burstRadius, -burstRadius, burstRadius * 2, burstRadius * 2);
       } else if (e.kind === 'sand_crown') {
         const open = easeOut(k);
         ctx.translate(e.x, e.y);
@@ -4048,6 +4352,12 @@ export class Renderer {
         ctx.strokeText(e.text, e.x, fy);
         ctx.fillStyle = e.color;
         ctx.fillText(e.text, e.x, fy);
+      } else if (e.kind === 'diora_flash' || e.kind === 'viking_flash') {
+        const kk = easeOut(k);
+        ctx.globalAlpha = (1 - k) * (1 - k) * 0.55;
+        const r = e.r * (0.35 + kk * 0.65);
+        const sprite = e.kind === 'viking_flash' ? this.vikingFlashSprite(e.color) : this.dioraFlashSprite(e.color);
+        ctx.drawImage(sprite, e.x - r, e.y - r, r * 2, r * 2);
       } else if (e.kind === 'flash') {
         // Kort ljusstot ur traffpunkten.
         const kk = easeOut(k);
@@ -4229,28 +4539,15 @@ export class Renderer {
     const nearH = e.nearHalfHeight || ABILITY_TUNING.sandBlast.nearHalfHeight;
     const farH = e.farHalfHeight || ABILITY_TUNING.sandBlast.farHalfHeight;
 
-    // En genomlyst sandkil ligger bakom bildrutorna. Den ar avsiktligt latt:
-    // spritesen behaller all textur medan konens riktning blir omedelbart klar.
+    // Sandkilen ar statisk under den korta attacken. Rastrera gradient och glow
+    // en gang per geometri i stallet for att skapa bada pa nytt varje bildruta.
     ctx.save();
     ctx.translate(e.x, e.y);
     ctx.scale(e.f || 1, 1);
     ctx.globalCompositeOperation = 'screen';
-    const cone = ctx.createLinearGradient(0, 0, width, 0);
-    cone.addColorStop(0, 'rgba(255, 248, 214, 0.06)');
-    cone.addColorStop(0.28, 'rgba(255, 209, 102, 0.25)');
-    cone.addColorStop(0.78, 'rgba(232, 184, 93, 0.16)');
-    cone.addColorStop(1, 'rgba(255, 77, 157, 0)');
     ctx.globalAlpha = alpha * 0.9;
-    ctx.fillStyle = cone;
-    ctx.shadowColor = CLEO_FX.gold;
-    ctx.shadowBlur = 10;
-    ctx.beginPath();
-    ctx.moveTo(5, -nearH * 0.72);
-    ctx.quadraticCurveTo(width * 0.5, -farH * 1.18, width, -farH * 0.56);
-    ctx.lineTo(width, farH * 0.56);
-    ctx.quadraticCurveTo(width * 0.5, farH * 1.18, 5, nearH * 0.72);
-    ctx.closePath();
-    ctx.fill();
+    const cone = this.cleoSandConeSprite(width, nearH, farH);
+    ctx.drawImage(cone, -16, -cone.height / 2);
     ctx.restore();
 
     if (img) {
@@ -4288,12 +4585,11 @@ export class Renderer {
       const spread = lerp(nearH * 0.55, farH * 0.88, travel);
       const y = mote.side * spread + Math.sin(k * 18 + mote.phase * 11) * mote.wobble;
       ctx.globalAlpha = alpha * (1 - travel * 0.48) * mote.alpha;
-      ctx.fillStyle = mote.rose ? CLEO_FX.rose : mote.light ? CLEO_FX.ivory : CLEO_FX.gold;
-      ctx.shadowColor = mote.rose ? CLEO_FX.rose : CLEO_FX.sand;
-      ctx.shadowBlur = mote.rose ? 7 : 4;
-      ctx.beginPath();
-      ctx.ellipse(x, y, mote.size * (1.5 + travel), mote.size * 0.62, mote.tilt, 0, Math.PI * 2);
-      ctx.fill();
+      const kind = mote.rose ? 'rose' : mote.light ? 'light' : 'gold';
+      const moteSprite = this.cleoSandMoteSprite(kind, mote.tilt);
+      const moteW = 9 + mote.size * (2.2 + travel * 1.6);
+      const moteH = 6 + mote.size * 1.25;
+      ctx.drawImage(moteSprite, x - moteW / 2, y - moteH / 2, moteW, moteH);
     }
     ctx.restore();
 
@@ -4321,37 +4617,39 @@ export class Renderer {
     const lastRise = (count - 1) * cfg.stepMs + cfg.riseMs;
     const retractBase = lastRise + cfg.holdMs;
     const pulse = 0.82 + Math.sin(elapsed / 105) * 0.18;
-    const spikes = [];
+    const spikes = e.spikes;
+    let visibleCount = 0;
+    let farthest = e.x;
+    let strongest = 0;
 
     for (let i = 0; i < count; i++) {
       const rise = clamp((elapsed - i * cfg.stepMs) / cfg.riseMs, 0, 1);
       const retract = clamp((elapsed - retractBase - i * cfg.retractStepMs) / cfg.retractMs, 0, 1);
       const visible = easeOut(rise) * (1 - retract * retract);
+      const spike = spikes[i];
+      spike.visible = visible;
       if (visible <= 0) continue;
 
-      // Behall originalavstand och storlekskurva nar plattformen kapar raden.
-      const distance = ((i + 1) / cfg.count) * e.range;
-      const sizeK = cfg.count <= 1 ? 1 : i / (cfg.count - 1);
-      const height = lerp(cfg.minHeight, cfg.maxHeight, sizeK);
+      // Geometrin skapades nar effekten kom in. Bilden kan laddas under den
+      // forsta attacken, sa sprite och bredd uppdateras utan nya objekt.
       const img = this.iceSpikes[i];
-      const width = img ? height * (img.width / img.height) : height * 0.72;
-      const x = e.x + e.f * distance;
-
-      spikes.push({ i, visible, height, width, x, img });
+      spike.img = img;
+      spike.width = img ? spike.height * (img.width / img.height) : spike.height * 0.72;
+      visibleCount++;
+      farthest = spike.x;
+      if (visible > strongest) strongest = visible;
     }
 
     // En lag, pulserande frostspricka binder ihop raden och ger spikarna en
     // tydligare impactpunkt mot marken.
-    if (spikes.length) {
-      const farthest = spikes.at(-1).x;
-      const strength = Math.max(...spikes.map((spike) => spike.visible));
+    if (visibleCount) {
       const gradient = ctx.createLinearGradient(e.x, e.y, farthest, e.y);
       gradient.addColorStop(0, 'rgba(211, 249, 255, 0.08)');
       gradient.addColorStop(0.2, ICE_SPIKE_FX.ground);
       gradient.addColorStop(1, 'rgba(38, 174, 255, 0.16)');
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = strength * (0.72 + pulse * 0.2);
+      ctx.globalAlpha = strongest * (0.72 + pulse * 0.2);
       ctx.strokeStyle = gradient;
       ctx.shadowColor = ICE_SPIKE_FX.outline;
       ctx.shadowBlur = 14 + pulse * 6;
@@ -4371,10 +4669,10 @@ export class Renderer {
     // Mjuka dimbankar fyller bara mellan intilliggande, synliga spikar. Varje
     // lager driver med egen fas sa att dimman ror sig utan att flytta fran
     // attackens faktiska yta.
-    for (let i = 0; i < spikes.length - 1; i++) {
+    for (let i = 0; i < count - 1; i++) {
       const left = spikes[i];
       const right = spikes[i + 1];
-      if (right.i !== left.i + 1) continue;
+      if (left.visible <= 0 || right.visible <= 0) continue;
 
       const strength = Math.min(left.visible, right.visible);
       const gap = Math.abs(right.x - left.x);
@@ -4388,23 +4686,15 @@ export class Renderer {
         const radiusY = 10 + mistHeight * (0.16 + layer * 0.025);
 
         ctx.save();
-        ctx.translate(x, y);
-        ctx.scale(radiusX, radiusY);
         ctx.globalCompositeOperation = 'screen';
         ctx.globalAlpha = strength * (0.34 + pulse * 0.16) * (1 - layer * 0.15);
-        const mist = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-        mist.addColorStop(0, ICE_SPIKE_FX.mistCore);
-        mist.addColorStop(0.48, ICE_SPIKE_FX.mistEdge);
-        mist.addColorStop(1, 'rgba(20, 132, 210, 0)');
-        ctx.fillStyle = mist;
-        ctx.beginPath();
-        ctx.arc(0, 0, 1, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.drawImage(this.vikingIceMistSprite(), x - radiusX, y - radiusY, radiusX * 2, radiusY * 2);
         ctx.restore();
       }
     }
 
     for (const spike of spikes) {
+      if (spike.visible <= 0) continue;
       const { visible, height, width, x, img } = spike;
 
       ctx.save();
@@ -4443,7 +4733,7 @@ export class Renderer {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (const mote of e.motes ?? []) {
-      const spike = spikes.find((candidate) => candidate.i === mote.spike);
+      const spike = spikes[mote.spike];
       if (!spike || spike.visible < 0.08) continue;
       const age = (elapsed + mote.phase * ICE_SPIKE_FX.particleLifeMs) % ICE_SPIKE_FX.particleLifeMs;
       const k = age / ICE_SPIKE_FX.particleLifeMs;
@@ -4531,6 +4821,39 @@ function strokeLine(ctx, x0, y0, x1, y1) {
   ctx.moveTo(x0, y0);
   ctx.lineTo(x1, y1);
   ctx.stroke();
+}
+
+// Skiktad glod for Dioras rorliga Panacea-former. Canvas shadowBlur skapar en
+// stor temporar yta for varje stroke/fill och ar en dokumenterad hetpunkt pa
+// aldre datorer, i synnerhet vid 2x DPR. De har lagren ar vanliga rasterdrag
+// och behaller en ljus karna, ett mellanlager och en mjuk yttre silhuett.
+function strokeDioraGlow(ctx, color, alpha, width, glowWidth) {
+  ctx.strokeStyle = color;
+  ctx.globalAlpha = alpha * 0.12;
+  ctx.lineWidth = width + glowWidth;
+  ctx.stroke();
+  ctx.globalAlpha = alpha * 0.28;
+  ctx.lineWidth = width + glowWidth * 0.42;
+  ctx.stroke();
+  ctx.globalAlpha = alpha;
+  ctx.lineWidth = width;
+  ctx.stroke();
+}
+
+function fillDioraGlow(ctx, x, y, radius, color, alpha, glowRadius) {
+  ctx.fillStyle = color;
+  ctx.globalAlpha = alpha * 0.1;
+  ctx.beginPath();
+  ctx.arc(x, y, radius + glowRadius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = alpha * 0.24;
+  ctx.beginPath();
+  ctx.arc(x, y, radius + glowRadius * 0.45, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = alpha;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 function normalizeLocalPlayerIds(value) {

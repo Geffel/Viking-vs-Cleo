@@ -44,10 +44,13 @@ const logicTests = [
 // server's legitimate melee rewind limit. Keep real-time browser checks
 // isolated; pure logic and database tests still run in parallel.
 const browserTests = [
+  ['browser-powerup-render', 'test/browser-powerup-render.mjs'],
+  ['browser-cleo-render', 'test/browser-cleo-render.mjs'],
   ['browser-diora-assets', 'test/browser-diora-assets.mjs'],
   ['ko-assets', 'test/ko-assets.mjs'],
   ['browser-kaida', 'test/browser-kaida.mjs'],
   ['browser-match-flow', 'test/browser-match-flow.mjs'],
+  ['browser-performance-log', 'test/browser-performance-log.mjs'],
   ['browser-gameplay-input', 'test/browser-gameplay-input.mjs'],
 ];
 

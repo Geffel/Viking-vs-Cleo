@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { chromium } from 'playwright-core';
+import { MAPS, PERFORMANCE_TEST } from '../shared/constants.js';
+import { startTestServer } from './test-server.mjs';
+
+const browserPath = process.env.VVC_BROWSER_PATH || [
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Microsoft Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+].find(existsSync);
+
+assert(browserPath, 'Ingen Chromium-baserad browser hittades. Satt VVC_BROWSER_PATH till dess executable.');
+
+let server;
+let browser;
+try {
+  server = await startTestServer({ timeScale: 20, env: { VVC_PERFORMANCE_ENABLED: '1' } });
+  browser = await chromium.launch({ executablePath: browserPath, headless: true });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  await page.goto(`${server.origin}/performance-test`, { waitUntil: 'domcontentloaded', timeout: 10_000 });
+
+  await page.locator('#performance-mode').click();
+  await page.locator('#performance-max-bots').fill('4');
+  await page.locator('#performance-form').evaluate((form) => form.requestSubmit());
+  await page.locator('#match-room').waitFor({ state: 'visible', timeout: 10_000 });
+  await page.locator('[data-character="cleo"]').click();
+  await page.locator('#map-vote').waitFor({ state: 'visible', timeout: 10_000 });
+  await page.locator('[data-map-id]').first().click();
+  await page.waitForFunction(() => window.vvc.net.latest?.players.size === 5, null, { timeout: 10_000 });
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.evaluate(() => window.vvc.netDebug.download());
+  const download = await downloadPromise;
+  const rows = (await readFile(await download.path(), 'utf8')).trim().split('\n').map((line) => JSON.parse(line));
+  const meta = rows[0];
+  const measured = rows.find((row) => row.type === 'sample' && row.metrics?.frameSamples > 0);
+
+  assert.equal(meta.type, 'meta');
+  assert.equal(meta.version, 2);
+  assert.equal(meta.testConditions.type, 'visual-performance-test');
+  assert.equal(meta.testConditions.configuredBots, 4);
+  assert.equal(meta.testConditions.observedBots, 4);
+  assert.equal(meta.testConditions.observedPlayers, 5);
+  assert.deepEqual(meta.testConditions.map, { id: MAPS[0].id, name: MAPS[0].name });
+  assert.deepEqual(meta.testConditions.botSetup, {
+    minBots: PERFORMANCE_TEST.minBots,
+    maxBots: PERFORMANCE_TEST.maxBots,
+    abilityCooldownCapMs: PERFORMANCE_TEST.abilityCooldownMs,
+    attackDelayMs: [PERFORMANCE_TEST.attackDelayMinMs, PERFORMANCE_TEST.attackDelayMaxMs],
+    abilityDelayMs: [PERFORMANCE_TEST.abilityDelayMinMs, PERFORMANCE_TEST.abilityDelayMaxMs],
+    engageDistance: PERFORMANCE_TEST.engageDistance,
+  });
+  assert.deepEqual(meta.testConditions.client.viewport, { width: 1280, height: 720 });
+  assert.equal(rows.some((row) => row.match?.maxBots === 4), true,
+    'varje sampelrad ska behalla det konfigurerade botantalet');
+  assert.equal(Number.isFinite(measured?.metrics?.frameMsP99), true,
+    'rapporten ska innehalla faktisk renderarbetstid p99');
+  assert.equal(Number.isFinite(measured?.metrics?.frameIntervalMsP95), true,
+    'rapporten ska mata bildintervall separat fran renderarbetstid');
+
+  await context.close();
+  console.log('BROWSER PERFORMANCE LOG TEST OK: exporterad visuell testrapport innehaller bot- och miljofoerutsattningar');
+} finally {
+  await browser?.close();
+  await server?.stop();
+}

@@ -38,6 +38,36 @@ try {
   await page.evaluate(()=>window.vvc.renderer.animationsReady);
   assert.deepEqual(await page.evaluate(()=>window.vvc.renderer.spriteErrors),[]);
   assert.equal(await page.evaluate(()=>Object.keys(window.vvc.renderer.sprites.kaida.fx).length),18);
+  await page.evaluate(()=>{
+    const r=window.vvc.renderer;
+    const base={id:1,by:1,x:320,y:320,f:1,team:'kaida'};
+    const cases=[
+      [{k:'kaida_cast',slot:'a1',...base},[13],0],
+      [{k:'kaida_cast',slot:'a3',...base},[14],0],
+      [{k:'kaida_cast',slot:'a4',...base},[13],0],
+      [{k:'kaida_cast',slot:'a5',...base},[16],1],
+      [{k:'kaida_deflect',...base},[18],1],
+      [{k:'kaida_crescent_hit',...base},[16],1],
+      [{k:'kaida_impact',...base},[28,12],1],
+      [{k:'kaida_horizon',...base},[24],1],
+    ];
+    for(const [fx,counts,flashes] of cases) {
+      r.effects.length=0;
+      r.behindEffects.length=0;
+      r.addFx(fx);
+      const batches=r.effects.filter(effect=>effect.kind==='kaida_sparks');
+      if(JSON.stringify(batches.map(batch=>batch.particles.length))!==JSON.stringify(counts)) {
+        throw new Error(`${fx.k}/${fx.slot??''} changed Kaida particle counts`);
+      }
+      if(r.effects.some(effect=>effect.kind==='spark')) throw new Error(`${fx.k} emitted unbatched particles`);
+      if(r.effects.filter(effect=>effect.kind==='flash').length!==flashes) {
+        throw new Error(`${fx.k}/${fx.slot??''} changed Kaida flash count`);
+      }
+    }
+    r.effects.length=0;
+    r.behindEffects.length=0;
+    r.shake.amp=0;
+  });
   await page.waitForTimeout(1500);
   assert.equal(await page.evaluate(()=>{
     const renderer=window.vvc.renderer;

@@ -179,8 +179,12 @@ const LOCAL_PERFORMANCE_TEST = (PERFORMANCE_PATH || DEBUG_PARAMS.has('performanc
   && ['localhost', '127.0.0.1', '::1'].includes(location.hostname);
 const NET_LOG_SAMPLE_MS = 1000;
 const NET_LOG_MAX_ROWS = 3600;
-const NET_LOG_VERSION = 1;
+// The exported file is a test report, not just a packet trace. Keep a
+// versioned description of the load-test setup in its first (meta) row so a
+// result remains comparable after it has been moved away from the game UI.
+const NET_LOG_VERSION = 2;
 const renderFrameSamples = [];
+const frameIntervalSamples = [];
 let performanceSetupAutoOpened = false;
 const ROW_ACCENTS = ['#ff4d9d', '#4dc3ff', '#ffd166', '#ff86bf'];
 const MAP_TONES = {
@@ -603,7 +607,7 @@ function frame(now) {
   }
   const dt = Math.min(now - lastFrame, 100);
   lastFrame = now;
-  noteRenderFrame(now, dt);
+  const frameWorkStarted = performance.now();
 
   const players = net.sample();
   audio.sync(players);
@@ -624,27 +628,43 @@ function frame(now) {
   }
   hud.update(dt);
   updatePhaseTimers();
+  noteRenderFrame(now, performance.now() - frameWorkStarted, dt);
   netDebug.update(now);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
-function noteRenderFrame(now, durationMs) {
+function noteRenderFrame(now, durationMs, intervalMs) {
   renderFrameSamples.push({ t: now, value: durationMs });
+  frameIntervalSamples.push({ t: now, value: intervalMs });
+  trimFrameSamples(now);
+}
+
+function trimFrameSamples(now) {
   while (renderFrameSamples.length && now - renderFrameSamples[0].t > 5000) renderFrameSamples.shift();
+  while (frameIntervalSamples.length && now - frameIntervalSamples[0].t > 5000) frameIntervalSamples.shift();
+}
+
+function frameSampleStats(samples) {
+  const values = samples.map((sample) => sample.value).sort((a, b) => a - b);
+  const average = values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
+  const percentile = (fraction) => values[Math.max(0, Math.ceil(values.length * fraction) - 1)] ?? 0;
+  return { average, p95: percentile(0.95), p99: percentile(0.99), count: values.length };
 }
 
 function clientMetricsSnapshot(now = performance.now()) {
-  while (renderFrameSamples.length && now - renderFrameSamples[0].t > 5000) renderFrameSamples.shift();
-  const durations = renderFrameSamples.map((sample) => sample.value).sort((a, b) => a - b);
-  const average = durations.length ? durations.reduce((sum, value) => sum + value, 0) / durations.length : 0;
-  const p95Index = Math.max(0, Math.ceil(durations.length * 0.95) - 1);
+  trimFrameSamples(now);
+  const render = frameSampleStats(renderFrameSamples);
+  const interval = frameSampleStats(frameIntervalSamples);
   return {
     ...net.metricsSnapshot(),
-    fps: average > 0 ? 1000 / average : 0,
-    frameMsAvg: average,
-    frameMsP95: durations[p95Index] ?? 0,
-    frameSamples: durations.length,
+    fps: interval.average > 0 ? 1000 / interval.average : 0,
+    frameMsAvg: render.average,
+    frameMsP95: render.p95,
+    frameMsP99: render.p99,
+    frameIntervalMsAvg: interval.average,
+    frameIntervalMsP95: interval.p95,
+    frameSamples: render.count,
   };
 }
 
@@ -2313,6 +2333,7 @@ function initNetDebug(enabled = false) {
     droppedRows: 0,
     lastExportName: '',
     statusText: '',
+    lastPerformanceTestConditions: null,
     set(on) {
       this.enabled = !!on;
       el.hidden = !this.enabled;
@@ -2326,6 +2347,8 @@ function initNetDebug(enabled = false) {
     },
     sample(now = performance.now()) {
       const metrics = clientMetricsSnapshot(now);
+      const conditions = netLogTestConditions();
+      if (conditions.type === 'visual-performance-test') this.lastPerformanceTestConditions = conditions;
       this.lastLogAt = now;
       this.append({
         type: 'sample',
@@ -2358,6 +2381,7 @@ function initNetDebug(enabled = false) {
     download() {
       if (this.enabled) this.sample(performance.now());
       const exportedAt = new Date();
+      const currentConditions = netLogTestConditions();
       const meta = {
         type: 'meta',
         version: NET_LOG_VERSION,
@@ -2367,6 +2391,11 @@ function initNetDebug(enabled = false) {
         droppedRows: this.droppedRows,
         rowCount: this.rows.length,
         sampleMs: NET_LOG_SAMPLE_MS,
+        // A test may have returned to the lobby before the operator exports
+        // its log. Retain the last visual-test setup in that case.
+        testConditions: currentConditions.type === 'visual-performance-test'
+          ? currentConditions
+          : this.lastPerformanceTestConditions ?? currentConditions,
       };
       const text = `${[meta, ...this.rows].map((row) => JSON.stringify(row)).join('\n')}\n`;
       const filename = netLogFilename(exportedAt);
@@ -2379,6 +2408,7 @@ function initNetDebug(enabled = false) {
     clear() {
       this.rows = [];
       this.droppedRows = 0;
+      this.lastPerformanceTestConditions = null;
       this.statusText = 'cleared';
       this.update(performance.now(), true);
     },
@@ -2411,7 +2441,8 @@ function renderNetDebug(el, m, log) {
       <b class="${m.connected ? 'ok' : 'bad'}">${m.connected ? 'online' : 'offline'}</b>
     </div>
     <div class="net-debug-grid">
-      <span>FPS</span><b>${m.fps.toFixed(1)} <small>p95 ${fmtMs(m.frameMsP95)}</small></b>
+      <span>FPS</span><b>${m.fps.toFixed(1)} <small>p95 gap ${fmtMs(m.frameIntervalMsP95)}</small></b>
+      <span>render</span><b>${fmtMs(m.frameMsAvg)} <small>p95 ${fmtMs(m.frameMsP95)} · p99 ${fmtMs(m.frameMsP99)}</small></b>
       <span>RTT</span><b>${fmtMs(m.rttMs)} <small>last ${fmtMs(m.rttLastMs)}</small></b>
       <span>jitter</span><b>${fmtMs(m.rttJitterMs)}</b>
       <span>state</span><b>${fmtHz(m.stateHz)} <small>${fmtMs(m.stateIntervalMs)} gap</small></b>
@@ -2432,9 +2463,48 @@ function netLogMatchContext() {
     id: match?.id ?? null,
     phase: match?.phase ?? null,
     mode: match?.mode ?? null,
+    maxBots: isPerformanceTestMatch(match) ? match.maxBots ?? null : null,
     sharedScreen: !!match?.sharedScreen,
     playerCount: match?.playerCount ?? match?.players?.length ?? null,
     localPlayerIds: net.localPlayerIds(),
+  };
+}
+
+/**
+ * Capture the conditions that produced an exported visual-load-test report.
+ * These are configuration values, not live metrics: the latter stay in each
+ * sampled row. Keeping them together in the meta row makes a saved report
+ * self-describing even when it is viewed outside the game.
+ */
+function netLogTestConditions() {
+  const match = net.match;
+  const performanceTest = isPerformanceTestMatch(match);
+  const latestPlayers = net.latest ? [...net.latest.players.values()] : [];
+  const selectedMap = match?.selectedMap ?? null;
+  const map = selectedMap ? MAPS.find((entry) => entry.id === selectedMap) : null;
+  const observedBots = latestPlayers.filter((player) => String(player.n ?? '').startsWith('Perf Bot '));
+  return {
+    type: performanceTest ? 'visual-performance-test' : 'network-debug-session',
+    mode: match?.mode ?? null,
+    matchId: match?.id ?? null,
+    phase: match?.phase ?? null,
+    map: selectedMap ? { id: selectedMap, name: map?.name ?? selectedMap } : null,
+    configuredBots: performanceTest ? match.maxBots ?? null : null,
+    observedBots: performanceTest && net.latest ? observedBots.length : null,
+    observedPlayers: net.latest ? latestPlayers.length : null,
+    matchPlayers: match?.playerCount ?? match?.players?.length ?? null,
+    botSetup: performanceTest ? {
+      minBots: PERFORMANCE_TEST.minBots,
+      maxBots: PERFORMANCE_TEST.maxBots,
+      abilityCooldownCapMs: PERFORMANCE_TEST.abilityCooldownMs,
+      attackDelayMs: [PERFORMANCE_TEST.attackDelayMinMs, PERFORMANCE_TEST.attackDelayMaxMs],
+      abilityDelayMs: [PERFORMANCE_TEST.abilityDelayMinMs, PERFORMANCE_TEST.abilityDelayMaxMs],
+      engageDistance: PERFORMANCE_TEST.engageDistance,
+    } : null,
+    client: {
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      devicePixelRatio: window.devicePixelRatio || 1,
+    },
   };
 }
 
@@ -2444,6 +2514,9 @@ function netLogMetrics(m) {
     fps: roundMetric(m.fps),
     frameMsAvg: roundMetric(m.frameMsAvg),
     frameMsP95: roundMetric(m.frameMsP95),
+    frameMsP99: roundMetric(m.frameMsP99),
+    frameIntervalMsAvg: roundMetric(m.frameIntervalMsAvg),
+    frameIntervalMsP95: roundMetric(m.frameIntervalMsP95),
     frameSamples: m.frameSamples,
     interpMs: roundMetric(m.interpMs),
     serverOffsetMs: roundMetric(m.serverOffsetMs),

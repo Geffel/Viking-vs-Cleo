@@ -1,5 +1,5 @@
 import { ABILITY_TUNING, PLAYER } from '../shared/constants.js';
-import { overlaps, randInt, round, LONG_RANGE_FRAC } from './combat-utils.js';
+import { randInt, round, LONG_RANGE_FRAC } from './combat-utils.js';
 import { useLegacyAbility } from './legacy-abilities.js';
 
 export function useViking(g, p, id, t) {
@@ -62,12 +62,17 @@ export function iceSpikeGroundCount(g, cx, groundY, facing, cfg) {
     const x = cx + facing * (i + 1) * spacing;
     const left = x - cfg.groundProbeHalfWidth;
     const right = x + cfg.groundProbeHalfWidth;
-    const supported = g.layout.platforms.some(
-      (pl) =>
+    let supported = false;
+    for (const pl of g.layout.platforms) {
+      if (
         Math.abs(pl.y - groundY) <= cfg.groundLevelTolerance &&
         right > pl.x &&
-        left < pl.x + pl.w,
-    );
+        left < pl.x + pl.w
+      ) {
+        supported = true;
+        break;
+      }
+    }
     if (!supported) break;
     count++;
   }
@@ -238,10 +243,12 @@ export function resolveCharge(g, p, t) {
   const shield = p.chargeType === 'shield';
   const cfg = shield ? ABILITY_TUNING.shieldCharge : ABILITY_TUNING.charge;
   const box = shield ? shieldChargeBox(p, cfg) : { x: p.x, y: p.y, w: PLAYER.w, h: PLAYER.h };
+  const boxRight = box.x + box.w;
+  const boxBottom = box.y + box.h;
 
   for (const o of g.players.values()) {
     if (!g.isEnemy(p, o) || o.dead || p.chargeHits.has(o.id)) continue;
-    if (!overlaps(box, { x: o.x, y: o.y, w: PLAYER.w, h: PLAYER.h })) continue;
+    if (box.x >= o.x + PLAYER.w || boxRight <= o.x || box.y >= o.y + PLAYER.h || boxBottom <= o.y) continue;
     p.chargeHits.add(o.id);
     const damage = shield ? randInt(cfg.damageMin, cfg.damageMax) : cfg.damage;
     const meta = { cause: shield ? 'shieldCharge' : 'charge', abilityId: shield ? 'shieldCharge' : 'charge' };

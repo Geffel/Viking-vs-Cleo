@@ -70,6 +70,27 @@ try {
     if (projectile?.w !== 72 || projectile?.h !== 72) throw new Error(`Shock Ampoule projectile must render at 72x72, got ${projectile?.w}x${projectile?.h}`);
     r.effects.length = 0;
   });
+  await page.evaluate(() => {
+    const r = window.vvc.renderer;
+    for (const fx of [
+      { k: 'diora_heal', abilityId: 'lifeSerum', by: 1, x: 100, y: 100, amount: 50 },
+      { k: 'diora_barrier', abilityId: 'barrierBlend', by: 1, x: 100, y: 100, amount: 30 },
+      { k: 'diora_tonic', by: 1, x: 100, y: 100 },
+      { k: 'diora_ampoule', by: 1, x: 100, y: 100, hostile: true },
+    ]) {
+      r.effects.length = 0;
+      r.addFx(fx);
+      const batches = r.effects.filter((effect) => effect.kind === 'diora_sparks');
+      if (batches.length !== 1 || r.effects.some((effect) => effect.kind === 'spark')) {
+        throw new Error(`${fx.k} must use one Diora spark batch`);
+      }
+    }
+    r.effects.length = 0;
+    const flash = r.dioraFlashSprite('#ffe27a');
+    if (flash !== r.dioraFlashSprite('#ffe27a') || flash.width !== 256 || flash.height !== 256) {
+      throw new Error('Diora flash raster must be cached at 256x256');
+    }
+  });
   await page.locator('#training-mode').click();
   await page.locator('[data-character="diora"]').click();
   await page.locator('[data-map-id]').first().click();
@@ -114,6 +135,34 @@ try {
     const target = { i: 2, tm: 'viking', d: 0, x: 300, y: 200, f: -1 };
     r.drawDioraLinks(ctx, [{ i: 1, tm: 'diora', d: 0, x: 100, y: 200, f: 1, dp: 0.5, dpt: 2, dt: 2, dl: 2 }, target]);
     if (starts[0]?.[0] !== 147 || starts[0]?.[1] !== 202) throw new Error(`Panacea beam must start at the staff tip, got ${starts[0]}`);
+  });
+  await page.evaluate(() => {
+    const r = window.vvc.renderer, positiveBlurs = [], draws = { strokes: 0, fills: 0 };
+    const ctx = new Proxy({
+      save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, arc() {}, ellipse() {}, setLineDash() {},
+      stroke() { draws.strokes++; }, fill() { draws.fills++; },
+    }, {
+      set(target, property, value) {
+        if (property === 'shadowBlur' && value > 0) positiveBlurs.push(value);
+        target[property] = value;
+        return true;
+      },
+    });
+    const diora = { i: 1, tm: 'diora', d: 0, x: 100, y: 200, f: 1, dp: 0.5, dpt: 2, dt: 2, dl: 2 };
+    const target = { i: 2, tm: 'viking', d: 0, x: 300, y: 200, f: -1 };
+    r.drawDioraLinks(ctx, [diora, target]);
+    r.drawDioraLinks(ctx, [{ ...diora, dp: 0 }, target]);
+    r.drawDioraChannel(ctx, diora, 120, 280);
+    const fx = r.sprites.diora.fx;
+    r.sprites.diora.fx = {};
+    try {
+      r.drawDioraBarrier(ctx, diora, 120, 240);
+      r.drawDioraTonic(ctx, diora, 120, 280);
+    } finally {
+      r.sprites.diora.fx = fx;
+    }
+    if (positiveBlurs.length) throw new Error(`Diora active effects must avoid dynamic Canvas blur, got ${positiveBlurs}`);
+    if (draws.strokes < 12 || draws.fills < 10) throw new Error(`Panacea layered glow is incomplete: ${JSON.stringify(draws)}`);
   });
   await page.evaluate(() => {
     const r = window.vvc.renderer, sprite = r.sprites.diora, p = [...window.vvc.net.latest.players.values()].find(p => p.tm === 'diora');
