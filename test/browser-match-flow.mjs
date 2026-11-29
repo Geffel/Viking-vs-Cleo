@@ -52,6 +52,16 @@ try {
     waitForVisible(viking, '#create-match', 'Viking ska se den globala lobbyn.'),
   ]);
 
+  await waitForVisible(cleo, '#my-profile', 'Den egna profilen ska vara tillgänglig.');
+  await cleo.waitForFunction(() => window.vvc.net.leaderboard.length > 0);
+  assert.ok(await cleo.evaluate(() => window.vvc.net.profile?.stats?.combat),
+    'topplistan får inte ersätta den fullständiga egna profilen');
+  await cleo.locator('#my-profile').click();
+  await waitForVisible(cleo, '#fighter-profile', 'Den egna profilen ska öppnas.');
+  assert.match(await cleo.locator('#fighter-profile-tiles').textContent(), /All-time points/);
+  assert.match(await cleo.locator('#fighter-profile-tiles').textContent(), /Season points/);
+  await cleo.locator('#fighter-profile-back').click();
+
   await cleo.locator('#create-match').click();
   await waitForVisible(cleo, '#match-room', 'Varden ska komma till matchlobbyn.');
   await cleo.locator('#shared-screen-toggle').click();

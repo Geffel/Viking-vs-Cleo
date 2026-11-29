@@ -8,7 +8,7 @@ import { WebSocketServer } from 'ws';
 import { Game } from './game.js';
 import { MatchRegistry } from './matches.js';
 import { buildRoundResult } from './round-results.js';
-import { contributionPoints, seasonAt } from './contribution-points.js';
+import { contributionPoints, lifetimePoints, seasonAt } from './contribution-points.js';
 import { fighterPlayTimes, favoriteCharacter } from './fighter-profiles.js';
 import { MAX_MESSAGE_BYTES, parseClientMessage } from './protocol.js';
 import { claimRoundRegistration, clearRoundRegistration } from './round-registration.js';
@@ -1209,7 +1209,8 @@ function leaderboardRow(profile, view) {
   return {
     id: profile.profileId,
     n: view.name,
-    pts: view.points,
+    pts: view.season ? view.seasonPoints : view.legacyPoints,
+    allTimePts: view.allTimePoints,
     season: view.season,
     legacyPts: view.legacyPoints,
     contribution: view.season ? view.stats?.seasons?.[view.season] ?? null : null,
@@ -1706,9 +1707,14 @@ function profileSnapshotFor(ws) {
   return {
     id: profile.profileId,
     n: view.name,
-    pts: view.points,
+    pts: view.allTimePoints,
+    seasonPts: view.seasonPoints,
     legacyPts: view.legacyPoints,
     season: view.season,
+    contribution: view.season ? view.stats?.seasons?.[view.season] ?? null : null,
+    seasonHistory: Object.entries(view.stats?.seasons ?? {})
+      .map(([id, counters]) => ({ id, pts: contributionPoints(counters, id) }))
+      .sort((a, b) => Number(b.id) - Number(a.id)),
     ms: view.playMs,
     kills: view.kills,
     deaths: view.deaths,
@@ -1857,9 +1863,13 @@ function buildProfileView(profile) {
   }
 
   const season = seasonAt(Date.now());
+  const seasonPoints = season ? contributionPoints(profile.stats?.seasons?.[season.id], season.id) : 0;
+  const allTimePoints = lifetimePoints(points, profile.stats?.seasons);
   return {
     name: profile.name || `Player ${profile.profileId}`,
-    points: season ? contributionPoints(profile.stats?.seasons?.[season.id], season.id) : points,
+    points,
+    seasonPoints,
+    allTimePoints,
     legacyPoints: points,
     season: season?.id ?? null,
     playMs,

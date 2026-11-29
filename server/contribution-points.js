@@ -41,6 +41,12 @@ export function contributionPoints(raw, seasonId = '2') {
     + Math.floor(c.buffDamage / rules.hpPerPoint);
 }
 
+export function lifetimePoints(legacyKills, seasons) {
+  const historical = Math.max(0, Math.floor(Number(legacyKills) || 0)) * CONTRIBUTION_RULES_BY_SEASON[2].kill;
+  return historical + Object.entries(seasons ?? {})
+    .reduce((total, [id, counters]) => total + contributionPoints(counters, id), 0);
+}
+
 // Quarterly Swedish calendar boundaries: Dec, Mar, Jun, Sep at local midnight.
 function boundaryUtc(year, month) {
   const offsetHours = month === 6 || month === 9 ? 2 : 1;

@@ -464,7 +464,18 @@ export class Net {
     this.leaderboard = list;
     this.leaderboardSig = sig;
     const own = this.profileId ? list.find((entry) => entry.id === this.profileId) : null;
-    if (own) this.setProfile(own);
+    if (own && this.profile?.id === own.id) this.setProfile({
+      ...this.profile,
+      pts: own.allTimePts,
+      legacyPts: own.legacyPts,
+      kills: own.kills,
+      deaths: own.deaths,
+      ms: own.ms,
+      seasonPts: own.pts,
+      season: own.season,
+      contribution: own.contribution,
+      seasonHistory: own.seasonHistory,
+    });
     this.emit('leaderboard', list);
   }
 

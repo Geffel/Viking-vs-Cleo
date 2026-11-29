@@ -6,7 +6,7 @@ import { Game } from '../server/game.js';
 import { useDiora } from '../server/diora.js';
 import { ProfileStatistics, freshProfileStats, sanitizeProfileStats } from '../server/profile-statistics.js';
 import { buildRoundResult } from '../server/round-results.js';
-import { contributionPoints, seasonAt } from '../server/contribution-points.js';
+import { contributionPoints, lifetimePoints, seasonAt } from '../server/contribution-points.js';
 import { SqliteProfileDatabase } from '../server/sqlite-profile-database.js';
 
 const start = Date.parse('2026-11-30T23:00:00Z');
@@ -52,6 +52,7 @@ assert.equal(contributionPoints({ damage: 4 }), 0, 'raw HP counters round only a
 const profiles = new Map([1, 2, 3].map((profileId) => [profileId, { profileId, stats: freshProfileStats() }]));
 const statistics = new ProfileStatistics({ getProfileById: (id) => profiles.get(id) });
 statistics.applyEvents(game.events);
+assert.equal(lifetimePoints(17, profiles.get(1).stats.seasons), 17 * 50 + contributionPoints(support.stats.contribution));
 for (const player of [support, ally, enemy]) {
   const stored = profiles.get(player.profileId).stats.seasons['2'];
   assert.equal(contributionPoints(stored), contributionPoints(player.stats.contribution));
