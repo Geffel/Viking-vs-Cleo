@@ -12,6 +12,7 @@ const vikingBarEl = document.getElementById('leaderboard-viking-bar');
 const leadEl = document.getElementById('leaderboard-lead');
 const climberEl = document.getElementById('leaderboard-climber');
 const tickerEl = document.getElementById('leaderboard-ticker');
+const seasonEl = document.getElementById('leaderboard-season');
 
 const LIVE_PHASES = new Set(['countdown', 'playing']);
 // "Recent" i rorelse-kolumnen och Top Climber betyder detta fonster. Utan det
@@ -88,6 +89,7 @@ function onMessage(event) {
 
 function applyData({ rows = null, matches = null, summary = null, serverNow = null }) {
   if (Array.isArray(rows)) state.rows = rows;
+  if (seasonEl) seasonEl.textContent = state.rows[0]?.season ? `Season ${state.rows[0].season} / Live Standings` : 'Historical standings';
   if (Array.isArray(matches)) state.matches = matches;
   state.summary = summary ?? deriveSummary(state.rows, state.matches);
   state.lastUpdateAt = typeof serverNow === 'number' ? serverNow : serverNowMs();

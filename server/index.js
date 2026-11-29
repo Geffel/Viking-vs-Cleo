@@ -8,6 +8,7 @@ import { WebSocketServer } from 'ws';
 import { Game } from './game.js';
 import { MatchRegistry } from './matches.js';
 import { buildRoundResult } from './round-results.js';
+import { contributionPoints, seasonAt } from './contribution-points.js';
 import { fighterPlayTimes, favoriteCharacter } from './fighter-profiles.js';
 import { MAX_MESSAGE_BYTES, parseClientMessage } from './protocol.js';
 import { claimRoundRegistration, clearRoundRegistration } from './round-registration.js';
@@ -1132,14 +1133,14 @@ function activateProfile(player) {
   if (!profile) return;
   profile.name = player.name;
   profile.lastSeenAt = Date.now();
-  // committedKills/committedMs speglar hur mycket av den pagaende sessionen som
+  // committedLegacyKills/committedMs speglar hur mycket av den pagaende sessionen som
   // redan bokforts i de permanenta faltarna, sa checkpoint och finalize inte
   // dubbelraknar. Falten lever bara i minnet och sparas aldrig till disk.
   profile.active = {
     playerId: player.id,
     startedAt: Date.now(),
     team: player.team,
-    committedKills: 0,
+    committedLegacyKills: 0,
     committedMs: 0,
   };
   saveProfiles();
@@ -1178,7 +1179,7 @@ function commitPending(profile) {
   const player = findPlayerById(active.playerId);
   if (!player) return false;
 
-  const kills = Math.max(0, player.kills - (active.committedKills ?? 0));
+  const kills = Math.max(0, player.legacyKills - (active.committedLegacyKills ?? 0));
   const elapsed = Math.max(0, Date.now() - active.startedAt);
   const ms = Math.max(0, elapsed - (active.committedMs ?? 0));
   if (kills === 0 && ms === 0) return false;
@@ -1186,7 +1187,7 @@ function commitPending(profile) {
   profile.points += kills;
   profile.playMs += ms;
   profile.teamPlayMs[player.team] = (profile.teamPlayMs[player.team] ?? 0) + ms;
-  active.committedKills = player.kills;
+  active.committedLegacyKills = player.legacyKills;
   active.committedMs = elapsed;
   return true;
 }
@@ -1209,6 +1210,12 @@ function leaderboardRow(profile, view) {
     id: profile.profileId,
     n: view.name,
     pts: view.points,
+    season: view.season,
+    legacyPts: view.legacyPoints,
+    contribution: view.season ? view.stats?.seasons?.[view.season] ?? null : null,
+    seasonHistory: Object.entries(view.stats?.seasons ?? {})
+      .map(([id, counters]) => ({ id, pts: contributionPoints(counters, id) }))
+      .sort((a, b) => Number(b.id) - Number(a.id)),
     ms: view.playMs,
     kills: view.kills,
     deaths: view.deaths,
@@ -1229,6 +1236,7 @@ function leaderboardPayload(rows = leaderboardSnapshot(), { includeAchievementSt
     t: 'leaderboard',
     serverNow: Date.now(),
     lb: rows,
+    season: seasonAt(Date.now()),
     matches: leaderboardMatchesSnapshot(),
     summary: leaderboardSummary(rows),
   };
@@ -1699,6 +1707,8 @@ function profileSnapshotFor(ws) {
     id: profile.profileId,
     n: view.name,
     pts: view.points,
+    legacyPts: view.legacyPoints,
+    season: view.season,
     ms: view.playMs,
     kills: view.kills,
     deaths: view.deaths,
@@ -1838,7 +1848,7 @@ function buildProfileView(profile) {
     if (player) {
       // Bara den del som annu inte checkpointats in i de permanenta faltarna,
       // annars dubbelraknas det som commitPending redan bokfort.
-      const pendingKills = Math.max(0, player.kills - (active.committedKills ?? 0));
+      const pendingKills = Math.max(0, player.legacyKills - (active.committedLegacyKills ?? 0));
       const ms = Math.max(0, (Date.now() - active.startedAt) - (active.committedMs ?? 0));
       points += pendingKills;
       playMs += ms;
@@ -1846,9 +1856,12 @@ function buildProfileView(profile) {
     }
   }
 
+  const season = seasonAt(Date.now());
   return {
     name: profile.name || `Player ${profile.profileId}`,
-    points,
+    points: season ? contributionPoints(profile.stats?.seasons?.[season.id], season.id) : points,
+    legacyPoints: points,
+    season: season?.id ?? null,
     playMs,
     kills,
     deaths,

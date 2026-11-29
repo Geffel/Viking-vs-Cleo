@@ -20,6 +20,7 @@ const logicTests = [
   ['maps', 'test/maps.mjs'],
   ['matches', 'test/matches.mjs'],
   ['round-results', 'test/round-results.mjs'],
+  ['contribution-points', 'test/contribution-points.mjs'],
   ['ability-layout', 'test/ability-layout.mjs'],
   ['keybinds', 'test/keybinds.mjs'],
   ['auth-ui', 'test/auth-ui.mjs'],

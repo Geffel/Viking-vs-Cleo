@@ -18,8 +18,8 @@ function fighter(game, name, team, profileId, stats) {
   fighter(game, 'Cleo Star', 'cleo', 3, { kills: 8, damageDealt: 1600, deaths: 0 });
   const result = buildRoundResult(game, { cleo: 8, viking: 9 });
   assert.equal(result.winner, 'viking');
-  assert.equal(result.mvp.name, 'True MVP', 'MVP comes from the winning team and is not the first connected player');
-  assert.deepEqual(result.podium.map((player) => player.name), ['True MVP', 'Cleo Star', 'First Viking']);
+  assert.equal(result.mvp.name, 'First Viking', 'MVP comes from the winning team and uses contribution points');
+  assert.deepEqual(result.podium.map((player) => player.name), ['First Viking', 'Cleo Star', 'True MVP']);
   assert.deepEqual(result.podium.map((player) => player.rank), [1, 2, 3], 'the result carries a durable top three');
 }
 

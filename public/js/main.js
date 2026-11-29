@@ -2133,7 +2133,7 @@ function renderRoundResults(match) {
   const podium = Array.isArray(match.roundResult?.podium)
     ? match.roundResult.podium
     : match.roundResult?.mvp ? [{ ...match.roundResult.mvp, rank: 1 }] : [];
-  const ffaTopKills = Math.max(0, Number(podium[0]?.kills) || 0);
+  const ffaTopKills = Math.max(0, Number((ffaWinner ?? podium[0])?.kills) || 0);
 
   roundResults.dataset.winner = winner || 'draw';
   roundResults.style.setProperty('--winner-bg', winner ? `${winnerColor}0.14)` : 'rgba(255,209,102,0.14)');
@@ -2177,6 +2177,10 @@ function resultPodiumCard(player, index, freeForAll = false) {
   const kills = Math.max(0, Number(player?.kills) || 0);
   const deaths = Math.max(0, Number(player?.deaths) || 0);
   const damage = Math.max(0, Number(player?.damageDealt) || 0);
+  const points = Math.max(0, Number(player?.points) || 0);
+  const healing = Math.max(0, Number(player?.contribution?.healing) || 0);
+  const protection = Math.max(0, Number(player?.contribution?.protection) || 0);
+  const buffDamage = Math.max(0, Number(player?.contribution?.buffDamage) || 0);
   return `
     <article class="podium-entry rank-${rank}" data-team="${team}">
       <div class="podium-card">
@@ -2184,9 +2188,10 @@ function resultPodiumCard(player, index, freeForAll = false) {
         <div class="podium-art">${podiumFighterArt(team, teamName)}</div>
         <div class="podium-identity"><small>${teamName}</small><strong>${escapeHtml(player?.name || 'Unknown fighter')}</strong></div>
         <div class="podium-stats">
+          <div class="podium-stat"><b>${points}</b><span>Points</span></div>
           <div class="podium-stat"><b>${kills}</b><span>Kills</span></div>
-          <div class="podium-stat"><b>${deaths}</b><span>Deaths</span></div>
           <div class="podium-stat"><b>${damage}</b><span>Damage</span></div>
+          <div class="podium-stat" title="Healing ${healing} · Protection ${protection} · Buff ${buffDamage} · Deaths ${deaths}"><b>${healing + protection + buffDamage}</b><span>Support</span></div>
         </div>
       </div>
       <div class="podium-plinth" aria-hidden="true"><strong>${rank}</strong></div>
@@ -2802,6 +2807,8 @@ function escapeHtml(text) {
 
 function renderLeaderboard(entries) {
   if (!boardBody) return;
+  const seasonLabel = document.querySelector('.leaderboard-sub');
+  if (seasonLabel) seasonLabel.textContent = entries[0]?.season ? `Season ${entries[0].season}` : 'Historical standings';
   leaderboardEntries = new Map(entries.map((entry, index) => [entry.id, { ...entry, rank: index + 1 }]));
 
   if (!entries.length) {
@@ -2993,7 +3000,15 @@ function renderProfile(profileId) {
   fighterProfileRecord.textContent = `${kills} kills · ${deaths} deaths`;
 
   const tiles = [
-    { k: 'Points', v: Number(entry.pts) || 0, sub: 'this season' },
+    { k: 'Points', v: Number(entry.pts) || 0, sub: entry.season ? `season ${entry.season}` : 'historical' },
+    { k: 'Assists', v: Number(entry.contribution?.assists) || 0, sub: 'this season' },
+    { k: 'Healing', v: Number(entry.contribution?.healing) || 0, sub: 'effective HP' },
+    { k: 'Protection', v: Number(entry.contribution?.protection) || 0, sub: 'damage absorbed' },
+    { k: 'Buff impact', v: Number(entry.contribution?.buffDamage) || 0, sub: 'extra damage' },
+    { k: 'Historical points', v: Number(entry.legacyPts) || 0, sub: 'before season 2' },
+    ...(entry.seasonHistory ?? []).filter((season) => season.id !== entry.season).map((season) => ({
+      k: `Season ${season.id}`, v: Number(season.pts) || 0, sub: 'final points',
+    })),
     { k: 'Kills', v: kills, sub: 'total' },
     { k: 'Deaths', v: deaths, sub: 'total' },
     { k: 'K/D', v: killDeathRatio(kills, deaths), sub: 'ratio' },

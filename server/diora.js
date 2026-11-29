@@ -42,6 +42,10 @@ function heal(g, source, target, amount, abilityId) {
   const before = target.hp;
   target.hp = Math.min(PLAYER.maxHp, target.hp + amount);
   const actual = Math.max(0, Math.round(target.hp - before));
+  if (actual && source.id !== target.id && isAlly(g, source, target)) {
+    g.stat('heal', { player: g.playerRef(source), target: g.playerRef(target), amount: actual, abilityId, self: false });
+    target.recentSupport.set(source.id, g.now());
+  }
   const at = center(target);
   g.fx.push({ k: 'diora_heal', id: target.id, by: source.id, x: at.x, y: at.y, amount: actual, abilityId, team: source.team });
   return actual;
@@ -49,6 +53,7 @@ function heal(g, source, target, amount, abilityId) {
 
 function barrier(g, source, target, amount, t, durationMs = cfg.barrierMs, abilityId = 'barrierBlend') {
   const current = t < target.dioraShieldUntil ? target.dioraShieldHp : 0;
+  if (amount >= current) target.dioraShieldOwnerId = source.id;
   target.dioraShieldHp = Math.max(current, amount);
   target.dioraShieldUntil = t + durationMs;
   const at = center(target);
@@ -99,6 +104,7 @@ export function useDiora(g, p, id, t) {
       return { targetId: supportTarget.id, shield: cfg.barrierHp };
     case 'battleTonic': {
       supportTarget.dioraBuffUntil = t + cfg.tonicMs;
+      supportTarget.dioraBuffOwnerId = p.id;
       const storedPowerup = p.dioraStoredPowerup;
       if (storedPowerup && g.deliverDioraPowerup(p, supportTarget, storedPowerup, t)) p.dioraStoredPowerup = '';
       const at = center(supportTarget);

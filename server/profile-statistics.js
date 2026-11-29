@@ -1,6 +1,7 @@
 import { ACHIEVEMENTS, evaluateAchievements } from '../shared/achievements.js';
 import { GAME_MODES } from '../shared/constants.js';
 import { normalizeProfileId, resolveProfileReference } from './profile-ids.js';
+import { addContribution, freshContribution, sanitizeContribution, seasonAt } from './contribution-points.js';
 
 const CONTROL_CHARS = new RegExp('[\\u0000-\\u001f\\u007f]', 'g');
 
@@ -10,6 +11,7 @@ export function freshProfileAchievements() {
 
 export function freshProfileStats() {
   return {
+    seasons: {},
     matches: {
       played: 0, wins: 0, losses: 0, draws: 0, bestKills: 0, bestCritHits: 0,
       bestPowerups: 0, flawless3KillMatches: 0, byMap: {}, mapVotes: {}, unanimousMapVotes: 0,
@@ -45,6 +47,9 @@ export function ensureProfileAchievements(profile) {
 export function sanitizeProfileStats(raw) {
   const stats = freshProfileStats();
   mergeStats(stats, raw);
+  for (const [id, value] of Object.entries(raw?.seasons ?? {})) {
+    if (/^[2-9]\d*$/.test(id)) stats.seasons[id] = sanitizeContribution(value);
+  }
   stats.matches.byMap = sanitizeMapStats(raw?.matches?.byMap);
   stats.matches.mapVotes = sanitizePlainCounterMap(raw?.matches?.mapVotes);
   stats.combat.killsByCause = sanitizePlainCounterMap(raw?.combat?.killsByCause);
@@ -183,6 +188,12 @@ export class ProfileStatistics {
     const source = this.#profile(event?.player);
     const target = this.#profile(event?.target ?? event?.victim);
     const touch = (profile) => { if (profile) changed.add(profile); return profile; };
+    const season = seasonAt(event?.t);
+    if (season && source) {
+      const stats = ensureProfileStats(source);
+      const counters = stats.seasons[season.id] ??= freshContribution();
+      if (addContribution(counters, event)) changed.add(source);
+    }
     switch (event?.k) {
       case 'hit': {
         if (touch(source)) {

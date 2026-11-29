@@ -1,4 +1,5 @@
 import { FIGHTER_IDS, GAME_MODES } from '../shared/constants.js';
+import { contributionPoints, freshContribution, seasonAt } from './contribution-points.js';
 
 const FIGHTERS = new Set(FIGHTER_IDS);
 
@@ -13,13 +14,13 @@ export function buildRoundResult(game, finalScore = game?.score) {
   const winner = freeForAll ? null : score.cleo === score.viking ? null : score.cleo > score.viking ? 'cleo' : 'viking';
   const participants = aggregateParticipants(game);
   const eligible = winner ? participants.filter((player) => player.battleTeam === winner) : participants;
-  const performed = eligible.filter((player) => player.kills > 0 || player.damageDealt > 0);
+  const performed = eligible.filter((player) => player.points > 0);
   performed.sort(comparePerformance);
   const mvp = performed[0] ?? null;
   const ranked = [...participants].sort(comparePerformance);
-  const topKills = ranked[0]?.kills ?? 0;
-  const winnerPlayer = freeForAll && topKills > 0 && ranked.filter((player) => player.kills === topKills).length === 1
-    ? ranked[0]
+  const topKills = Math.max(0, ...participants.map((player) => player.kills));
+  const winnerPlayer = freeForAll && topKills > 0 && participants.filter((player) => player.kills === topKills).length === 1
+    ? participants.find((player) => player.kills === topKills)
     : null;
   const podium = mvp
     ? [mvp, ...ranked.filter((player) => player !== mvp)]
@@ -51,10 +52,16 @@ function aggregateParticipants(game) {
       kills: 0,
       deaths: 0,
       damageDealt: 0,
+      contribution: freshContribution(),
     };
     current.kills += nonNegativeInt(player.stats?.kills ?? player.kills);
     current.deaths += nonNegativeInt(player.stats?.deaths ?? player.deaths);
     current.damageDealt += nonNegativeInt(player.stats?.damageDealt);
+    const recorded = player.stats?.contribution;
+    const contribution = contributionPoints(recorded) > 0
+      ? recorded : { kills: player.stats?.kills ?? player.kills, damage: player.stats?.damageDealt };
+    for (const field of Object.keys(current.contribution)) current.contribution[field] += nonNegativeInt(contribution[field]);
+    current.points = contributionPoints(current.contribution, seasonAt(game?.startedAt)?.id);
     rows.set(key, current);
   }
 
@@ -62,7 +69,8 @@ function aggregateParticipants(game) {
 }
 
 function comparePerformance(a, b) {
-  return b.kills - a.kills
+  return b.points - a.points
+    || b.kills - a.kills
     || b.damageDealt - a.damageDealt
     || a.deaths - b.deaths
     || compareText(a.name, b.name)

@@ -232,6 +232,19 @@ a.gamepad-hover,
   display: none;
 }
 
+#contribution-hud {
+  border-left: 1px solid rgba(255, 255, 255, 0.18);
+  padding-left: 0.7em;
+  color: #ffd166;
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
+#contribution-hud[hidden] { display: none; }
+#contribution-hud em { color: #8ee69a; font-style: normal; font-weight: 700; }
+#contribution-hud em.earned { animation: contribution-gain 0.5s ease-out; }
+@keyframes contribution-gain { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
 /* FFA visar bara spelaren som ligger etta. Lagfargen foljer ledarens
    karaktar i stallet for den fasta vanster/hoger-positionen. */
 #scoreboard.free-for-all .label {
@@ -9638,7 +9651,7 @@ body > .instructions-overlay.in-game {
   position: relative;
   z-index: 4;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(4, 7, 15, 0.96);
 }
