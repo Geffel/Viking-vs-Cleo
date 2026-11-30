@@ -28,12 +28,16 @@ overhealing, an unused barrier and a buff without extra HP damage do not score.
 An assist is awarded once per player per kill for recent damage to the victim
 or effective support to the killer. The server records the events and owns the
 calculation; clients display the result.
+Each match is locked to the season in which play starts. A match that crosses a
+season boundary keeps all of its events, result and play time in that season;
+the next match starts in the new season.
 Rule weights are selected by season ID. A later season can add its own weights
 without changing archived Season 2 totals.
 
 Team Battle still uses kills for the team score, and Free for All still uses
 kills to decide the winner. Contribution points decide MVP and the result
-podium. The lobby and public leaderboards show the active season's points.
+podium. The lobby and public leaderboards show only the active season's points,
+kills, deaths, matches, wins, play time, powerups, kebabs and team wins.
 The fighter profile shows all-time points: historical kills × 50 plus points
 earned in every season. It also shows the season breakdown, lifetime kills and
 support totals. Historical kills remain stored independently of the converted

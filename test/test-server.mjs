@@ -15,7 +15,10 @@ export async function startTestServer({ timeScale = 1, dataDir: providedDataDir 
   const dataDir = providedDataDir || await mkdtemp(path.join(os.tmpdir(), 'vvc-net-test-'));
   const authCookies = authenticatedProfiles.length || legacyProfiles.length
     ? await seedAuthenticatedProfiles(dataDir, authenticatedProfiles, legacyProfiles) : [];
-  const child = spawn(process.execPath, ['server/index.js'], {
+  const serverArgs = env.VVC_TEST_NOW
+    ? ['--import', './test/fixed-now.mjs', 'server/index.js']
+    : ['server/index.js'];
+  const child = spawn(process.execPath, serverArgs, {
     cwd: fileURLToPath(new URL('..', import.meta.url)),
     env: { ...process.env, ...env, PORT: '0', VVC_DATA_DIR: dataDir, GAME_TIME_SCALE: String(timeScale) },
     stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
@@ -59,22 +62,24 @@ export async function startTestServer({ timeScale = 1, dataDir: providedDataDir 
 }
 
 async function seedAuthenticatedProfiles(dataDir, names, legacyNames = []) {
-  const allNames = [...names, ...legacyNames];
+  const authenticated = names.map(profileSeed);
+  const legacy = legacyNames.map(profileSeed);
+  const allProfiles = [...authenticated, ...legacy];
   const database = new SqliteProfileDatabase(path.join(dataDir, 'profiles.sqlite'));
   database.replaceSnapshot({
     version: 4,
-    nextProfileId: allNames.length + 1,
-    profiles: allNames.map((name, index) => ({
+    nextProfileId: allProfiles.length + 1,
+    profiles: allProfiles.map((seed, index) => ({
       clientId: `test-browser-${index + 1}`,
       profileId: index + 1,
-      name,
-      points: 0,
-      playMs: 0,
+      name: seed.name,
+      points: seed.points,
+      playMs: seed.playMs,
       seen: 0,
       killsAgainst: {},
       deathsBy: {},
       teamPlayMs: { cleo: 0, viking: 0 },
-      stats: {},
+      stats: seed.stats,
       achievements: { unlocked: {} },
     })),
   });
@@ -85,7 +90,7 @@ async function seedAuthenticatedProfiles(dataDir, names, legacyNames = []) {
   raw.exec('BEGIN IMMEDIATE');
   try {
     const cookies = [];
-    for (let index = 0; index < names.length; index++) {
+    for (let index = 0; index < authenticated.length; index++) {
       const account = raw.prepare(`INSERT INTO accounts
         (username_normalized, username_display, password_hash, created_at, updated_at)
         VALUES (?, ?, 'test-only-not-a-login-hash', ?, ?)`).run(
@@ -110,4 +115,14 @@ async function seedAuthenticatedProfiles(dataDir, names, legacyNames = []) {
   } finally {
     raw.close();
   }
+}
+
+function profileSeed(value) {
+  if (typeof value === 'string') return { name: value, points: 0, playMs: 0, stats: {} };
+  return {
+    name: String(value?.name || 'Test Fighter'),
+    points: Math.max(0, Number(value?.points) || 0),
+    playMs: Math.max(0, Number(value?.playMs) || 0),
+    stats: value?.stats ?? {},
+  };
 }

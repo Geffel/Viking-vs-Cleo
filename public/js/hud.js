@@ -356,8 +356,9 @@ export class Hud {
   }
 
   updateSelf(me) {
-    if (this.contributionHud) this.contributionHud.hidden = !me;
-    if (this.contributionPoints && me) {
+    const contributionActive = !!me && Number.isFinite(Number(me.cp));
+    if (this.contributionHud) this.contributionHud.hidden = !contributionActive;
+    if (this.contributionPoints && contributionActive) {
       const points = Math.max(0, Number(me.cp) || 0);
       this.contributionPoints.textContent = String(points);
       if (this.lastContributionPoints !== null && points > this.lastContributionPoints && this.contributionGain) {
@@ -369,7 +370,7 @@ export class Hud {
         this.contributionGainTimer = setTimeout(() => { this.contributionGain.textContent = ''; }, 1500);
       }
       this.lastContributionPoints = points;
-    } else if (!me) this.lastContributionPoints = null;
+    } else if (!contributionActive) this.lastContributionPoints = null;
     const dead = !!me?.d;
     this.respawn.hidden = !dead;
     if (dead) this.respawnTimer.textContent = (me.rs / 1000).toFixed(1);

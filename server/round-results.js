@@ -39,6 +39,7 @@ export function buildRoundResult(game, finalScore = game?.score) {
 function aggregateParticipants(game) {
   const source = Array.isArray(game?.roundPlayers) ? game.roundPlayers : [...(game?.players?.values?.() ?? [])];
   const rows = new Map();
+  const season = Object.hasOwn(game ?? {}, 'season') ? game.season : seasonAt(game?.startedAt);
 
   for (const player of source) {
     if (!player || player.bot || !FIGHTERS.has(player.team)) continue;
@@ -61,7 +62,7 @@ function aggregateParticipants(game) {
     const contribution = contributionPoints(recorded) > 0
       ? recorded : { kills: player.stats?.kills ?? player.kills, damage: player.stats?.damageDealt };
     for (const field of Object.keys(current.contribution)) current.contribution[field] += nonNegativeInt(contribution[field]);
-    current.points = contributionPoints(current.contribution, seasonAt(game?.startedAt)?.id);
+    current.points = season ? contributionPoints(current.contribution, season.id) : current.kills;
     rows.set(key, current);
   }
 

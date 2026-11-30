@@ -130,6 +130,12 @@ body.gl-display img {
   text-transform: uppercase;
 }
 
+.gl-season-highlight {
+  color: #ffd166;
+  font-weight: 700;
+  text-shadow: 0 0 14px rgba(255, 209, 102, 0.42);
+}
+
 .gl-live-block {
   display: flex;
   align-items: center;

@@ -8,7 +8,7 @@ import { WebSocketServer } from 'ws';
 import { Game } from './game.js';
 import { MatchRegistry } from './matches.js';
 import { buildRoundResult } from './round-results.js';
-import { contributionPoints, lifetimePoints, seasonAt } from './contribution-points.js';
+import { contributionPoints, freshContribution, lifetimePoints, seasonAt } from './contribution-points.js';
 import { fighterPlayTimes, favoriteCharacter } from './fighter-profiles.js';
 import { MAX_MESSAGE_BYTES, parseClientMessage } from './protocol.js';
 import { claimRoundRegistration, clearRoundRegistration } from './round-registration.js';
@@ -118,6 +118,7 @@ const recordedMapVoteStats = new Set();
 const recordedMatchResults = new Set();
 const globalStats = {
   factionWins: { cleo: 0, viking: 0 },
+  seasonFactionWins: {},
 };
 let nextProfileId = 1;
 let nextSessionId = 1;
@@ -254,16 +255,19 @@ wss.on('connection', (ws, _request, authSession, sessionToken, performanceGuest 
   });
   ws.ping();
 
-  const lb = leaderboardSnapshot();
+  const serverNow = Date.now();
+  const season = seasonAt(serverNow);
+  const lb = leaderboardSnapshot(serverNow, season);
   send(ws, {
     t: 'welcome',
-    serverNow: Date.now(),
+    serverNow,
+    season,
     sessionId: ws.sessionId,
     teams: game.teamCounts(),
     suggest: game.suggestTeam(),
     matches: matches.list(),
     lb,
-    leaderboardSummary: leaderboardSummary(lb),
+    leaderboardSummary: leaderboardSummary(lb, undefined, serverNow, season),
   });
 
   // ws emits an error when rejecting oversized/invalid frames. The offending
@@ -762,10 +766,13 @@ function leaveLobbyMatch(ws) {
 }
 
 function lobbySnapshotFor(ws) {
-  const lb = leaderboardSnapshot();
+  const serverNow = Date.now();
+  const season = seasonAt(serverNow);
+  const lb = leaderboardSnapshot(serverNow, season);
   return {
     t: 'lobby',
-    serverNow: Date.now(),
+    serverNow,
+    season,
     me: {
       sessionId: ws.sessionId,
       name: ws.name,
@@ -776,7 +783,7 @@ function lobbySnapshotFor(ws) {
     matches: matches.list(),
     match: ws.matchId ? matches.snapshot(ws.matchId) : null,
     lb,
-    leaderboardSummary: leaderboardSummary(lb),
+    leaderboardSummary: leaderboardSummary(lb, undefined, serverNow, season),
   };
 }
 
@@ -1034,6 +1041,10 @@ function beginFight(match) {
   const matchGame = matchGames.get(match.id);
   if (!matchGame) return;
   matchGame.markStarted(now);
+  for (const player of matchGame.players.values()) {
+    const profile = getProfileById(player.profileId);
+    if (profile?.active?.playerId === player.id) profile.active.seasonId = player.seasonId;
+  }
 
   if (match.mode === MATCH_MODES.sharedScreen) {
     for (const p of matchGame.players.values()) {
@@ -1140,6 +1151,7 @@ function activateProfile(player) {
     playerId: player.id,
     startedAt: Date.now(),
     team: player.team,
+    seasonId: player.seasonId ?? null,
     committedLegacyKills: 0,
     committedMs: 0,
   };
@@ -1187,15 +1199,19 @@ function commitPending(profile) {
   profile.points += kills;
   profile.playMs += ms;
   profile.teamPlayMs[player.team] = (profile.teamPlayMs[player.team] ?? 0) + ms;
+  if (active.seasonId) {
+    const counters = profile.stats.seasons[active.seasonId] ??= freshContribution();
+    counters.playMs += ms;
+  }
   active.committedLegacyKills = player.legacyKills;
   active.committedMs = elapsed;
   return true;
 }
 
-function leaderboardSnapshot() {
+function leaderboardSnapshot(now = Date.now(), season = seasonAt(now)) {
   const rows = [];
   for (const profile of profiles.values()) {
-    const view = buildProfileView(profile);
+    const view = buildProfileView(profile, now, season);
 
     rows.push(leaderboardRow(profile, view));
   }
@@ -1205,54 +1221,66 @@ function leaderboardSnapshot() {
 }
 
 function leaderboardRow(profile, view) {
+  const seasonCounters = view.season ? view.stats?.seasons?.[view.season] ?? freshContribution() : null;
   const matches = view.stats?.matches ?? {};
+  const historicalPoints = lifetimePoints(view.legacyPoints, {});
   return {
     id: profile.profileId,
     n: view.name,
-    pts: view.season ? view.seasonPoints : view.legacyPoints,
+    pts: view.season ? view.seasonPoints : historicalPoints,
     allTimePts: view.allTimePoints,
     season: view.season,
-    legacyPts: view.legacyPoints,
-    contribution: view.season ? view.stats?.seasons?.[view.season] ?? null : null,
+    legacyPts: historicalPoints,
+    legacyKills: view.legacyPoints,
+    contribution: seasonCounters,
     seasons: view.stats?.seasons ?? {},
     seasonHistory: Object.entries(view.stats?.seasons ?? {})
       .map(([id, counters]) => ({ id, pts: contributionPoints(counters, id) }))
       .sort((a, b) => Number(b.id) - Number(a.id)),
-    ms: view.playMs,
-    kills: view.kills,
-    deaths: view.deaths,
+    ms: seasonCounters ? view.seasonPlayMs : view.playMs,
+    kills: seasonCounters ? seasonCounters.kills : view.kills,
+    deaths: seasonCounters ? seasonCounters.deaths : view.deaths,
+    allTimeMs: view.playMs,
+    allTimeKills: view.kills,
+    allTimeDeaths: view.deaths,
+    allTimeStats: {
+      damage: Math.max(0, Number(view.stats?.combat?.damageDealt) || 0),
+      matches: Math.max(0, Number(matches.played) || 0),
+      wins: Math.max(0, Number(matches.wins) || 0),
+    },
     nemesis: view.nemesis,
     prey: view.prey,
     fav: view.favoriteCharacter,
     stats: {
-      combat: { damageDealt: Math.max(0, Number(view.stats?.combat?.damageDealt) || 0) },
+      combat: { damageDealt: Math.max(0, Number(seasonCounters?.damage ?? view.stats?.combat?.damageDealt) || 0) },
       matches: {
-        played: Math.max(0, Number(matches.played) || 0),
-        wins: Math.max(0, Number(matches.wins) || 0),
+        played: Math.max(0, Number(seasonCounters?.matches ?? matches.played) || 0),
+        wins: Math.max(0, Number(seasonCounters?.wins ?? matches.wins) || 0),
       },
     },
   };
 }
 
-function leaderboardPayload(rows = leaderboardSnapshot(), { includeAchievementStats = false } = {}) {
-  const payload = {
+function leaderboardPayload() {
+  const serverNow = Date.now();
+  const season = seasonAt(serverNow);
+  const lb = leaderboardSnapshot(serverNow, season);
+  const matchList = leaderboardMatchesSnapshot();
+  return {
     t: 'leaderboard',
-    serverNow: Date.now(),
-    lb: rows,
-    season: seasonAt(Date.now()),
-    matches: leaderboardMatchesSnapshot(),
-    summary: leaderboardSummary(rows),
+    serverNow,
+    lb,
+    season,
+    matches: matchList,
+    summary: leaderboardSummary(lb, matchList, serverNow, season),
   };
-  if (includeAchievementStats) payload.achievementStats = achievementStatsSnapshot();
-  return payload;
 }
 
 function achievementStatsSnapshot() {
   return achievementUnlockStats([...profiles.values()].map((profile) => buildProfileView(profile)));
 }
 
-function leaderboardSummary(rows = leaderboardSnapshot()) {
-  const matchList = leaderboardMatchesSnapshot();
+function leaderboardSummary(rows, matchList = leaderboardMatchesSnapshot(), now = Date.now(), season = seasonAt(now)) {
   let totalKills = 0;
   let totalPlayMs = 0;
   let totalMatches = 0;
@@ -1260,12 +1288,13 @@ function leaderboardSummary(rows = leaderboardSnapshot()) {
   let totalKebabs = 0;
 
   for (const profile of profiles.values()) {
-    const view = buildProfileView(profile);
-    totalKills += view.kills;
-    totalPlayMs += view.playMs;
-    totalMatches += Math.max(0, Number(view.stats?.matches?.played) || 0);
-    totalPowerups += Math.max(0, Number(view.stats?.powerups?.total) || 0);
-    totalKebabs += Math.max(0, Number(view.stats?.powerups?.byKind?.kebab) || 0);
+    const view = buildProfileView(profile, now, season);
+    const counters = season ? view.stats?.seasons?.[season.id] ?? freshContribution() : null;
+    totalKills += counters ? counters.kills : view.kills;
+    totalPlayMs += counters ? view.seasonPlayMs : view.playMs;
+    totalMatches += Math.max(0, Number(counters?.matches ?? view.stats?.matches?.played) || 0);
+    totalPowerups += Math.max(0, Number(counters?.powerups ?? view.stats?.powerups?.total) || 0);
+    totalKebabs += Math.max(0, Number(counters?.kebabs ?? view.stats?.powerups?.byKind?.kebab) || 0);
   }
 
   return {
@@ -1279,10 +1308,9 @@ function leaderboardSummary(rows = leaderboardSnapshot()) {
     totalMatches,
     totalPowerups,
     totalKebabs,
-    factionPoints: {
-      cleo: globalStats.factionWins.cleo,
-      viking: globalStats.factionWins.viking,
-    },
+    factionPoints: season
+      ? cleanFactionWins(globalStats.seasonFactionWins[season.id])
+      : cleanFactionWins(globalStats.factionWins),
   };
 }
 
@@ -1292,8 +1320,10 @@ function leaderboardMatchesSnapshot() {
     title: match.title,
     phase: match.phase,
     mode: match.mode,
+    gameMode: match.gameMode,
     sharedScreen: match.sharedScreen,
     playerCount: match.playerCount,
+    localSeatCount: match.localSeatCount,
     selectedMap: match.selectedMap,
     finalScore: match.finalScore,
     voteEndsAt: match.voteEndsAt,
@@ -1321,13 +1351,19 @@ function broadcastLeaderboard({ force = false } = {}) {
 
 function leaderboardSignature(payload) {
   return JSON.stringify({
+    season: payload.season,
     rows: payload.lb.map((entry) => [
       entry.id,
       entry.n,
       entry.pts,
+      entry.contribution,
       Math.floor((entry.ms ?? 0) / 1000),
       entry.kills,
       entry.deaths,
+      entry.allTimeMs,
+      entry.allTimeKills,
+      entry.allTimeDeaths,
+      entry.allTimeStats,
       entry.nemesis?.name,
       entry.nemesis?.count,
       entry.prey?.name,
@@ -1342,8 +1378,12 @@ function leaderboardSignature(payload) {
     },
     matches: payload.matches.map((match) => [
       match.id,
+      match.title,
       match.phase,
+      match.gameMode,
+      match.sharedScreen,
       match.playerCount,
+      match.localSeatCount,
       match.selectedMap,
       Math.floor((match.voteEndsAt ?? 0) / 1000),
       Math.floor((match.countdownEndsAt ?? 0) / 1000),
@@ -1363,6 +1403,7 @@ async function loadProfiles() {
     const data = migrateProfiles(stored);
     nextProfileId = Math.max(1, Number(data.nextProfileId) || 1);
     globalStats.factionWins = cleanFactionWins(data.globalStats?.factionWins);
+    globalStats.seasonFactionWins = cleanSeasonFactionWins(data.globalStats?.seasonFactionWins);
 
     for (const row of data.profiles ?? []) {
       const clientIdHash = row.clientIdHash || (cleanClientId(row.clientId) ? hashLegacyClientId(row.clientId) : '');
@@ -1604,7 +1645,10 @@ async function adminResetUserStat(accountId, path) {
 }
 
 async function adminResetGlobalStat(path) {
-  if (path === 'all') globalStats.factionWins = { cleo: 0, viking: 0 };
+  if (path === 'all') {
+    globalStats.factionWins = { cleo: 0, viking: 0 };
+    globalStats.seasonFactionWins = {};
+  }
   else if (path === 'factionWins.cleo') globalStats.factionWins.cleo = 0;
   else if (path === 'factionWins.viking') globalStats.factionWins.viking = 0;
   else throw adminError('INVALID_STAT_PATH', 'Unknown global statistic');
@@ -1711,7 +1755,8 @@ function profileSnapshotFor(ws) {
     n: view.name,
     pts: view.allTimePoints,
     seasonPts: view.seasonPoints,
-    legacyPts: view.legacyPoints,
+    legacyPts: lifetimePoints(view.legacyPoints, {}),
+    legacyKills: view.legacyPoints,
     season: view.season,
     contribution: view.season ? view.stats?.seasons?.[view.season] ?? null : null,
     seasonHistory: Object.entries(view.stats?.seasons ?? {})
@@ -1782,7 +1827,14 @@ function recordMatchResult(match, matchGame) {
   matchGame.events = [];
 
   const { changed, winner } = profileStatistics.applyMatchResult(match, matchGame);
-  if (winner) globalStats.factionWins[winner]++;
+  if (winner) {
+    globalStats.factionWins[winner]++;
+    const seasonId = matchGame.season?.id;
+    if (seasonId) {
+      const wins = globalStats.seasonFactionWins[seasonId] ??= { cleo: 0, viking: 0 };
+      wins[winner]++;
+    }
+  }
   persistChangedProfiles(changed, { force: !!winner });
 }
 
@@ -1833,7 +1885,7 @@ function getProfileById(profileId) {
   return null;
 }
 
-function buildProfileView(profile) {
+function buildProfileView(profile, now = Date.now(), season = seasonAt(now)) {
   let points = profile.points;
   let playMs = profile.playMs;
   // Nya killfeed-handelser bokfors direkt i bade motstandarkartan och combat-
@@ -1849,6 +1901,7 @@ function buildProfileView(profile) {
     Math.max(0, Number(profile.stats?.combat?.deaths) || 0),
   );
   const teamPlayMs = { ...profile.teamPlayMs };
+  let seasonPlayMs = season ? Math.max(0, Number(profile.stats?.seasons?.[season.id]?.playMs) || 0) : 0;
 
   const active = profile.active;
   if (active) {
@@ -1857,14 +1910,14 @@ function buildProfileView(profile) {
       // Bara den del som annu inte checkpointats in i de permanenta faltarna,
       // annars dubbelraknas det som commitPending redan bokfort.
       const pendingKills = Math.max(0, player.legacyKills - (active.committedLegacyKills ?? 0));
-      const ms = Math.max(0, (Date.now() - active.startedAt) - (active.committedMs ?? 0));
+      const ms = Math.max(0, (now - active.startedAt) - (active.committedMs ?? 0));
       points += pendingKills;
       playMs += ms;
       teamPlayMs[player.team] = (teamPlayMs[player.team] ?? 0) + ms;
+      if (season && active.seasonId === season.id) seasonPlayMs += ms;
     }
   }
 
-  const season = seasonAt(Date.now());
   const seasonPoints = season ? contributionPoints(profile.stats?.seasons?.[season.id], season.id) : 0;
   const allTimePoints = lifetimePoints(points, profile.stats?.seasons);
   return {
@@ -1875,10 +1928,12 @@ function buildProfileView(profile) {
     legacyPoints: points,
     season: season?.id ?? null,
     playMs,
+    seasonPlayMs,
     kills,
     deaths,
     nemesis: describeMatchup(profile.deathsBy),
     prey: describeMatchup(profile.killsAgainst),
+    fighterPlayMs: teamPlayMs,
     favoriteCharacter: favoriteCharacter(teamPlayMs),
     stats: profile.stats,
     achievements: ensureStoredAchievements(profile),
@@ -1890,6 +1945,14 @@ function sumCounterMap(map) {
   let total = 0;
   for (const value of Object.values(map ?? {})) total += Math.max(0, Number(value) || 0);
   return total;
+}
+
+function cleanSeasonFactionWins(raw) {
+  const out = {};
+  for (const [id, wins] of Object.entries(raw ?? {})) {
+    if (/^\d+$/.test(id) && Number(id) >= 2) out[id] = cleanFactionWins(wins);
+  }
+  return out;
 }
 
 function describeMatchup(counterMap) {

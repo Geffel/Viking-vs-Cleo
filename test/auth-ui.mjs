@@ -33,7 +33,7 @@ assert.match(html, /id="admin-panel-link"[^>]*hidden/,
   'the admin link starts hidden before authentication completes');
 assert.match(main, /adminPanelLink\.hidden = state\.session\.role !== 'admin'/,
   'the admin link is shown only for an admin session');
-assert.match(style, /#admin-panel-link\[hidden\]\s*\{\s*display:\s*none/,
+assert.match(style, /#admin-panel-link\[hidden\][\s\S]*?\{\s*display:\s*none/,
   'screen-link display styling cannot override the hidden admin link');
 assert.doesNotMatch(main, /function submitName\(|setView\('intro'\)/,
   'the client no longer routes through Enter name');

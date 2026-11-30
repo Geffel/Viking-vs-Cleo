@@ -2,10 +2,17 @@
 export const CONTRIBUTION_RULES_BY_SEASON = Object.freeze({
   2: Object.freeze({ kill: 50, assist: 25, hpPerPoint: 5 }),
 });
-export const CONTRIBUTION_FIELDS = Object.freeze(['kills', 'deaths', 'assists', 'damage', 'healing', 'protection', 'buffDamage', 'matches', 'wins']);
+export const CONTRIBUTION_FIELDS = Object.freeze([
+  'kills', 'deaths', 'assists', 'damage', 'healing', 'protection', 'buffDamage',
+  'matches', 'wins', 'playMs', 'powerups', 'kebabs',
+]);
 
 export function freshContribution() {
-  return { kills: 0, deaths: 0, assists: 0, damage: 0, healing: 0, protection: 0, buffDamage: 0, matches: 0, wins: 0 };
+  return {
+    kills: 0, deaths: 0, assists: 0, damage: 0, healing: 0,
+    protection: 0, buffDamage: 0, matches: 0, wins: 0,
+    playMs: 0, powerups: 0, kebabs: 0,
+  };
 }
 
 export function sanitizeContribution(raw) {

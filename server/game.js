@@ -75,6 +75,9 @@ export class Game {
     // Traningslaget kapar langa cooldowns. 0 = inget tak, spelet som vanligt.
     this.abilityCooldownCap = Math.max(0, Number(abilityCooldownCap) || 0);
     this.startedAt = this.now();
+    // A round belongs to the season in which it started. This keeps its HUD,
+    // result and persisted counters together if midnight passes mid-round.
+    this.season = seasonAt(this.startedAt);
     this.powerupSpawns = layout.powerupSpawns ?? POWERUP_SPAWNS;
     this.players = new Map();
     // Unlike players, this list keeps fighters who disconnect before the
@@ -114,11 +117,14 @@ export class Game {
     this.nextProjectileId = 1;
     this.nextPowerupAt = this.now() + POWERUP.firstSpawnMs;
     this.startedAt = this.now();
+    this.season = seasonAt(this.startedAt);
     this.firstKillDone = false;
   }
 
   markStarted(t = this.now()) {
     this.startedAt = t;
+    this.season = seasonAt(t);
+    for (const player of this.players.values()) player.seasonId = this.season?.id ?? null;
   }
 
   // ---------------------------------------------------------------- spelare
@@ -142,6 +148,7 @@ export class Game {
       name,
       clientId: identity.clientId ?? null,
       profileId: identity.profileId ?? 0,
+      seasonId: this.season?.id ?? null,
       team,
       battleTeam: BATTLE_TEAM_IDS.includes(identity.battleTeam)
         ? identity.battleTeam
@@ -373,7 +380,7 @@ export class Game {
   }
 
   stat(kind, data = {}) {
-    const event = { k: kind, t: this.now(), ...data };
+    const event = { k: kind, t: this.now(), seasonId: this.season?.id ?? null, ...data };
     this.events.push(event);
     const player = this.players.get(event.player?.playerId);
     if (player) addContribution(player.stats.contribution, event);
@@ -1672,7 +1679,7 @@ export class Game {
     if (this.isEnemy(killer, victim)) {
       killer.kills++;
       killer.stats.kills++;
-      if (!seasonAt(t)) killer.legacyKills++;
+      if (!this.season) killer.legacyKills++;
       if (this.gameMode !== GAME_MODES.freeForAll && Object.hasOwn(this.score, killer.battleTeam)) this.score[killer.battleTeam]++;
       const damageAssists = [...victim.recentContributors]
         .filter(([id, at]) => id !== killer.id && t - at <= RECENT_HIT_MS && t >= at)
@@ -1776,7 +1783,7 @@ export class Game {
         cs: combo ? combo.steps : 0, // hur manga steg som sitter
         cw: combo ? Math.max(0, Math.round(p.comboAt + COMBO.windowMs - t)) : 0, // ms kvar att fortsatta
         k: p.kills,
-        cp: contributionPoints(p.stats.contribution, seasonAt(this.startedAt)?.id),
+        cp: this.season ? contributionPoints(p.stats.contribution, this.season.id) : undefined,
         de: p.deaths,
         rs: p.dead ? Math.max(0, p.respawnAt - t) : 0,
         cd: cooldownSnapshot(p, t),

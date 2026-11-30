@@ -69,14 +69,19 @@ try {
         '3': { kills: 1, deaths: 0, assists: 2, damage: 30, healing: 15, protection: 5, buffDamage: 0, matches: 1, wins: 1 },
       },
     },
+    legacyPts: 850,
+    legacyKills: 17,
     seasonHistory: [{ id: '3', pts: 100 }, { id: '2', pts: 200 }],
   }));
-  assert.equal(await cleo.locator('#fighter-profile-tabs [role="tab"]').count(), 3);
+  assert.equal(await cleo.locator('#fighter-profile-tabs [role="tab"]').count(), 4);
   await cleo.locator('#fighter-profile-tabs [data-profile-period="2"]').click();
   assert.match(await cleo.locator('#fighter-profile-tiles').textContent(), /3[\s\S]*Assists|Assists[\s\S]*3/);
   assert.match(await cleo.locator('#fighter-profile-record').textContent(), /2 kills.*1 deaths/);
   await cleo.locator('#fighter-profile-tabs [data-profile-period="3"]').click();
   assert.match(await cleo.locator('#fighter-profile-record').textContent(), /1 kills.*0 deaths/);
+  await cleo.locator('#fighter-profile-tabs [data-profile-period="1"]').click();
+  assert.match(await cleo.locator('#fighter-profile-tiles').textContent(), /850[\s\S]*Historical points|Historical points[\s\S]*850/);
+  assert.match(await cleo.locator('#fighter-profile-record').textContent(), /17 historical kills/);
   await cleo.locator('#fighter-profile-tabs [data-profile-period="total"]').click();
   assert.match(await cleo.locator('#fighter-profile-tiles').textContent(), /All-time points/);
   await cleo.locator('#fighter-profile-back').click();

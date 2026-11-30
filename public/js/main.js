@@ -3019,8 +3019,8 @@ function renderProfile(profileId) {
   const entry = profileId === net.profile?.id ? net.profile : leaderboardEntries.get(profileId);
   if (!entry || !fighterProfile) return;
 
-  const kills = Number(entry.kills) || 0;
-  const deaths = Number(entry.deaths) || 0;
+  const kills = Number(entry.allTimeKills ?? entry.kills) || 0;
+  const deaths = Number(entry.allTimeDeaths ?? entry.deaths) || 0;
 
   fighterProfile.style.setProperty('--profile-accent', fighterAccent(entry.fav));
   fighterProfileImg.src = fighterAsset(entry.fav);
@@ -3034,14 +3034,15 @@ function renderProfile(profileId) {
   }, { assists: 0, healing: 0, protection: 0, buffDamage: 0 });
   const support = lifetimeSupport;
   const supportPeriod = 'all seasons';
-  const seasonIds = [...new Set([entry.season ?? '2', ...Object.keys(seasons), ...(entry.seasonHistory ?? []).map((season) => season.id)])]
+  const seasonIds = [...new Set([entry.season, ...Object.keys(seasons), ...(entry.seasonHistory ?? []).map((season) => season.id)])]
     .filter((id) => /^\d+$/.test(String(id)) && Number(id) >= 2)
     .sort((a, b) => Number(b) - Number(a));
   const periods = ['total', ...seasonIds, ...(Number(entry.legacyPts) > 0 ? ['1'] : [])];
   if (!periods.includes(openProfilePeriod)) openProfilePeriod = 'total';
-  fighterProfileTabs.innerHTML = periods.map((period) => `
+  const tabsHtml = periods.map((period) => `
     <button type="button" role="tab" data-profile-period="${period}" aria-selected="${period === openProfilePeriod}" tabindex="${period === openProfilePeriod ? 0 : -1}" class="${period === openProfilePeriod ? 'active' : ''}">${period === 'total' ? 'All time' : `Season ${period}`}</button>
   `).join('');
+  if (fighterProfileTabs.innerHTML !== tabsHtml) fighterProfileTabs.innerHTML = tabsHtml;
 
   let tiles;
   if (openProfilePeriod === 'total') {
@@ -3057,18 +3058,18 @@ function renderProfile(profileId) {
     { k: 'Historical points', v: Number(entry.legacyPts) || 0, sub: 'before season 2 · 50 pts per kill' },
     { k: 'Kills', v: kills, sub: 'total' },
     { k: 'Deaths', v: deaths, sub: 'total' },
-    { k: 'Damage', v: Number(entry.stats?.combat?.damageDealt ?? Object.values(seasons).reduce((sum, counters) => sum + (Number(counters.damage) || 0), 0)) || 0, sub: 'all time' },
-    { k: 'Matches', v: Number(entry.stats?.matches?.played) || 0, sub: 'all time' },
-    { k: 'Wins', v: Number(entry.stats?.matches?.wins) || 0, sub: 'all time' },
+    { k: 'Damage', v: Number(entry.allTimeStats?.damage ?? entry.stats?.combat?.damageDealt ?? Object.values(seasons).reduce((sum, counters) => sum + (Number(counters.damage) || 0), 0)) || 0, sub: 'all time' },
+    { k: 'Matches', v: Number(entry.allTimeStats?.matches ?? entry.stats?.matches?.played) || 0, sub: 'all time' },
+    { k: 'Wins', v: Number(entry.allTimeStats?.wins ?? entry.stats?.matches?.wins) || 0, sub: 'all time' },
     { k: 'K/D', v: killDeathRatio(kills, deaths), sub: 'ratio' },
-    { k: 'Play time', v: formatPlayTime(entry.ms), sub: 'in arena' },
+    { k: 'Play time', v: formatPlayTime(entry.allTimeMs ?? entry.ms), sub: 'in arena' },
     { k: 'Main', v: sideLabel(entry.fav), sub: 'favorite fighter' },
     { k: 'Prey', v: entry.prey?.name ?? '-', sub: entry.prey ? `${entry.prey.count} kills` : 'none yet' },
     { k: 'Nemesis', v: entry.nemesis?.name ?? '-', sub: entry.nemesis ? `${entry.nemesis.count} deaths` : 'none yet' },
     ];
   } else if (openProfilePeriod === '1') {
     const points = Number(entry.legacyPts) || 0;
-    const historicalKills = Math.floor(points / 50);
+    const historicalKills = Math.max(0, Number(entry.legacyKills) || Math.floor(points / 50));
     fighterProfileRating.textContent = String(points);
     fighterProfileRatingLabel.textContent = 'historical pts';
     fighterProfileRecord.textContent = `${historicalKills} historical kills`;

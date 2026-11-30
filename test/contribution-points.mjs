@@ -16,12 +16,17 @@ assert.deepEqual(seasonAt(start), { id: '2', startsAt: start, endsAt: end });
 assert.equal(seasonAt(end - 1)?.id, '2');
 assert.equal(seasonAt(end)?.id, '3');
 assert.equal(seasonAt(Date.parse('2027-05-31T22:00:00Z'))?.id, '4');
+assert.equal(seasonAt(Date.parse('2028-11-30T23:00:00Z'))?.id, '10');
+assert.equal(sanitizeProfileStats({ seasons: { 10: { kills: 3 } } }).seasons['10'].kills, 3,
+  'double-digit season IDs survive profile loading');
 assert.equal(sanitizeProfileStats({ combat: { kills: 7 } }).combat.kills, 7, 'older statistics load without season fields');
 const legacyGame = new Game({ clock: () => start - 1 });
 const legacyKiller = legacyGame.addPlayer('Legacy', 'cleo');
 const legacyVictim = legacyGame.addPlayer('Victim', 'viking');
 legacyGame.kill(legacyVictim, legacyKiller.id);
 assert.equal(legacyKiller.legacyKills, 1);
+assert.equal(legacyGame.snapshot().players.find((player) => player.i === legacyKiller.id).cp, undefined,
+  'contribution HUD data stays disabled before season 2');
 
 let now = start + 1000;
 const game = new Game({ clock: () => now, rng: () => 1 });
@@ -66,6 +71,23 @@ assert.equal(profiles.get(1).stats.seasons['2'].matches, 1);
 assert.equal(profiles.get(1).stats.seasons['2'].wins, 1);
 assert.equal(profiles.get(3).stats.seasons['2'].wins, 0);
 assert.deepEqual(sanitizeProfileStats(profiles.get(1).stats).seasons['2'], profiles.get(1).stats.seasons['2']);
+
+let boundaryNow = end - 1000;
+const boundaryGame = new Game({ clock: () => boundaryNow });
+const boundaryKiller = boundaryGame.addPlayer('Boundary', 'cleo', { profileId: 1 });
+const boundaryVictim = boundaryGame.addPlayer('Next season', 'viking', { profileId: 2 });
+boundaryNow = end + 1000;
+boundaryGame.kill(boundaryVictim, boundaryKiller.id);
+assert.equal(boundaryGame.events.at(-1).seasonId, '2', 'a match keeps the season in which it started');
+assert.equal(boundaryKiller.legacyKills, 0, 'a season match cannot turn into a legacy match at a boundary');
+const boundaryProfiles = new Map([1, 2].map((profileId) => [profileId, { profileId, stats: freshProfileStats() }]));
+const boundaryStats = new ProfileStatistics({ getProfileById: (id) => boundaryProfiles.get(id) });
+boundaryStats.applyEvents(boundaryGame.events);
+boundaryStats.applyMatchResult({ finalScore: { cleo: 1, viking: 0 } }, boundaryGame);
+assert.equal(boundaryProfiles.get(1).stats.seasons['2'].kills, 1);
+assert.equal(boundaryProfiles.get(1).stats.seasons['2'].matches, 1);
+assert.equal(boundaryProfiles.get(1).stats.seasons['3'], undefined,
+  'events and match result do not split across seasons');
 
 const tempPath = await mkdtemp(join(tmpdir(), 'vvc-season-'));
 try {
