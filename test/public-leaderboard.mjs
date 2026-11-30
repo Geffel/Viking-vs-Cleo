@@ -1,9 +1,27 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import WebSocket from 'ws';
+import { seasonAt } from '../server/contribution-points.js';
 import { startTestServer } from './test-server.mjs';
 
-const server = await startTestServer({ authenticatedProfiles: ['Public Fighter'] });
+const seasonTwoNow = Date.parse('2026-12-15T12:00:00Z');
+const server = await startTestServer({
+  env: { VVC_TEST_NOW: String(seasonTwoNow) },
+  authenticatedProfiles: [
+    {
+      name: 'Legacy Champ',
+      points: 20,
+      playMs: 999999,
+      stats: { seasons: { 2: { kills: 1, deaths: 2, matches: 4, wins: 1, playMs: 4000 } } },
+    },
+    {
+      name: 'Season Help',
+      points: 1,
+      playMs: 888888,
+      stats: { seasons: { 2: { assists: 3, healing: 130, kills: 0, deaths: 1, matches: 2, wins: 2, playMs: 2000 } } },
+    },
+  ],
+});
 const sockets = [];
 
 try {
@@ -13,9 +31,19 @@ try {
 
   const leaderboard = await connect(`${server.url}/ws/leaderboard`, server.origin);
   const initial = await nextMessage(leaderboard, (message) => message.t === 'leaderboard');
-  assert.deepEqual(initial.lb.map((row) => row.n), ['Public Fighter'],
-    'an anonymous display receives public leaderboard rows');
-  assert.equal(initial.summary.totalProfiles, 1);
+  assert.deepEqual(initial.lb.map((row) => row.n), ['Season Help', 'Legacy Champ'],
+    'the active season is sorted by contribution points rather than historical kills');
+  assert.deepEqual(initial.lb.map((row) => row.pts), [101, 50]);
+  assert.deepEqual(initial.season, seasonAt(initial.serverNow),
+    'the board receives its season from the same server timestamp as the standings');
+  assert.equal(initial.lb[0].season, initial.season?.id ?? null);
+  assert.equal(initial.lb[1].legacyKills, 20);
+  assert.equal(initial.lb[1].legacyPts, 1000, 'historical kills are exposed as converted profile points');
+  assert.deepEqual(initial.lb.map((row) => ({ kills: row.kills, deaths: row.deaths, matches: row.stats.matches, ms: row.ms })), [
+    { kills: 0, deaths: 1, matches: { played: 2, wins: 2 }, ms: 2000 },
+    { kills: 1, deaths: 2, matches: { played: 4, wins: 1 }, ms: 4000 },
+  ], 'every leaderboard row statistic comes from the active season');
+  assert.equal(initial.summary.totalProfiles, 2);
   assert.ok(Array.isArray(initial.matches));
 
   const readOnlyClose = once(leaderboard, 'close', { signal: AbortSignal.timeout(4000) });

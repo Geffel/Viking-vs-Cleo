@@ -150,8 +150,11 @@ const fighterProfileImg = document.getElementById('fighter-profile-img');
 const fighterProfileRank = document.getElementById('fighter-profile-rank');
 const fighterProfileName = document.getElementById('fighter-profile-name');
 const fighterProfileRating = document.getElementById('fighter-profile-rating');
+const fighterProfileRatingLabel = document.getElementById('fighter-profile-rating-label');
 const fighterProfileRecord = document.getElementById('fighter-profile-record');
+const fighterProfileTabs = document.getElementById('fighter-profile-tabs');
 const fighterProfileTiles = document.getElementById('fighter-profile-tiles');
+const myProfileBtn = document.getElementById('my-profile');
 const openInstructionsBtn = document.getElementById('open-instructions');
 const gameInstructionsBtn = document.getElementById('game-instructions');
 const trainingSwitch = document.getElementById('training-switch');
@@ -514,7 +517,11 @@ net.on('appError', (msg) => {
 });
 
 net.on('leaderboard', renderLeaderboard);
-net.on('profile', (profile) => achievementsUi.setProfile(profile));
+net.on('profile', (profile) => {
+  achievementsUi.setProfile(profile);
+  if (myProfileBtn) myProfileBtn.hidden = !profile?.id;
+  if (openProfileId && openProfileId === profile?.id) renderProfile(openProfileId);
+});
 net.on('achievementStats', (stats) => achievementsUi.setAchievementStats(stats));
 net.on('achievementUnlocked', (msg) => achievementsUi.unlock(msg.achievements ?? [], msg.profile ?? null));
 
@@ -2133,7 +2140,7 @@ function renderRoundResults(match) {
   const podium = Array.isArray(match.roundResult?.podium)
     ? match.roundResult.podium
     : match.roundResult?.mvp ? [{ ...match.roundResult.mvp, rank: 1 }] : [];
-  const ffaTopKills = Math.max(0, Number(podium[0]?.kills) || 0);
+  const ffaTopKills = Math.max(0, Number((ffaWinner ?? podium[0])?.kills) || 0);
 
   roundResults.dataset.winner = winner || 'draw';
   roundResults.style.setProperty('--winner-bg', winner ? `${winnerColor}0.14)` : 'rgba(255,209,102,0.14)');
@@ -2177,6 +2184,10 @@ function resultPodiumCard(player, index, freeForAll = false) {
   const kills = Math.max(0, Number(player?.kills) || 0);
   const deaths = Math.max(0, Number(player?.deaths) || 0);
   const damage = Math.max(0, Number(player?.damageDealt) || 0);
+  const points = Math.max(0, Number(player?.points) || 0);
+  const healing = Math.max(0, Number(player?.contribution?.healing) || 0);
+  const protection = Math.max(0, Number(player?.contribution?.protection) || 0);
+  const buffDamage = Math.max(0, Number(player?.contribution?.buffDamage) || 0);
   return `
     <article class="podium-entry rank-${rank}" data-team="${team}">
       <div class="podium-card">
@@ -2184,9 +2195,10 @@ function resultPodiumCard(player, index, freeForAll = false) {
         <div class="podium-art">${podiumFighterArt(team, teamName)}</div>
         <div class="podium-identity"><small>${teamName}</small><strong>${escapeHtml(player?.name || 'Unknown fighter')}</strong></div>
         <div class="podium-stats">
+          <div class="podium-stat"><b>${points}</b><span>Points</span></div>
           <div class="podium-stat"><b>${kills}</b><span>Kills</span></div>
-          <div class="podium-stat"><b>${deaths}</b><span>Deaths</span></div>
           <div class="podium-stat"><b>${damage}</b><span>Damage</span></div>
+          <div class="podium-stat" title="Healing ${healing} · Protection ${protection} · Buff ${buffDamage} · Deaths ${deaths}"><b>${healing + protection + buffDamage}</b><span>Support</span></div>
         </div>
       </div>
       <div class="podium-plinth" aria-hidden="true"><strong>${rank}</strong></div>
@@ -2802,12 +2814,14 @@ function escapeHtml(text) {
 
 function renderLeaderboard(entries) {
   if (!boardBody) return;
+  const seasonLabel = document.querySelector('.leaderboard-sub');
+  if (seasonLabel) seasonLabel.textContent = entries[0]?.season ? `Season ${entries[0].season}` : 'Historical standings';
   leaderboardEntries = new Map(entries.map((entry, index) => [entry.id, { ...entry, rank: index + 1 }]));
 
   if (!entries.length) {
     boardBody.innerHTML = '<div class="lb-empty">No stats yet.</div>';
     hidePlayerCard();
-    if (openProfileId) closeProfile();
+    if (openProfileId && openProfileId !== net.profile?.id) closeProfile();
     return;
   }
 
@@ -2834,13 +2848,14 @@ function renderLeaderboard(entries) {
 
   // Halla en oppen profil i synk med farsk leaderboard-data.
   if (openProfileId) {
-    if (leaderboardEntries.has(openProfileId)) renderProfile(openProfileId);
+    if (leaderboardEntries.has(openProfileId) || openProfileId === net.profile?.id) renderProfile(openProfileId);
     else closeProfile();
   }
 }
 
 function initPlayerCard() {
   if (!boardBody) return;
+  myProfileBtn?.addEventListener('click', () => openProfile(net.profile?.id ?? net.profileId));
 
   boardBody.addEventListener('pointerover', (e) => {
     const row = e.target.closest('.lb-row');
@@ -2968,40 +2983,125 @@ function positionPlayerCard(row) {
 }
 
 function openProfile(profileId) {
-  const entry = leaderboardEntries.get(profileId);
+  const entry = profileId === net.profile?.id ? net.profile : leaderboardEntries.get(profileId);
   if (!entry || !fighterProfile) return;
 
   hidePlayerCard();
   openProfileId = profileId;
+  openProfilePeriod = 'total';
   renderProfile(profileId);
   fighterProfile.hidden = false;
   globalLobby.hidden = true;
 }
 
+let openProfilePeriod = 'total';
+
+fighterProfileTabs?.addEventListener('click', (event) => {
+  const tab = event.target.closest('[data-profile-period]');
+  if (!tab || !fighterProfileTabs.contains(tab)) return;
+  openProfilePeriod = tab.dataset.profilePeriod;
+  renderProfile(openProfileId);
+});
+
+fighterProfileTabs?.addEventListener('keydown', (event) => {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+  const tabs = [...fighterProfileTabs.querySelectorAll('[role="tab"]')];
+  const index = tabs.indexOf(document.activeElement);
+  if (index < 0) return;
+  event.preventDefault();
+  const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1
+    : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+  tabs[next].click();
+  fighterProfileTabs.querySelector(`[data-profile-period="${openProfilePeriod}"]`)?.focus();
+});
+
 function renderProfile(profileId) {
-  const entry = leaderboardEntries.get(profileId);
+  const entry = profileId === net.profile?.id ? net.profile : leaderboardEntries.get(profileId);
   if (!entry || !fighterProfile) return;
 
-  const kills = Number(entry.kills) || 0;
-  const deaths = Number(entry.deaths) || 0;
+  const kills = Number(entry.allTimeKills ?? entry.kills) || 0;
+  const deaths = Number(entry.allTimeDeaths ?? entry.deaths) || 0;
 
   fighterProfile.style.setProperty('--profile-accent', fighterAccent(entry.fav));
   fighterProfileImg.src = fighterAsset(entry.fav);
-  fighterProfileRank.textContent = `Rank ${entry.rank ?? '-'} · ${sideLabel(entry.fav)}`;
+  fighterProfileRank.textContent = `Rank ${leaderboardEntries.get(profileId)?.rank ?? entry.rank ?? '-'} · ${sideLabel(entry.fav)}`;
   fighterProfileName.textContent = entry.n;
-  fighterProfileRating.textContent = String(Number(entry.pts) || 0);
-  fighterProfileRecord.textContent = `${kills} kills · ${deaths} deaths`;
+  const allTimePoints = Number(entry.allTimePts ?? entry.pts) || 0;
+  const seasons = entry.stats?.seasons ?? entry.seasons ?? {};
+  const lifetimeSupport = Object.values(seasons).reduce((total, counters) => {
+    for (const key of ['assists', 'healing', 'protection', 'buffDamage']) total[key] += Math.max(0, Number(counters?.[key]) || 0);
+    return total;
+  }, { assists: 0, healing: 0, protection: 0, buffDamage: 0 });
+  const support = lifetimeSupport;
+  const supportPeriod = 'all seasons';
+  const seasonIds = [...new Set([entry.season, ...Object.keys(seasons), ...(entry.seasonHistory ?? []).map((season) => season.id)])]
+    .filter((id) => /^\d+$/.test(String(id)) && Number(id) >= 2)
+    .sort((a, b) => Number(b) - Number(a));
+  const periods = ['total', ...seasonIds, ...(Number(entry.legacyPts) > 0 ? ['1'] : [])];
+  if (!periods.includes(openProfilePeriod)) openProfilePeriod = 'total';
+  const tabsHtml = periods.map((period) => `
+    <button type="button" role="tab" data-profile-period="${period}" aria-selected="${period === openProfilePeriod}" tabindex="${period === openProfilePeriod ? 0 : -1}" class="${period === openProfilePeriod ? 'active' : ''}">${period === 'total' ? 'All time' : `Season ${period}`}</button>
+  `).join('');
+  if (fighterProfileTabs.innerHTML !== tabsHtml) fighterProfileTabs.innerHTML = tabsHtml;
 
-  const tiles = [
-    { k: 'Points', v: Number(entry.pts) || 0, sub: 'this season' },
+  let tiles;
+  if (openProfilePeriod === 'total') {
+    fighterProfileRating.textContent = String(allTimePoints);
+    fighterProfileRatingLabel.textContent = 'all-time pts';
+    fighterProfileRecord.textContent = `${kills} kills · ${deaths} deaths`;
+    tiles = [
+    { k: 'All-time points', v: allTimePoints, sub: 'including historical kills' },
+    { k: 'Assists', v: Number(support.assists) || 0, sub: supportPeriod },
+    { k: 'Healing', v: Number(support.healing) || 0, sub: `effective HP · ${supportPeriod}` },
+    { k: 'Protection', v: Number(support.protection) || 0, sub: `damage absorbed · ${supportPeriod}` },
+    { k: 'Buff impact', v: Number(support.buffDamage) || 0, sub: `extra damage · ${supportPeriod}` },
+    { k: 'Historical points', v: Number(entry.legacyPts) || 0, sub: 'before season 2 · 50 pts per kill' },
     { k: 'Kills', v: kills, sub: 'total' },
     { k: 'Deaths', v: deaths, sub: 'total' },
+    { k: 'Damage', v: Number(entry.allTimeStats?.damage ?? entry.stats?.combat?.damageDealt ?? Object.values(seasons).reduce((sum, counters) => sum + (Number(counters.damage) || 0), 0)) || 0, sub: 'all time' },
+    { k: 'Matches', v: Number(entry.allTimeStats?.matches ?? entry.stats?.matches?.played) || 0, sub: 'all time' },
+    { k: 'Wins', v: Number(entry.allTimeStats?.wins ?? entry.stats?.matches?.wins) || 0, sub: 'all time' },
     { k: 'K/D', v: killDeathRatio(kills, deaths), sub: 'ratio' },
-    { k: 'Play time', v: formatPlayTime(entry.ms), sub: 'in arena' },
+    { k: 'Play time', v: formatPlayTime(entry.allTimeMs ?? entry.ms), sub: 'in arena' },
     { k: 'Main', v: sideLabel(entry.fav), sub: 'favorite fighter' },
     { k: 'Prey', v: entry.prey?.name ?? '-', sub: entry.prey ? `${entry.prey.count} kills` : 'none yet' },
     { k: 'Nemesis', v: entry.nemesis?.name ?? '-', sub: entry.nemesis ? `${entry.nemesis.count} deaths` : 'none yet' },
-  ];
+    ];
+  } else if (openProfilePeriod === '1') {
+    const points = Number(entry.legacyPts) || 0;
+    const historicalKills = Math.max(0, Number(entry.legacyKills) || Math.floor(points / 50));
+    fighterProfileRating.textContent = String(points);
+    fighterProfileRatingLabel.textContent = 'historical pts';
+    fighterProfileRecord.textContent = `${historicalKills} historical kills`;
+    tiles = [
+      { k: 'Historical points', v: points, sub: 'before season 2' },
+      { k: 'Historical kills', v: historicalKills, sub: '50 points per kill' },
+      { k: 'Other statistics', v: '—', sub: 'not tracked by season before season 2' },
+    ];
+  } else {
+    const id = openProfilePeriod;
+    const counters = seasons[id] ?? (entry.season === id ? entry.contribution : null) ?? {};
+    const points = Number((entry.seasonHistory ?? []).find((season) => season.id === id)?.pts
+      ?? (entry.season === id ? entry.seasonPts ?? entry.pts : 0)) || 0;
+    const current = entry.season === id;
+    const periodLabel = `season ${id}`;
+    fighterProfileRating.textContent = String(points);
+    fighterProfileRatingLabel.textContent = `${periodLabel} pts`;
+    fighterProfileRecord.textContent = `${Number(counters.kills) || 0} kills · ${Number(counters.deaths) || 0} deaths`;
+    tiles = [
+      { k: 'Points', v: points, sub: current ? 'current season' : 'season total' },
+      { k: 'Kills', v: Number(counters.kills) || 0, sub: periodLabel },
+      { k: 'Deaths', v: Number(counters.deaths) || 0, sub: periodLabel },
+      { k: 'K/D', v: killDeathRatio(Number(counters.kills) || 0, Number(counters.deaths) || 0), sub: periodLabel },
+      { k: 'Assists', v: Number(counters.assists) || 0, sub: periodLabel },
+      { k: 'Damage', v: Number(counters.damage) || 0, sub: 'effective HP' },
+      { k: 'Healing', v: Number(counters.healing) || 0, sub: 'ally HP restored' },
+      { k: 'Protection', v: Number(counters.protection) || 0, sub: 'ally damage absorbed' },
+      { k: 'Buff impact', v: Number(counters.buffDamage) || 0, sub: 'extra ally damage' },
+      { k: 'Matches', v: Number(counters.matches) || 0, sub: periodLabel },
+      { k: 'Wins', v: Number(counters.wins) || 0, sub: periodLabel },
+    ];
+  }
 
   fighterProfileTiles.innerHTML = tiles
     .map(

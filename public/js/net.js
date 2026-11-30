@@ -456,6 +456,11 @@ export class Net {
         e.prey?.name,
         e.prey?.count,
         e.fav,
+        e.allTimeMs,
+        e.allTimeKills,
+        e.allTimeDeaths,
+        e.allTimeStats,
+        e.seasons,
         e.stats,
         e.achievements,
       ]),
@@ -464,7 +469,21 @@ export class Net {
     this.leaderboard = list;
     this.leaderboardSig = sig;
     const own = this.profileId ? list.find((entry) => entry.id === this.profileId) : null;
-    if (own) this.setProfile(own);
+    if (own && this.profile?.id === own.id) this.setProfile({
+      ...this.profile,
+      pts: own.allTimePts,
+      legacyPts: own.legacyPts,
+      legacyKills: own.legacyKills,
+      kills: own.allTimeKills ?? own.kills,
+      deaths: own.allTimeDeaths ?? own.deaths,
+      ms: own.allTimeMs ?? own.ms,
+      allTimeStats: own.allTimeStats,
+      seasonPts: own.pts,
+      season: own.season,
+      contribution: own.contribution,
+      seasonHistory: own.seasonHistory,
+      stats: { ...this.profile.stats, seasons: own.seasons ?? this.profile.stats?.seasons ?? {} },
+    });
     this.emit('leaderboard', list);
   }
 

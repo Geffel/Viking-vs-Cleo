@@ -34,6 +34,7 @@ import { FIGHTER_IMPLEMENTATIONS } from './fighters.js';
 import { clamp, overlaps, randInt, round, LONG_RANGE_FRAC, FULL_CHARGE_FRAC } from './combat-utils.js';
 import { updateKaida, parryKaida } from './kaida.js';
 import { updateDiora, updateDioraImpacts } from './diora.js';
+import { addContribution, freshContribution, contributionPoints, seasonAt } from './contribution-points.js';
 
 let nextId = 1;
 let nextGameId = 1;
@@ -51,6 +52,7 @@ const freshMatchStats = () => ({
   backstabHits: 0,
   damageDealt: 0,
   damageTaken: 0,
+  contribution: freshContribution(),
   powerups: 0,
   abilityUses: {},
   comboFinishers: 0,
@@ -73,6 +75,9 @@ export class Game {
     // Traningslaget kapar langa cooldowns. 0 = inget tak, spelet som vanligt.
     this.abilityCooldownCap = Math.max(0, Number(abilityCooldownCap) || 0);
     this.startedAt = this.now();
+    // A round belongs to the season in which it started. This keeps its HUD,
+    // result and persisted counters together if midnight passes mid-round.
+    this.season = seasonAt(this.startedAt);
     this.powerupSpawns = layout.powerupSpawns ?? POWERUP_SPAWNS;
     this.players = new Map();
     // Unlike players, this list keeps fighters who disconnect before the
@@ -112,11 +117,14 @@ export class Game {
     this.nextProjectileId = 1;
     this.nextPowerupAt = this.now() + POWERUP.firstSpawnMs;
     this.startedAt = this.now();
+    this.season = seasonAt(this.startedAt);
     this.firstKillDone = false;
   }
 
   markStarted(t = this.now()) {
     this.startedAt = t;
+    this.season = seasonAt(t);
+    for (const player of this.players.values()) player.seasonId = this.season?.id ?? null;
   }
 
   // ---------------------------------------------------------------- spelare
@@ -140,6 +148,7 @@ export class Game {
       name,
       clientId: identity.clientId ?? null,
       profileId: identity.profileId ?? 0,
+      seasonId: this.season?.id ?? null,
       team,
       battleTeam: BATTLE_TEAM_IDS.includes(identity.battleTeam)
         ? identity.battleTeam
@@ -157,6 +166,7 @@ export class Game {
       dead: false,
       respawnAt: 0,
       kills: 0,
+      legacyKills: 0,
       deaths: 0,
       input: { left: false, right: false },
       cd: baseCooldowns(), // absoluta tidsstamplar (ms) nar formagan ar redo
@@ -197,11 +207,15 @@ export class Game {
       dioraLink: 'none',
       dioraShieldHp: 0,
       dioraShieldUntil: 0,
+      dioraShieldOwnerId: 0,
       dioraBuffUntil: 0,
+      dioraBuffOwnerId: 0,
       dioraStoredPowerup: '',
       dioraChannel: null,
       lastHitBy: 0,
       lastHitAt: 0,
+      recentContributors: new Map(),
+      recentSupport: new Map(),
       comboSeq: [], // melee-platser som traffat i rad, senaste sist
       comboAt: 0, // nar den senaste traffen i kedjan landade
       bot: false, // serverstyrd traningsdocka eller prestandabot
@@ -366,7 +380,10 @@ export class Game {
   }
 
   stat(kind, data = {}) {
-    this.events.push({ k: kind, t: this.now(), ...data });
+    const event = { k: kind, t: this.now(), seasonId: this.season?.id ?? null, ...data };
+    this.events.push(event);
+    const player = this.players.get(event.player?.playerId);
+    if (player) addContribution(player.stats.contribution, event);
   }
 
   playerRef(p) {
@@ -462,9 +479,13 @@ export class Game {
     p.dioraLink = 'none';
     p.dioraShieldHp = 0;
     p.dioraShieldUntil = 0;
+    p.dioraShieldOwnerId = 0;
     p.dioraBuffUntil = 0;
+    p.dioraBuffOwnerId = 0;
     p.dioraStoredPowerup = '';
     p.dioraChannel = null;
+    p.recentContributors.clear();
+    p.recentSupport.clear();
     // Historiken nollstalls: en spawn ar ett hopp i rummet, och att interpolera
     // over det skulle ge traffkontrollen positioner spelaren aldrig varit pa.
     p.history.length = 0;
@@ -1471,19 +1492,36 @@ export class Game {
     // Flugsvampen: den som ar berserk slar hardare - och tar mer stryk sjalv.
     const berserk = ABILITY_TUNING.mushrooms;
     if (sourceHadBerserk) amount = Math.round(amount * berserk.dealtMul);
+    let withoutDiora = amount;
     if (sourceHadDioraBuff) amount = Math.round(amount * ABILITY_TUNING.diora.tonicMul);
-    if (targetHadBerserk) amount = Math.round(amount * berserk.takenMul);
+    if (targetHadBerserk) {
+      amount = Math.round(amount * berserk.takenMul);
+      withoutDiora = Math.round(withoutDiora * berserk.takenMul);
+    }
 
     // Traff i ryggen (angriparen ar pa targetens baksida) gor extra skada.
     const fromBehind = !noDamageModifiers && (source.x - target.x) * target.facing < 0;
-    if (fromBehind) amount = Math.round(amount * BACKSTAB.mul);
+    if (fromBehind) {
+      amount = Math.round(amount * BACKSTAB.mul);
+      withoutDiora = Math.round(withoutDiora * BACKSTAB.mul);
+    }
 
     // Kritisk traff sist av allt, sa att den forstarker allt annat.
     const crit = !noDamageModifiers && this.rng() < CRIT.chance;
-    if (crit) amount = Math.round(amount * CRIT.mul);
+    if (crit) {
+      amount = Math.round(amount * CRIT.mul);
+      withoutDiora = Math.round(withoutDiora * CRIT.mul);
+    }
+
+    const shieldBefore = target.dioraShieldHp > 0 && t < target.dioraShieldUntil ? target.dioraShieldHp : 0;
 
     if (target.dioraShieldHp > 0 && t < target.dioraShieldUntil) {
       const absorbed = Math.min(target.dioraShieldHp, amount);
+      const shieldOwner = this.players.get(target.dioraShieldOwnerId);
+      if (absorbed > 0 && shieldOwner && shieldOwner.id !== target.id && !this.isEnemy(shieldOwner, target)) {
+        this.stat('absorb', { player: this.playerRef(shieldOwner), target: this.playerRef(target), amount: absorbed, self: false });
+        target.recentSupport.set(shieldOwner.id, t);
+      }
       target.dioraShieldHp -= absorbed;
       amount -= absorbed;
       this.fx.push({
@@ -1510,6 +1548,16 @@ export class Game {
 
     source.stats.hits++;
     source.stats.damageDealt += actualDamage;
+    if (actualDamage > 0 && this.isEnemy(source, target)) target.recentContributors.set(source.id, t);
+    const tonicOwner = this.players.get(source.dioraBuffOwnerId);
+    if (actualDamage > 0 && sourceHadDioraBuff && tonicOwner && tonicOwner.id !== source.id && !this.isEnemy(tonicOwner, source)) {
+      const withoutDioraHpDamage = Math.min(hpBefore, Math.max(0, withoutDiora - shieldBefore));
+      const extra = Math.max(0, actualDamage - withoutDioraHpDamage);
+      if (extra) {
+        this.stat('buff_damage', { player: this.playerRef(tonicOwner), target: this.playerRef(source), amount: extra, self: false });
+        source.recentSupport.set(tonicOwner.id, t);
+      }
+    }
     if (crit) source.stats.critHits++;
     if (fromBehind) source.stats.backstabHits++;
     if (!source.stats.firstDamageAt) source.stats.firstDamageAt = t;
@@ -1631,8 +1679,23 @@ export class Game {
     if (this.isEnemy(killer, victim)) {
       killer.kills++;
       killer.stats.kills++;
+      if (!this.season) killer.legacyKills++;
       if (this.gameMode !== GAME_MODES.freeForAll && Object.hasOwn(this.score, killer.battleTeam)) this.score[killer.battleTeam]++;
+      const damageAssists = [...victim.recentContributors]
+        .filter(([id, at]) => id !== killer.id && t - at <= RECENT_HIT_MS && t >= at)
+        .map(([id]) => id);
+      const supportAssists = [...killer.recentSupport]
+        .filter(([id, at]) => id !== killer.id && t - at <= RECENT_HIT_MS && t >= at)
+        .map(([id]) => id);
+      for (const id of new Set([...damageAssists, ...supportAssists])) {
+        const helper = this.players.get(id);
+        if (helper && !helper.bot && (damageAssists.includes(id) || !this.isEnemy(helper, killer))) {
+          this.stat('assist', { player: this.playerRef(helper), victim: this.playerRef(victim) });
+        }
+      }
     }
+    victim.recentContributors.clear();
+    victim.recentSupport.clear();
     const credited = this.isEnemy(killer, victim);
     const firstInMatch = credited && !this.firstKillDone;
     if (firstInMatch) this.firstKillDone = true;
@@ -1720,6 +1783,7 @@ export class Game {
         cs: combo ? combo.steps : 0, // hur manga steg som sitter
         cw: combo ? Math.max(0, Math.round(p.comboAt + COMBO.windowMs - t)) : 0, // ms kvar att fortsatta
         k: p.kills,
+        cp: this.season ? contributionPoints(p.stats.contribution, this.season.id) : undefined,
         de: p.deaths,
         rs: p.dead ? Math.max(0, p.respawnAt - t) : 0,
         cd: cooldownSnapshot(p, t),

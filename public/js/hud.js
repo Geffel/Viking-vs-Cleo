@@ -121,6 +121,11 @@ export class Hud {
       viking: document.getElementById('score-viking'),
     };
     this.scoreboard = document.getElementById('scoreboard');
+    this.contributionHud = document.getElementById('contribution-hud');
+    this.contributionPoints = document.getElementById('contribution-points');
+    this.contributionGain = document.getElementById('contribution-gain');
+    this.lastContributionPoints = null;
+    this.contributionGainTimer = 0;
     this.scoreTeams = {
       cleo: this.score.cleo?.closest('.team'),
       viking: this.score.viking?.closest('.team'),
@@ -351,6 +356,21 @@ export class Hud {
   }
 
   updateSelf(me) {
+    const contributionActive = !!me && Number.isFinite(Number(me.cp));
+    if (this.contributionHud) this.contributionHud.hidden = !contributionActive;
+    if (this.contributionPoints && contributionActive) {
+      const points = Math.max(0, Number(me.cp) || 0);
+      this.contributionPoints.textContent = String(points);
+      if (this.lastContributionPoints !== null && points > this.lastContributionPoints && this.contributionGain) {
+        this.contributionGain.textContent = `+${points - this.lastContributionPoints}`;
+        this.contributionGain.classList.remove('earned');
+        void this.contributionGain.offsetWidth;
+        this.contributionGain.classList.add('earned');
+        clearTimeout(this.contributionGainTimer);
+        this.contributionGainTimer = setTimeout(() => { this.contributionGain.textContent = ''; }, 1500);
+      }
+      this.lastContributionPoints = points;
+    } else if (!contributionActive) this.lastContributionPoints = null;
     const dead = !!me?.d;
     this.respawn.hidden = !dead;
     if (dead) this.respawnTimer.textContent = (me.rs / 1000).toFixed(1);

@@ -1,6 +1,7 @@
 import { ACHIEVEMENTS, evaluateAchievements } from '../shared/achievements.js';
 import { GAME_MODES } from '../shared/constants.js';
 import { normalizeProfileId, resolveProfileReference } from './profile-ids.js';
+import { addContribution, freshContribution, sanitizeContribution, seasonAt } from './contribution-points.js';
 
 const CONTROL_CHARS = new RegExp('[\\u0000-\\u001f\\u007f]', 'g');
 
@@ -10,6 +11,7 @@ export function freshProfileAchievements() {
 
 export function freshProfileStats() {
   return {
+    seasons: {},
     matches: {
       played: 0, wins: 0, losses: 0, draws: 0, bestKills: 0, bestCritHits: 0,
       bestPowerups: 0, flawless3KillMatches: 0, byMap: {}, mapVotes: {}, unanimousMapVotes: 0,
@@ -45,6 +47,9 @@ export function ensureProfileAchievements(profile) {
 export function sanitizeProfileStats(raw) {
   const stats = freshProfileStats();
   mergeStats(stats, raw);
+  for (const [id, value] of Object.entries(raw?.seasons ?? {})) {
+    if (/^\d+$/.test(id) && Number(id) >= 2) stats.seasons[id] = sanitizeContribution(value);
+  }
   stats.matches.byMap = sanitizeMapStats(raw?.matches?.byMap);
   stats.matches.mapVotes = sanitizePlainCounterMap(raw?.matches?.mapVotes);
   stats.combat.killsByCause = sanitizePlainCounterMap(raw?.combat?.killsByCause);
@@ -138,6 +143,9 @@ export class ProfileStatistics {
     const winner = freeForAll ? null : score.cleo === score.viking ? null : score.cleo > score.viking ? 'cleo' : 'viking';
     const winnerProfileId = freeForAll ? normalizeProfileId(match.roundResult?.winnerPlayer?.profileId) : null;
     const mapId = match.selectedMap || matchGame.mapId || 'unknown';
+    const season = Object.hasOwn(matchGame, 'season')
+      ? matchGame.season
+      : seasonAt(matchGame.startedAt ?? (typeof matchGame.now === 'function' ? matchGame.now() : Date.now()));
     for (const player of matchGame.players.values()) {
       const profile = this.getProfileById(player.profileId);
       if (!profile) continue;
@@ -149,6 +157,11 @@ export class ProfileStatistics {
         ? winnerProfileId === null ? 'draws' : normalizeProfileId(player.profileId) === winnerProfileId ? 'wins' : 'losses'
         : !winner ? 'draws' : (player.battleTeam ?? player.team) === winner ? 'wins' : 'losses';
       stats.matches[result]++;
+      if (season) {
+        const counters = stats.seasons[season.id] ??= freshContribution();
+        counters.matches++;
+        if (result === 'wins') counters.wins++;
+      }
       map[result]++;
       stats.matches.bestKills = Math.max(stats.matches.bestKills, player.kills);
       stats.matches.bestCritHits = Math.max(stats.matches.bestCritHits, player.stats?.critHits ?? 0);
@@ -183,6 +196,13 @@ export class ProfileStatistics {
     const source = this.#profile(event?.player);
     const target = this.#profile(event?.target ?? event?.victim);
     const touch = (profile) => { if (profile) changed.add(profile); return profile; };
+    const seasonId = eventSeasonId(event);
+    const season = seasonId ? { id: seasonId } : null;
+    if (season && source) {
+      const stats = ensureProfileStats(source);
+      const counters = stats.seasons[season.id] ??= freshContribution();
+      if (addContribution(counters, event)) changed.add(source);
+    }
     switch (event?.k) {
       case 'hit': {
         if (touch(source)) {
@@ -226,6 +246,7 @@ export class ProfileStatistics {
         if (touch(target)) {
           const stats = ensureProfileStats(target);
           stats.combat.deaths++;
+          if (season) (stats.seasons[season.id] ??= freshContribution()).deaths++;
           increment(stats.combat.deathsByCause, event.cause || 'unknown');
           if (event.victimHadBerserk) stats.combat.deathsWhileBerserk++;
         }
@@ -245,6 +266,11 @@ export class ProfileStatistics {
         if (touch(source)) {
           const stats = ensureProfileStats(source);
           stats.powerups.total++; increment(stats.powerups.byKind, event.kind);
+          if (season) {
+            const counters = stats.seasons[season.id] ??= freshContribution();
+            counters.powerups++;
+            if (event.kind === 'kebab') counters.kebabs++;
+          }
           if (event.kind === 'pizza' && event.lowHp) stats.powerups.pizzaLowHp++;
           if (event.center) stats.powerups.centerPickups++;
         }
@@ -275,6 +301,13 @@ function profileViewForAchievements(profile) {
 }
 
 function positive(value) { return Math.max(0, Number(value) || 0); }
+function eventSeasonId(event) {
+  if (Object.hasOwn(event ?? {}, 'seasonId')) {
+    const id = String(event?.seasonId ?? '');
+    return /^\d+$/.test(id) && Number(id) >= 2 ? id : null;
+  }
+  return seasonAt(event?.t)?.id ?? null;
+}
 function cleanKey(value, max = 48) { return String(value ?? '').replace(CONTROL_CHARS, '').trim().slice(0, max); }
 function increment(object, key, amount = 1) { const id = cleanKey(key); if (id) object[id] = positive(object[id]) + amount; }
 function sumCounterMap(map) { return Object.values(map ?? {}).reduce((sum, value) => sum + positive(value), 0); }

@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/css/style.css?v=11" />
+    <link rel="stylesheet" href="/css/style.css?v=12" />
   </head>
   <body>
     <div id="stage">
@@ -21,6 +21,7 @@
           <div class="team cleo"><span class="label">Team 1</span><span class="pts" id="score-cleo">0</span></div>
           <div class="match-clock" id="match-clock" aria-label="Match timer" hidden>6:00</div>
           <div class="team viking"><span class="pts" id="score-viking">0</span><span class="label">Team 2</span></div>
+          <div id="contribution-hud" hidden><strong id="contribution-points">0</strong> pts <em id="contribution-gain"></em></div>
         </div>
 
         <div id="killfeed"></div>
@@ -169,7 +170,7 @@
               </div>
             </div>
             <div class="screen-actions">
-              <a class="screen-link" href="/leaderboard.html" target="_blank" rel="noopener">Leaderboard</a>
+              <button id="my-profile" class="screen-link" type="button" hidden>Profile</button>
               <a id="admin-panel-link" class="screen-link" href="/admin" hidden>Admin</a>
               <button id="open-achievements" type="button">Achievements</button>
               <button id="open-settings" type="button">Settings</button>
@@ -212,12 +213,15 @@
                 <div class="profile-hero-name" id="fighter-profile-name">Fighter</div>
                 <div class="profile-hero-rating">
                   <span id="fighter-profile-rating">0</span>
-                  <span class="profile-hero-rating-label">rating pts</span>
+                  <span class="profile-hero-rating-label" id="fighter-profile-rating-label">all-time pts</span>
                 </div>
                 <div class="profile-hero-record" id="fighter-profile-record">0 kills · 0 deaths</div>
               </div>
             </div>
-            <div class="profile-tiles" id="fighter-profile-tiles"></div>
+            <div class="profile-details">
+              <div class="profile-tabs" id="fighter-profile-tabs" role="tablist" aria-label="Profile statistics period"></div>
+              <div class="profile-tiles" id="fighter-profile-tiles" role="tabpanel"></div>
+            </div>
           </div>
         </section>
 

@@ -52,6 +52,40 @@ try {
     waitForVisible(viking, '#create-match', 'Viking ska se den globala lobbyn.'),
   ]);
 
+  await waitForVisible(cleo, '#my-profile', 'Den egna profilen ska vara tillgänglig.');
+  await cleo.waitForFunction(() => window.vvc.net.leaderboard.length > 0);
+  assert.ok(await cleo.evaluate(() => window.vvc.net.profile?.stats?.combat),
+    'topplistan får inte ersätta den fullständiga egna profilen');
+  await cleo.locator('#my-profile').click();
+  await waitForVisible(cleo, '#fighter-profile', 'Den egna profilen ska öppnas.');
+  assert.match(await cleo.locator('#fighter-profile-tiles').textContent(), /All-time points/);
+  assert.equal(await cleo.locator('#fighter-profile-tabs [aria-selected="true"]').textContent().then((s) => s.trim()), 'All time');
+  await cleo.evaluate(() => window.vvc.net.setProfile({
+    ...window.vvc.net.profile,
+    stats: {
+      ...window.vvc.net.profile.stats,
+      seasons: {
+        '2': { kills: 2, deaths: 1, assists: 3, damage: 40, healing: 20, protection: 10, buffDamage: 5, matches: 2, wins: 1 },
+        '3': { kills: 1, deaths: 0, assists: 2, damage: 30, healing: 15, protection: 5, buffDamage: 0, matches: 1, wins: 1 },
+      },
+    },
+    legacyPts: 850,
+    legacyKills: 17,
+    seasonHistory: [{ id: '3', pts: 100 }, { id: '2', pts: 200 }],
+  }));
+  assert.equal(await cleo.locator('#fighter-profile-tabs [role="tab"]').count(), 4);
+  await cleo.locator('#fighter-profile-tabs [data-profile-period="2"]').click();
+  assert.match(await cleo.locator('#fighter-profile-tiles').textContent(), /3[\s\S]*Assists|Assists[\s\S]*3/);
+  assert.match(await cleo.locator('#fighter-profile-record').textContent(), /2 kills.*1 deaths/);
+  await cleo.locator('#fighter-profile-tabs [data-profile-period="3"]').click();
+  assert.match(await cleo.locator('#fighter-profile-record').textContent(), /1 kills.*0 deaths/);
+  await cleo.locator('#fighter-profile-tabs [data-profile-period="1"]').click();
+  assert.match(await cleo.locator('#fighter-profile-tiles').textContent(), /850[\s\S]*Historical points|Historical points[\s\S]*850/);
+  assert.match(await cleo.locator('#fighter-profile-record').textContent(), /17 historical kills/);
+  await cleo.locator('#fighter-profile-tabs [data-profile-period="total"]').click();
+  assert.match(await cleo.locator('#fighter-profile-tiles').textContent(), /All-time points/);
+  await cleo.locator('#fighter-profile-back').click();
+
   await cleo.locator('#create-match').click();
   await waitForVisible(cleo, '#match-room', 'Varden ska komma till matchlobbyn.');
   await cleo.locator('#shared-screen-toggle').click();

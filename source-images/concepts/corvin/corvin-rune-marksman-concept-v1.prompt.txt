@@ -1,0 +1,12 @@
+Use case: stylized-concept
+Asset type: full-body character concept reference for a 2D fantasy arena fighter and future pixel sprites
+Primary request: Create Corvin, a new male rune marksman. He is a lean, athletic human man around 38, calm and observant rather than grim, in a ready combat stance.
+Scene/backdrop: isolated character only
+Subject: full body, clean three-quarter side view facing screen-right. Corvin holds one unmistakable fantasy lever-action rune crossbow at hip height with both hands. The weapon has a compact dark wood and brass body, clear crossbow limbs and string, a rotating chamber with exactly three glowing cyan rune-bolt sockets, and a hooked metal cocking lever usable for melee. His left forearm has a reinforced aiming bracer. Short dark hair with subtle gray at the temples, neat short beard, no helmet. Outfit: fitted charcoal trousers and boots, practical short asymmetrical coat in oxidized teal, dark undershirt, brass fasteners, one restrained burgundy scarf tucked close to the neck. No cape, no long loose cloth.
+Style/medium: polished stylized fantasy game concept art, strong readable silhouette, moderately simplified shapes suitable for conversion into pixel art, crisp material separation
+Composition/framing: entire figure and entire weapon visible with comfortable margin, single character centered
+Lighting/mood: neutral studio lighting with a subtle cyan rune glow; clever, patient, controlled
+Color palette: charcoal #29313A, oxidized teal #2B6F70, brass #C99B45, rune cyan #6FF4E8, restrained burgundy #8F3F52
+Materials/textures: dark wood, aged brass, leather, woven coat fabric; limited micro-detail
+Constraints: exactly one male character; exactly one crossbow; preserve a simple animation-friendly costume; the crossbow must read as a crossbow, not a firearm; no text, no labels, no logo, no watermark, no border
+Avoid: gun silhouette, rifle, pistol, extra weapons, quiver, hood, cape, long coat tails, photorealism, chibi proportions, clutter, scenery

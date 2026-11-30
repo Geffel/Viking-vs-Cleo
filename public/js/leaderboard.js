@@ -12,12 +12,15 @@ const vikingBarEl = document.getElementById('leaderboard-viking-bar');
 const leadEl = document.getElementById('leaderboard-lead');
 const climberEl = document.getElementById('leaderboard-climber');
 const tickerEl = document.getElementById('leaderboard-ticker');
+const seasonEl = document.getElementById('leaderboard-season');
+const pointsLabelEl = document.getElementById('leaderboard-points-label');
 
 const LIVE_PHASES = new Set(['countdown', 'playing']);
 // "Recent" i rorelse-kolumnen och Top Climber betyder detta fonster. Utan det
 // mats allt mot sidladdningen och tavlan fryser efter nagra timmar uppe.
 const MOVEMENT_WINDOW_MS = 10 * 60 * 1000;
 const state = {
+  season: null,
   rows: [],
   matches: [],
   summary: null,
@@ -72,28 +75,45 @@ function onMessage(event) {
   if (typeof msg.serverNow === 'number') state.serverOffsetMs = msg.serverNow - Date.now();
 
   if (msg.t === 'welcome') {
-    applyData({ rows: msg.lb, matches: msg.matches, summary: msg.leaderboardSummary, serverNow: msg.serverNow });
+    applyData({ rows: msg.lb, matches: msg.matches, summary: msg.leaderboardSummary, season: msg.season, serverNow: msg.serverNow });
     return;
   }
 
   if (msg.t === 'lobby') {
-    applyData({ rows: msg.lb, matches: msg.matches, summary: msg.leaderboardSummary, serverNow: msg.serverNow });
+    applyData({ rows: msg.lb, matches: msg.matches, summary: msg.leaderboardSummary, season: msg.season, serverNow: msg.serverNow });
     return;
   }
 
   if (msg.t === 'leaderboard') {
-    applyData({ rows: msg.lb, matches: msg.matches, summary: msg.summary, serverNow: msg.serverNow });
+    applyData({ rows: msg.lb, matches: msg.matches, summary: msg.summary, season: msg.season, serverNow: msg.serverNow });
   }
 }
 
-function applyData({ rows = null, matches = null, summary = null, serverNow = null }) {
+function applyData({ rows = null, matches = null, summary = null, season = undefined, serverNow = null }) {
   if (Array.isArray(rows)) state.rows = rows;
+  if (season !== undefined) state.season = season;
+  else if (state.rows[0]?.season) state.season = { id: state.rows[0].season };
+  const seasonId = state.season?.id;
+  renderSeasonLabel(seasonId);
+  if (pointsLabelEl) pointsLabelEl.textContent = seasonId ? 'Season points' : 'Score';
   if (Array.isArray(matches)) state.matches = matches;
   state.summary = summary ?? deriveSummary(state.rows, state.matches);
   state.lastUpdateAt = typeof serverNow === 'number' ? serverNow : serverNowMs();
 
   updateMovementTrackers(state.rows);
   render();
+}
+
+function renderSeasonLabel(seasonId) {
+  if (!seasonEl) return;
+  if (!seasonId) {
+    seasonEl.textContent = 'Historical standings';
+    return;
+  }
+  const highlight = document.createElement('span');
+  highlight.className = 'gl-season-highlight';
+  highlight.textContent = `Season ${seasonId}`;
+  seasonEl.replaceChildren(highlight, ' / Live Standings');
 }
 
 function updateMovementTrackers(rows) {

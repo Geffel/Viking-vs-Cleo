@@ -307,7 +307,16 @@ async function trace(scenario, mutation = null) {
     const allEvents = [];
     function observe() {
       const { gameId, ...snapshot } = g.snapshot();
-      lastFrame = JSON.parse(JSON.stringify({ at: elapsed, ...snapshot, stats: [...g.players.values()].map(p => ({ id: p.id, ...p.stats })) }));
+      // Contribution telemetry is covered separately; keep the reviewed combat
+      // baseline focused on pre-existing movement, damage, FX and events.
+      snapshot.players = snapshot.players.map(({ cp, ...player }) => player);
+      snapshot.events = snapshot.events
+        .filter((event) => !['heal', 'absorb', 'buff_damage', 'assist'].includes(event.k))
+        .map(({ seasonId, ...event }) => event);
+      lastFrame = JSON.parse(JSON.stringify({ at: elapsed, ...snapshot, stats: [...g.players.values()].map(p => {
+        const { contribution, ...stats } = p.stats;
+        return { id: p.id, ...stats };
+      }) }));
       // JSON is hashed on EVERY tick and input boundary, including ordered FX,
       // events and projectile state. Summaries below stay readable in review.
       // Object property order is immaterial; array/event order is preserved.

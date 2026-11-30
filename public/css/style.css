@@ -232,6 +232,19 @@ a.gamepad-hover,
   display: none;
 }
 
+#contribution-hud {
+  border-left: 1px solid rgba(255, 255, 255, 0.18);
+  padding-left: 0.7em;
+  color: #ffd166;
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
+#contribution-hud[hidden] { display: none; }
+#contribution-hud em { color: #8ee69a; font-style: normal; font-weight: 700; }
+#contribution-hud em.earned { animation: contribution-gain 0.5s ease-out; }
+@keyframes contribution-gain { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
 /* FFA visar bara spelaren som ligger etta. Lagfargen foljer ledarens
    karaktar i stallet for den fasta vanster/hoger-positionen. */
 #scoreboard.free-for-all .label {
@@ -3201,6 +3214,44 @@ body {
   min-height: 0;
 }
 
+.profile-details {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.profile-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.profile-tabs button {
+  padding: 9px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-family: "Oswald", sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.profile-tabs button:hover,
+.profile-tabs button.active {
+  border-color: var(--profile-accent, var(--gold));
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.profile-tabs button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
 .profile-hero {
   position: relative;
   display: flex;
@@ -3281,7 +3332,7 @@ body {
 .profile-tiles {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  grid-auto-rows: 1fr;
+  grid-auto-rows: minmax(110px, auto);
   gap: 12px;
   min-height: 0;
 }
@@ -3445,7 +3496,8 @@ body {
 /* Author styles override the browser's default [hidden] rule. Keep the admin
    entry genuinely absent for non-admin sessions even though screen-link sets
    an explicit display mode. */
-#admin-panel-link[hidden] {
+#admin-panel-link[hidden],
+#my-profile[hidden] {
   display: none;
 }
 
@@ -9638,7 +9690,7 @@ body > .instructions-overlay.in-game {
   position: relative;
   z-index: 4;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(4, 7, 15, 0.96);
 }
