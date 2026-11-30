@@ -59,8 +59,8 @@ function aggregateParticipants(game) {
     current.deaths += nonNegativeInt(player.stats?.deaths ?? player.deaths);
     current.damageDealt += nonNegativeInt(player.stats?.damageDealt);
     const recorded = player.stats?.contribution;
-    const contribution = contributionPoints(recorded) > 0
-      ? recorded : { kills: player.stats?.kills ?? player.kills, damage: player.stats?.damageDealt };
+    const contribution = recorded
+      ?? { kills: player.stats?.kills ?? player.kills, damage: player.stats?.damageDealt };
     for (const field of Object.keys(current.contribution)) current.contribution[field] += nonNegativeInt(contribution[field]);
     current.points = season ? contributionPoints(current.contribution, season.id) : current.kills;
     rows.set(key, current);

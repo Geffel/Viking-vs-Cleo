@@ -8,6 +8,7 @@ import { ProfileStatistics, freshProfileStats, sanitizeProfileStats } from '../s
 import { buildRoundResult } from '../server/round-results.js';
 import { contributionPoints, lifetimePoints, seasonAt } from '../server/contribution-points.js';
 import { SqliteProfileDatabase } from '../server/sqlite-profile-database.js';
+import { advanceOpenArenaSeason } from '../server/season-rollover.js';
 
 const start = Date.parse('2026-11-30T23:00:00Z');
 const end = Date.parse('2027-02-28T23:00:00Z');
@@ -88,6 +89,46 @@ assert.equal(boundaryProfiles.get(1).stats.seasons['2'].kills, 1);
 assert.equal(boundaryProfiles.get(1).stats.seasons['2'].matches, 1);
 assert.equal(boundaryProfiles.get(1).stats.seasons['3'], undefined,
   'events and match result do not split across seasons');
+
+// The persistent direct-join arena advances independently of locked matches.
+for (const boundary of [start, end]) {
+  let arenaNow = boundary - 1000;
+  const arena = new Game({ clock: () => arenaNow });
+  const killer = arena.addPlayer('Arena killer', 'cleo', { profileId: 1 });
+  const victim = arena.addPlayer('Arena victim', 'viking', { profileId: 2 });
+  arena.kill(victim, killer.id);
+  const oldSeason = arena.season?.id ?? null;
+  killer.recentSupport.set(123, arenaNow);
+  victim.recentContributors.set(killer.id, arenaNow);
+  const stored = new Map([1, 2].map((profileId) => [profileId, { profileId, stats: freshProfileStats() }]));
+  const stats = new ProfileStatistics({ getProfileById: (id) => stored.get(id) });
+  let flushes = 0;
+  const flush = () => {
+    flushes++;
+    assert.equal(arena.season?.id ?? null, oldSeason, 'old season is still active while flushing');
+    stats.applyEvents(arena.events);
+    arena.events = [];
+  };
+  assert.equal(advanceOpenArenaSeason(arena, flush), false);
+  arenaNow = boundary + 1000;
+  assert.equal(advanceOpenArenaSeason(arena, flush), true);
+  assert.equal(flushes, 1);
+  const nextSeason = seasonAt(arenaNow).id;
+  assert.equal(killer.seasonId, nextSeason);
+  assert.equal(killer.stats.contribution.kills, 0, 'HUD starts with fresh season counters');
+  assert.equal(killer.recentSupport.size, 0, 'support assists cannot cross the boundary');
+  assert.equal(victim.recentContributors.size, 0, 'damage assists cannot cross the boundary');
+  const lateJoiner = arena.addPlayer('Late direct join', 'viking', { profileId: 2 });
+  assert.equal(lateJoiner.seasonId, nextSeason, 'new direct joins receive the current season');
+  const frozenLegacyKills = killer.legacyKills;
+  arena.kill(lateJoiner, killer.id);
+  stats.applyEvents(arena.events);
+  assert.equal(killer.legacyKills, frozenLegacyKills, 'historical kills do not grow in a season');
+  assert.equal(stored.get(1).stats.seasons[nextSeason].kills, 1);
+  if (oldSeason) assert.equal(stored.get(1).stats.seasons[oldSeason].kills, 1, 'old events were flushed to their own season');
+  assert.equal(advanceOpenArenaSeason(arena, flush), false, 'repeated ticks do not reset the current season');
+  assert.equal(killer.stats.contribution.kills, 1);
+}
 
 const tempPath = await mkdtemp(join(tmpdir(), 'vvc-season-'));
 try {

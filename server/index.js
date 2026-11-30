@@ -9,6 +9,7 @@ import { Game } from './game.js';
 import { MatchRegistry } from './matches.js';
 import { buildRoundResult } from './round-results.js';
 import { contributionPoints, freshContribution, lifetimePoints, seasonAt } from './contribution-points.js';
+import { advanceOpenArenaSeason } from './season-rollover.js';
 import { fighterPlayTimes, favoriteCharacter } from './fighter-profiles.js';
 import { MAX_MESSAGE_BYTES, parseClientMessage } from './protocol.js';
 import { claimRoundRegistration, clearRoundRegistration } from './round-registration.js';
@@ -617,6 +618,7 @@ function handleMessage(ws, msg) {
       ws.clientId = null;
       ws.profileId = identity.profileId;
       if (ws.matchId) leaveLobbyMatch(ws);
+      syncOpenArenaSeason();
       const p = game.addPlayer(name, team, identity);
       p.halfRtt = ws.halfRtt;
       ws.playerId = p.id;
@@ -1206,6 +1208,25 @@ function commitPending(profile) {
   active.committedLegacyKills = player.legacyKills;
   active.committedMs = elapsed;
   return true;
+}
+
+function syncOpenArenaSeason() {
+  const changed = advanceOpenArenaSeason(game, () => {
+    processKillStats(game.feed);
+    game.feed = [];
+    processStatEvents(game.events);
+    game.events = [];
+    for (const player of game.players.values()) {
+      const profile = getProfileById(player.profileId);
+      if (profile?.active?.playerId === player.id) commitPending(profile);
+    }
+  });
+  if (!changed) return;
+  for (const player of game.players.values()) {
+    const profile = getProfileById(player.profileId);
+    if (profile?.active?.playerId === player.id) profile.active.seasonId = player.seasonId;
+  }
+  saveProfiles();
 }
 
 function leaderboardSnapshot(now = Date.now(), season = seasonAt(now)) {
@@ -2114,6 +2135,7 @@ setInterval(() => {
   // Ta igen missade tick, men aldrig mer an 5 i rad (undviker dodsspiral).
   let steps = 0;
   while (acc >= TICK_MS && steps < 5) {
+    syncOpenArenaSeason();
     game.update();
     for (const matchGame of matchGames.values()) matchGame.update();
     acc -= TICK_MS;

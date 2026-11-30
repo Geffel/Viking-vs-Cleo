@@ -477,6 +477,7 @@ export class Net {
       kills: own.allTimeKills ?? own.kills,
       deaths: own.allTimeDeaths ?? own.deaths,
       ms: own.allTimeMs ?? own.ms,
+      allTimeStats: own.allTimeStats,
       seasonPts: own.pts,
       season: own.season,
       contribution: own.contribution,

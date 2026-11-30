@@ -9,6 +9,8 @@ const gameOptions = (options = {}) => ({ clock: () => seasonTwoNow, ...options }
 function fighter(game, name, team, profileId, stats) {
   const player = game.addPlayer(name, team, { profileId });
   Object.assign(player.stats, stats);
+  // Older summaries have no raw contribution counters.
+  if (!Object.hasOwn(stats, 'contribution')) delete player.stats.contribution;
   player.kills = player.stats.kills;
   player.deaths = player.stats.deaths;
   return player;
@@ -81,4 +83,21 @@ function fighter(game, name, team, profileId, stats) {
   assert.deepEqual(buildRoundResult(game, { cleo: 0, viking: 0 }).podium, [], 'an empty round does not invent a podium');
 }
 
-console.log('ROUND RESULT TESTS OK: winner, draw, ties, late joins, dropouts and empty rounds are explicit');
+{
+  const game = new Game(gameOptions());
+  for (let session = 0; session < 2; session++) {
+    const player = game.addPlayer('Returning Support', 'diora', { profileId: 81, battleTeam: 'cleo' });
+    for (const kind of ['heal', 'absorb', 'buff_damage', 'hit']) {
+      game.stat(kind, { player: game.playerRef(player), amount: 4 });
+    }
+    if (!session) game.removePlayer(player.id);
+  }
+  const result = buildRoundResult(game);
+  assert.equal(result.mvp?.points, 4, 'raw contributions are combined before rounding across reconnects');
+  for (const field of ['healing', 'protection', 'buffDamage', 'damage']) {
+    assert.equal(result.mvp.contribution[field], 8, `${field} survives reconnect aggregation`);
+  }
+  assert.equal(result.podium.length, 1, 'reconnected sessions share one podium entry');
+}
+
+console.log('ROUND RESULT TESTS OK: winner, draw, ties, late joins, dropouts, reconnects and empty rounds are explicit');

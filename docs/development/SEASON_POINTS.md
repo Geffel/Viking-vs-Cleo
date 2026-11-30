@@ -31,6 +31,9 @@ calculation; clients display the result.
 Each match is locked to the season in which play starts. A match that crosses a
 season boundary keeps all of its events, result and play time in that season;
 the next match starts in the new season.
+The persistent direct-join arena has no round boundary. It switches at the
+calendar boundary, flushes the previous season's events and play time first,
+and clears live contribution and recent-assist counters for the new season.
 Rule weights are selected by season ID. A later season can add its own weights
 without changing archived Season 2 totals.
 

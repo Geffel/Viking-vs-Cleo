@@ -16,6 +16,23 @@ function client(clock) {
   return vm.runInContext(`${netSource}\nnew Net()`, context);
 }
 
+{
+  const net = client(() => 0);
+  net.profileId = 1;
+  const detailedStats = { combat: { damageDealt: 12, critHits: 3 }, matches: { played: 2, wins: 1 }, seasons: {} };
+  net.setProfile({ id: 1, stats: detailedStats });
+  const row = { id: 1, pts: 60, allTimePts: 160, allTimeStats: { damage: 50, matches: 3, wins: 2 },
+    seasons: { 2: { damage: 50, matches: 3, wins: 2 } } };
+  net.setLeaderboard([row]);
+  assert.deepEqual(net.profile.allTimeStats, row.allTimeStats, 'live lifetime totals reach the own profile');
+  assert.equal(net.profile.stats.combat.critHits, 3, 'compact leaderboard totals preserve detailed achievement statistics');
+  assert.deepEqual(net.profile.stats.seasons, row.seasons);
+  net.setLeaderboard([{ ...row, pts: 0, allTimePts: 0, allTimeStats: { damage: 0, matches: 0, wins: 0 }, seasons: {} }]);
+  assert.equal(net.profile.allTimeStats.damage, 0, 'an admin reset replaces rather than retains lifetime damage');
+  assert.equal(net.profile.allTimeStats.matches, 0);
+  assert.equal(net.profile.allTimeStats.wins, 0);
+}
+
 for (const value of [null, [], 1, true, 'move', {}, { t: null }, { t: 'toString' },
   { t: 'move', l: {}, r: false }, { t: 'act', a: 'missing' }, { t: 'act', a: 'm1', view: null },
   { t: 'identify', name: {} }, { t: 'setReady', ready: 'false' },
