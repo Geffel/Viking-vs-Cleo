@@ -54,11 +54,16 @@ assert.equal(support.stats.contribution.assists, 1);
 assert.equal(ally.stats.contribution.kills, 1);
 assert.equal(ally.legacyKills, 0, 'season kills do not increase frozen historical points');
 assert.equal(contributionPoints({ damage: 4 }), 0, 'raw HP counters round only at display');
+assert.equal(contributionPoints({ kills: 1 }), 25, 'a credited kill is worth 25 contribution points');
+assert.equal(contributionPoints({ assists: 1 }), 13, 'an assist is worth 13 contribution points');
+assert.equal(contributionPoints({ damage: 9 }), 0, 'HP contribution rounds down below 10 HP');
+assert.equal(contributionPoints({ damage: 10, healing: 10, protection: 10, buffDamage: 10 }), 4,
+  'each supported HP category earns one point per 10 HP');
 
 const profiles = new Map([1, 2, 3].map((profileId) => [profileId, { profileId, stats: freshProfileStats() }]));
 const statistics = new ProfileStatistics({ getProfileById: (id) => profiles.get(id) });
 statistics.applyEvents(game.events);
-assert.equal(lifetimePoints(17, profiles.get(1).stats.seasons), 17 * 50 + contributionPoints(support.stats.contribution));
+assert.equal(lifetimePoints(17, profiles.get(1).stats.seasons), 17 * 25 + contributionPoints(support.stats.contribution));
 for (const player of [support, ally, enemy]) {
   const stored = profiles.get(player.profileId).stats.seasons['2'];
   assert.equal(contributionPoints(stored), contributionPoints(player.stats.contribution));

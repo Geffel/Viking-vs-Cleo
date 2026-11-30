@@ -1,6 +1,6 @@
 // Season 2 rules. Keep raw counters so later seasons can use different weights.
 export const CONTRIBUTION_RULES_BY_SEASON = Object.freeze({
-  2: Object.freeze({ kill: 50, assist: 25, hpPerPoint: 5 }),
+  2: Object.freeze({ kill: 25, assist: 13, hpPerPoint: 10 }),
 });
 export const CONTRIBUTION_FIELDS = Object.freeze([
   'kills', 'deaths', 'assists', 'damage', 'healing', 'protection', 'buffDamage',
