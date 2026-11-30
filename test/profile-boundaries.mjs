@@ -23,10 +23,16 @@ const statistics = new ProfileStatistics({ getProfileById: (id) => profiles.get(
 const changed = statistics.applyEvents([
   { k: 'hit', player: { profileId: 1 }, target: { profileId: 2 }, actualDamage: 12, crit: true },
   { k: 'kill', player: { profileId: 1 }, victim: { profileId: 2 }, credited: true, firstInMatch: true, cause: 'melee' },
+  { k: 'heal', player: { profileId: 1 }, target: { profileId: 2 }, amount: 50, abilityId: 'lifeSerum', self: false },
+  { k: 'absorb', player: { profileId: 1 }, target: { profileId: 2 }, amount: 30, self: false },
+  { k: 'buff_damage', player: { profileId: 1 }, target: { profileId: 2 }, amount: 4, self: false },
 ]);
 assert.deepEqual([...changed].map((entry) => entry.profileId), [1, 2], 'only touched profiles are returned');
 assert.equal(profiles.get(1).stats.combat.kills, 1);
 assert.equal(profiles.get(2).stats.combat.deaths, 1);
+assert.equal(profiles.get(1).stats.support.healingByAbility.lifeSerum, 50);
+assert.equal(profiles.get(1).stats.support.barrierAbsorbed, 30);
+assert.equal(profiles.get(1).stats.support.tonicBonusDamage, 4);
 assert.equal(profiles.get(3).stats.combat.hits, 0, 'unrelated profiles remain untouched');
 
 const unlocks = statistics.unlockAchievements(changed);

@@ -25,6 +25,7 @@ export function freshProfileStats() {
     },
     combos: { finishers: 0, exactFinishers: 0, finisherKills: 0, enrages: 0, byId: {}, killsById: {} },
     powerups: { total: 0, byKind: {}, pizzaLowHp: 0, centerPickups: 0 },
+    support: { healing: 0, healingByAbility: {}, barrierAbsorbed: 0, tonicBonusDamage: 0 },
     abilities: {
       used: {}, released: {}, hits: {}, kills: {}, longRangeHits: {}, fullChargeHits: {},
       blinkLowHp: 0, blinkThroughPlayer: 0, shieldBlocks: 0, fullShieldSets: 0,
@@ -57,6 +58,7 @@ export function sanitizeProfileStats(raw) {
   stats.combos.byId = sanitizePlainCounterMap(raw?.combos?.byId);
   stats.combos.killsById = sanitizePlainCounterMap(raw?.combos?.killsById);
   stats.powerups.byKind = sanitizePlainCounterMap(raw?.powerups?.byKind);
+  stats.support.healingByAbility = sanitizePlainCounterMap(raw?.support?.healingByAbility);
   stats.abilities.used = sanitizePlainCounterMap(raw?.abilities?.used);
   stats.abilities.released = sanitizePlainCounterMap(raw?.abilities?.released);
   stats.abilities.hits = sanitizePlainCounterMap(raw?.abilities?.hits);
@@ -274,6 +276,20 @@ export class ProfileStatistics {
           if (event.kind === 'pizza' && event.lowHp) stats.powerups.pizzaLowHp++;
           if (event.center) stats.powerups.centerPickups++;
         }
+        break;
+      case 'heal':
+        if (touch(source) && event.self === false) {
+          const stats = ensureProfileStats(source);
+          const amount = positive(event.amount);
+          stats.support.healing += amount;
+          increment(stats.support.healingByAbility, event.abilityId, amount);
+        }
+        break;
+      case 'absorb':
+        if (touch(source) && event.self === false) ensureProfileStats(source).support.barrierAbsorbed += positive(event.amount);
+        break;
+      case 'buff_damage':
+        if (touch(source) && event.self === false) ensureProfileStats(source).support.tonicBonusDamage += positive(event.amount);
         break;
       case 'ability_use':
         if (touch(source)) {

@@ -405,6 +405,106 @@ export const ACHIEVEMENTS = [
     progress: (p) => stat(p, 'abilities.harpoonSetupKills'),
   },
   {
+    id: 'crescent_strike',
+    title: 'Crescent Strike',
+    desc: 'Hit an enemy with Crescent Cut.',
+    cat: 'Combat',
+    icon: '/assets/kaida/icons/crescent_cut.png',
+    pts: 15,
+    goal: 1,
+    progress: (p) => counter(p, 'abilities.hits', 'crescentCut'),
+  },
+  {
+    id: 'turning_tide',
+    title: 'Turning Tide',
+    desc: 'Land 5 Deflect counterstrikes.',
+    cat: 'Combat',
+    icon: '/assets/kaida/icons/deflect.png',
+    pts: 25,
+    goal: 5,
+    progress: (p) => counter(p, 'abilities.hits', 'deflect'),
+  },
+  {
+    id: 'wind_walker',
+    title: 'Wind Walker',
+    desc: 'Use Wind Step 20 times.',
+    cat: 'Progression',
+    icon: '/assets/kaida/icons/wind_step.png',
+    pts: 20,
+    goal: 20,
+    progress: (p) => counter(p, 'abilities.used', 'windStep'),
+  },
+  {
+    id: 'falling_star',
+    title: 'Falling Star',
+    desc: 'Hit 5 enemies with Falling Star.',
+    cat: 'Combat',
+    icon: '/assets/kaida/icons/falling_star.png',
+    pts: 25,
+    goal: 5,
+    progress: (p) => counter(p, 'abilities.hits', 'fallingStar'),
+  },
+  {
+    id: 'silent_horizon',
+    title: 'Silent Horizon',
+    desc: 'Hit an enemy with Silent Horizon.',
+    cat: 'Combat',
+    icon: '/assets/kaida/icons/silent_horizon.png',
+    pts: 30,
+    goal: 1,
+    progress: (p) => counter(p, 'abilities.hits', 'silentHorizon'),
+  },
+  {
+    id: 'field_medic',
+    title: 'Field Medic',
+    desc: 'Restore 250 HP to allies with Life Serum.',
+    cat: 'Social',
+    icon: '/assets/diora/icons/life_serum.png',
+    pts: 20,
+    goal: 250,
+    progress: (p) => counter(p, 'support.healingByAbility', 'lifeSerum'),
+  },
+  {
+    id: 'safe_harbor',
+    title: 'Safe Harbor',
+    desc: 'Absorb 150 damage with ally barriers.',
+    cat: 'Social',
+    icon: '/assets/diora/icons/barrier_blend.png',
+    pts: 25,
+    goal: 150,
+    progress: (p) => stat(p, 'support.barrierAbsorbed'),
+  },
+  {
+    id: 'force_multiplier',
+    title: 'Force Multiplier',
+    desc: 'Grant 75 bonus damage with Battle Tonic.',
+    cat: 'Social',
+    icon: '/assets/diora/icons/battle_tonic.png',
+    pts: 30,
+    goal: 75,
+    progress: (p) => stat(p, 'support.tonicBonusDamage'),
+  },
+  {
+    id: 'shock_therapy',
+    title: 'Shock Therapy',
+    desc: 'Hit 5 enemies with Shock Ampoule.',
+    cat: 'Combat',
+    icon: '/assets/diora/icons/shock_ampoule.png',
+    pts: 20,
+    goal: 5,
+    progress: (p) => counter(p, 'abilities.hits', 'shockAmpoule'),
+  },
+  {
+    id: 'panacea',
+    title: 'Panacea',
+    desc: 'Restore 300 HP to allies with Panacea.',
+    cat: 'Social',
+    icon: '/assets/diora/icons/panacea.png',
+    pts: 35,
+    goal: 300,
+    progress: (p) => counter(p, 'support.healingByAbility', 'panacea'),
+  },
+  {
     id: 'pizza_saves_lives',
     title: 'Pizza Saves Lives',
     desc: 'Pick up pizza while under 10 HP.',
@@ -586,6 +686,76 @@ export const ACHIEVEMENTS = [
     },
   },
   {
+    id: 'season_two_debut',
+    title: 'Season 2 Debut',
+    desc: 'Complete your first match in Season 2.',
+    cat: 'Progression',
+    icon: '/assets/arena_01.png',
+    pts: 15,
+    goal: 1,
+    progress: (p) => seasonStat(p, '2', 'matches'),
+  },
+  {
+    id: 'season_two_winner',
+    title: 'Season 2 Winner',
+    desc: 'Win 10 matches during Season 2.',
+    cat: 'Progression',
+    icon: '/assets/thumbs/arena_01.jpg',
+    pts: 35,
+    goal: 10,
+    progress: (p) => seasonStat(p, '2', 'wins'),
+  },
+  {
+    id: 'season_two_slayer',
+    title: 'Season 2 Slayer',
+    desc: 'Score 50 kills during Season 2.',
+    cat: 'Combat',
+    icon: '/assets/kaida/icons/katana_cut.png',
+    pts: 40,
+    goal: 50,
+    progress: (p) => seasonStat(p, '2', 'kills'),
+  },
+  {
+    id: 'season_two_guardian',
+    title: 'Season 2 Guardian',
+    desc: 'Provide 500 effective support in Season 2.',
+    cat: 'Social',
+    icon: '/assets/diora/icons/barrier_blend.png',
+    pts: 45,
+    goal: 500,
+    progress: (p) => seasonSupport(p, '2'),
+  },
+  {
+    id: 'season_two_regular',
+    title: 'Season 2 Regular',
+    desc: 'Play 25 matches during Season 2.',
+    cat: 'Progression',
+    icon: '/assets/thumbs/fjord.jpg',
+    pts: 40,
+    goal: 25,
+    progress: (p) => seasonStat(p, '2', 'matches'),
+  },
+  {
+    id: 'seasoned_veteran',
+    title: 'Seasoned Veteran',
+    desc: 'Play matches in 4 different seasons.',
+    cat: 'Progression',
+    icon: '/assets/arena_01.png',
+    pts: 50,
+    goal: 4,
+    progress: (p) => playedSeasons(p),
+  },
+  {
+    id: 'hundred_victories',
+    title: 'Victory Lap',
+    desc: 'Win 100 matches.',
+    cat: 'Progression',
+    icon: '/assets/viking/idle.png',
+    pts: 60,
+    goal: 100,
+    progress: (p) => stat(p, 'matches.wins'),
+  },
+  {
     id: 'veteran',
     title: 'Veteran',
     desc: 'Play 50 matches.',
@@ -685,6 +855,20 @@ function mapWins(profile, mapId) {
 function uniquePlayedMaps(profile) {
   const byMap = readPath(profile?.stats, 'matches.byMap') ?? {};
   return ['fjord', 'deep_forest', 'ivory_city', 'arena_01'].filter((id) => Number(byMap[id]?.played) > 0).length;
+}
+
+function seasonStat(profile, seasonId, field) {
+  return Math.max(0, Number(readPath(profile?.stats, `seasons.${seasonId}.${field}`)) || 0);
+}
+
+function seasonSupport(profile, seasonId) {
+  return ['healing', 'protection', 'buffDamage']
+    .reduce((total, field) => total + seasonStat(profile, seasonId, field), 0);
+}
+
+function playedSeasons(profile) {
+  return Object.values(profile?.stats?.seasons ?? {})
+    .filter((season) => Math.max(0, Number(season?.matches) || 0) > 0).length;
 }
 
 function totalCounter(obj) {

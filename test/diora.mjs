@@ -48,6 +48,7 @@ function advance(g, ms) {
   g.action(diora, 'a1');
   assert.equal(friend.hp, 230);
   assert.equal(enemy.hp, PLAYER.maxHp);
+  assert.ok(g.events.some((event) => event.k === 'heal' && event.abilityId === 'lifeSerum' && event.amount === 50), 'Life Serum reports actual ally healing');
   assert.equal(diora.cd.a1, clock + ABILITIES.diora.a1.cooldown);
 }
 
@@ -72,6 +73,7 @@ function advance(g, ms) {
   g.damage(friend, enemy, 40, 0, 0, clock, { cause: 'test', noDamageModifiers: true, noKnockback: true });
   assert.equal(friend.hp, PLAYER.maxHp - 10, 'the barrier absorbs damage before health');
   assert.equal(friend.dioraShieldHp, 0);
+  assert.ok(g.events.some((event) => event.k === 'absorb' && event.amount === ABILITY_TUNING.diora.barrierHp), 'ally barrier absorption is reported');
   assert.ok(g.fx.some((fx) => fx.k === 'diora_barrier_hit'));
 }
 
@@ -84,6 +86,7 @@ function advance(g, ms) {
   assert.equal(friend.dioraBuffUntil, clock + ABILITY_TUNING.diora.tonicMs);
   g.damage(enemy, friend, 10, 0, 0, clock, { cause: 'test', noKnockback: true });
   assert.equal(enemy.hp, PLAYER.maxHp - 11, 'battle tonic increases the linked ally damage by 10%');
+  assert.ok(g.events.some((event) => event.k === 'buff_damage' && event.amount === 1), 'Battle Tonic reports its actual bonus damage');
 }
 
 {

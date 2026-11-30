@@ -26,6 +26,7 @@ function advance(g,ms) { const end=clock+ms;while(clock<end){clock+=TICK_MS;g.up
   g.action(enemy,'m1');advance(g,100);
   assert.equal(k.hp,300);assert.ok(enemy.hp<300);assert.equal(k.kaida.frame,2);
   assert.ok(g.fx.some(e=>e.k==='kaida_deflect' && e.id===k.id),'successful parry emits its own visual cue');
+  assert.ok(g.events.some(e=>e.k==='hit' && e.abilityId==='deflect'),'successful parry counterstrike emits an achievement statistic event');
   assert.equal(enemy.comboSeq.length,0);
   g.damage(k,enemy,10,0,0,clock,{cause:'melee'});assert.ok(k.hp<300,'parry only blocks one hit');
 }
