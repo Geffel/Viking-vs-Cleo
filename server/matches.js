@@ -1,5 +1,7 @@
 import {
   BATTLE_TEAM_IDS,
+  CHAT_HISTORY_LIMIT,
+  CHAT_MAX_MESSAGE_LENGTH,
   GAME_MODE_IDS,
   GAME_MODES,
   LOCAL_SEAT_IDS,
@@ -63,6 +65,8 @@ export class MatchRegistry {
       voteEndsAt: 0,
       countdownEndsAt: 0,
       matchEndsAt: 0,
+      chatMessages: [],
+      nextChatMessageId: 1,
     };
     this.matches.set(id, match);
     this.addPlayer(id, host);
@@ -440,6 +444,28 @@ export class MatchRegistry {
     return { match };
   }
 
+  addChatMessage(matchId, sessionId, rawText) {
+    const match = this.matches.get(String(matchId));
+    const player = match?.players.get(sessionId);
+    if (!match || !player) return { error: "You're not in this match." };
+
+    const text = String(rawText ?? '').trim();
+    if (!text || text.length > CHAT_MAX_MESSAGE_LENGTH) return { error: 'That chat message is not valid.' };
+
+    const message = {
+      id: match.nextChatMessageId++,
+      senderId: player.id,
+      name: player.n,
+      text,
+      sentAt: this.clock(),
+    };
+    match.chatMessages.push(message);
+    if (match.chatMessages.length > CHAT_HISTORY_LIMIT) {
+      match.chatMessages.splice(0, match.chatMessages.length - CHAT_HISTORY_LIMIT);
+    }
+    return { match, message };
+  }
+
   resetToLobby(matchId, sessionId) {
     const match = this.matches.get(String(matchId));
     if (!match || match.phase !== MATCH_PHASES.results) return { error: "The match can't be reset right now." };
@@ -502,7 +528,10 @@ export class MatchRegistry {
 
   list() {
     // Privata testmatcher hor inte hemma i lobbyns matchlista.
-    return [...this.matches.values()].filter((match) => !isSoloTest(match)).map(snapshot);
+    // Chatten ar matchlokal och far inte folja med den publika lobbylistan.
+    return [...this.matches.values()]
+      .filter((match) => !isSoloTest(match))
+      .map((match) => snapshot(match, { includeChat: false }));
   }
 }
 
@@ -533,7 +562,7 @@ function localSeatView({ id, ownerSessionId, inputDevice, connected = true, last
   };
 }
 
-function snapshot(match) {
+function snapshot(match, { includeChat = true } = {}) {
   const players = [...match.players.values()].map((player) => ({
     ...player,
     mapVote: match.mapVotes.get(player.id) ?? null,
@@ -619,6 +648,7 @@ function snapshot(match) {
     voteEndsAt: match.voteEndsAt,
     countdownEndsAt: match.countdownEndsAt,
     matchEndsAt: match.matchEndsAt,
+    ...(includeChat ? { chatMessages: match.chatMessages.map((message) => ({ ...message })) } : {}),
     createdAt: match.createdAt,
     updatedAt: match.updatedAt,
   };

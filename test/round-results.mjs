@@ -88,14 +88,14 @@ function fighter(game, name, team, profileId, stats) {
   for (let session = 0; session < 2; session++) {
     const player = game.addPlayer('Returning Support', 'diora', { profileId: 81, battleTeam: 'cleo' });
     for (const kind of ['heal', 'absorb', 'buff_damage', 'hit']) {
-      game.stat(kind, { player: game.playerRef(player), amount: 4 });
+      game.stat(kind, { player: game.playerRef(player), amount: 5 });
     }
     if (!session) game.removePlayer(player.id);
   }
   const result = buildRoundResult(game);
   assert.equal(result.mvp?.points, 4, 'raw contributions are combined before rounding across reconnects');
   for (const field of ['healing', 'protection', 'buffDamage', 'damage']) {
-    assert.equal(result.mvp.contribution[field], 8, `${field} survives reconnect aggregation`);
+    assert.equal(result.mvp.contribution[field], 10, `${field} survives reconnect aggregation`);
   }
   assert.equal(result.podium.length, 1, 'reconnected sessions share one podium entry');
 }

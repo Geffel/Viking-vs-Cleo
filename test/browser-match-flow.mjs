@@ -99,6 +99,17 @@ try {
   await viking.locator('[data-join-match]').click();
   await waitForVisible(viking, '#match-room', 'Gasten ska kunna ansluta till matchlobbyn.');
 
+  await cleo.keyboard.type('Hello Viking');
+  assert.equal(await cleo.locator('#lobby-chat-input').inputValue(), 'Hello Viking',
+    'matchlobbyn ska borja skriva utan att chatten aktiveras forst');
+  await cleo.locator('[data-character="kaida"]').click();
+  assert.notEqual(await cleo.evaluate(() => document.activeElement?.id), 'lobby-chat-input',
+    'chatutkastet ska finnas kvar aven om spelaren klickar i lobbyn');
+  await cleo.keyboard.press('Enter');
+  await viking.locator('#lobby-chat-log .chat-message', { hasText: 'Hello Viking' }).waitFor({ state: 'visible' });
+  assert.match(await viking.locator('#lobby-chat-log').textContent(), /Browser Cleo.*Hello Viking/s,
+    'lobbymeddelandet ska skickas till andra spelare i samma match');
+
   await Promise.all([
     (async () => {
       await cleo.locator('button[data-battle-team="cleo"]').click();

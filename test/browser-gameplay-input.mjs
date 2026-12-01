@@ -71,6 +71,26 @@ try {
     return message.t === 'move' && message.r === true;
   }));
 
+  // Enter hands the keyboard to chat. Bound keys must become text/navigation,
+  // never movement or abilities, until the second Enter sends the message.
+  const frameCountBeforeChat = await page.evaluate(() => window.__browserTestSocketFrames.length);
+  await page.keyboard.press('Enter');
+  await page.locator('#game-chat.typing').waitFor({ state: 'visible' });
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'game-chat-input');
+  await page.keyboard.type('Training hello');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Digit1');
+  const framesWhileTyping = await page.evaluate((start) => window.__browserTestSocketFrames.slice(start), frameCountBeforeChat);
+  assert.ok(!framesWhileTyping.some((raw) => ['move', 'act', 'actup'].includes(JSON.parse(raw).t)),
+    'tangentbordets spelkommandon ska vara avstangda medan chatten ar oppen');
+  await page.keyboard.press('Enter');
+  await page.locator('#game-chat:not(.typing)').waitFor({ state: 'visible' });
+  await page.locator('#game-chat-log .chat-message', { hasText: 'Training hello1' }).waitFor({ state: 'visible' });
+  await page.waitForFunction(() => window.__browserTestSocketFrames.some((raw) => {
+    const message = JSON.parse(raw);
+    return message.t === 'chat' && message.text === 'Training hello1';
+  }));
+
   // Ability input is verified both at the socket boundary and in the live HUD.
   await page.keyboard.press('Digit1');
   await page.waitForFunction(() => window.__browserTestSocketFrames.some((raw) => {

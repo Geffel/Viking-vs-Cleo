@@ -20,6 +20,7 @@ export function initInput(net, onAction) {
   let codes = codeMap();
   let pads = padMap();
   let active = false;
+  let keyboardEnabled = true;
   let gamepadFrame = 0;
 
   // Rebinding while a key is held would otherwise leave the old key stuck.
@@ -156,7 +157,7 @@ export function initInput(net, onAction) {
   }
 
   window.addEventListener('keydown', (e) => {
-    if (!active || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (!active || !keyboardEnabled || e.ctrlKey || e.altKey || e.metaKey) return;
 
     const slot = codes[e.code];
     if (!slot) return;
@@ -167,6 +168,7 @@ export function initInput(net, onAction) {
   });
 
   window.addEventListener('keyup', (e) => {
+    if (!keyboardEnabled) return;
     const slot = codes[e.code];
     if (!slot) return;
 
@@ -325,6 +327,15 @@ export function initInput(net, onAction) {
       releaseAll(wasActive);
       active = false;
       stopGamepadLoop();
+    },
+    setKeyboardEnabled(enabled) {
+      const next = !!enabled;
+      if (keyboardEnabled === next) return;
+      if (!next) {
+        releaseSource(legacyState, KEYBOARD, active);
+        for (const state of seatStates.values()) releaseSource(state, KEYBOARD, active);
+      }
+      keyboardEnabled = next;
     },
   };
 

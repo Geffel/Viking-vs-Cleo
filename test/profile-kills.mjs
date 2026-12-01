@@ -12,6 +12,7 @@ import { hashLegacyClientId } from '../server/profile-snapshot.js';
 
 const TIME_SCALE = 10;
 const AUTOSAVE_MS = 10000;
+const LEGACY_AUTOSAVE_NOW = Date.parse('2026-11-30T22:00:00Z');
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const scaled = (ms, floor = 20) => Math.max(floor, Math.ceil(ms / TIME_SCALE));
 
@@ -103,7 +104,11 @@ try {
   server = await startTestServer({
     timeScale: TIME_SCALE,
     dataDir,
-    env: { VVC_AUTOSAVE_MS: String(AUTOSAVE_MS) },
+    env: {
+      VVC_AUTOSAVE_MS: String(AUTOSAVE_MS),
+      VVC_TEST_NOW: String(LEGACY_AUTOSAVE_NOW),
+      VVC_TEST_NOW_ADVANCES: '1',
+    },
     authenticatedProfiles: ['Kill attacker', 'Kill victim'],
   });
   const attackerCookie = server.authCookies[0];
@@ -201,7 +206,13 @@ try {
   );
   await accounts.close();
 
-  server = await startTestServer({ dataDir });
+  server = await startTestServer({
+    dataDir,
+    env: {
+      VVC_TEST_NOW: String(LEGACY_AUTOSAVE_NOW),
+      VVC_TEST_NOW_ADVANCES: '1',
+    },
+  });
 
   const restarted = connect(server.url, {
     name: attacker.name, clientId: attacker.clientId, cookie: attackerCookie,

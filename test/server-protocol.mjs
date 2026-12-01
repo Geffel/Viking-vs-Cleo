@@ -10,6 +10,9 @@ const server = await startTestServer({
   env: { VVC_PERFORMANCE_ENABLED: '1' },
 });
 const sockets = [];
+assert.deepEqual(parseClientMessage(JSON.stringify({ t: 'chat', text: 'Hello match' })), { t: 'chat', text: 'Hello match' });
+assert.equal(parseClientMessage(JSON.stringify({ t: 'chat', text: '   ' })), null);
+assert.equal(parseClientMessage(JSON.stringify({ t: 'chat', text: 'x'.repeat(161) })), null);
 assert.deepEqual(parseClientMessage(JSON.stringify({ t: 'setGameMode', gameMode: 'freeForAll' })), {
   t: 'setGameMode', gameMode: 'freeForAll',
 });
@@ -43,7 +46,7 @@ try {
   const performancePage = await fetch(`${server.origin}/performance-test`);
   assert.equal(performancePage.status, 200);
   assert.match(performancePage.headers.get('cache-control') ?? '', /no-store/);
-  assert.match(await performancePage.text(), /\/js\/main\.js\?v=13/);
+  assert.match(await performancePage.text(), /\/js\/main\.js\?v=14/);
 
   assert.equal(await rejectedUpgrade('', server.origin), 401, 'a handwritten anonymous WebSocket is rejected');
   assert.equal(await rejectedUpgrade('vvc_session=%', server.origin), 401,

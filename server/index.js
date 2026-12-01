@@ -608,6 +608,23 @@ function handleMessage(ws, msg) {
       sendMatch(match);
       break;
     }
+    case 'chat': {
+      const result = requireMatch(ws);
+      if (!result) return;
+      const now = Date.now();
+      if (now - (ws.lastChatAt ?? 0) < 300) {
+        send(ws, { t: 'appError', message: "You're sending messages too quickly." });
+        return;
+      }
+      const { match, message, error } = matches.addChatMessage(result.id, ws.sessionId, msg.text);
+      if (error) {
+        send(ws, { t: 'appError', message: error });
+        return;
+      }
+      ws.lastChatAt = now;
+      sendMatchChat(match, message);
+      break;
+    }
     case 'join': {
       if (!requireIdentity(ws)) return;
       if (ws.playerId) return;
@@ -800,6 +817,15 @@ function sendMatch(match) {
   if (!snap) return;
   for (const ws of wss.clients) {
     if (ws.readyState === ws.OPEN && ws.matchId === match.id) send(ws, { t: 'match', serverNow: Date.now(), match: snap });
+  }
+}
+
+function sendMatchChat(match, message) {
+  if (!match || !message) return;
+  for (const ws of wss.clients) {
+    if (ws.readyState === ws.OPEN && ws.matchId === match.id) {
+      send(ws, { t: 'chat', serverNow: Date.now(), matchId: match.id, message });
+    }
   }
 }
 

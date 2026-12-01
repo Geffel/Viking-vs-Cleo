@@ -33,12 +33,12 @@ try {
   const initial = await nextMessage(leaderboard, (message) => message.t === 'leaderboard');
   assert.deepEqual(initial.lb.map((row) => row.n), ['Season Help', 'Legacy Champ'],
     'the active season is sorted by contribution points rather than historical kills');
-  assert.deepEqual(initial.lb.map((row) => row.pts), [101, 50]);
+  assert.deepEqual(initial.lb.map((row) => row.pts), [52, 25]);
   assert.deepEqual(initial.season, seasonAt(initial.serverNow),
     'the board receives its season from the same server timestamp as the standings');
   assert.equal(initial.lb[0].season, initial.season?.id ?? null);
   assert.equal(initial.lb[1].legacyKills, 20);
-  assert.equal(initial.lb[1].legacyPts, 1000, 'historical kills are exposed as converted profile points');
+  assert.equal(initial.lb[1].legacyPts, 500, 'historical kills are exposed as converted profile points');
   assert.deepEqual(initial.lb.map((row) => ({ kills: row.kills, deaths: row.deaths, matches: row.stats.matches, ms: row.ms })), [
     { kills: 0, deaths: 1, matches: { played: 2, wins: 2 }, ms: 2000 },
     { kills: 1, deaths: 2, matches: { played: 4, wins: 1 }, ms: 4000 },

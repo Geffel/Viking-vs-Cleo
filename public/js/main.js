@@ -5,6 +5,7 @@ import { Hud } from '/js/hud.js';
 import { AchievementsUi } from '/js/achievements.js';
 import { SettingsUi } from '/js/settings.js';
 import { initInput } from '/js/input.js';
+import { MatchChat } from '/js/chat.js';
 import { initGamepadCursor } from '/js/gamepad-cursor.js';
 import { abilityText, initLobbyInfo, powerupDetails } from '/js/info.js';
 import {
@@ -284,6 +285,12 @@ const achievementsUi = new AchievementsUi({
 
 const settingsUi = new SettingsUi({ audio, onBack: closeSettings });
 const gamepadCursor = initGamepadCursor();
+const matchChat = new MatchChat({
+  send: (text) => net.sendChat(text),
+  selfId: () => net.sessionId,
+  canUse: () => !wiping && (!instructionsOverlay || instructionsOverlay.hidden),
+  onGameTypingChange: (typing) => input.setKeyboardEnabled(!typing),
+});
 
 initLobbyInfo();
 initPlayerCard();
@@ -510,6 +517,7 @@ net.on('match', (match) => {
   const previousPhase = lastMatchPhase;
   applyMatchUpdate(match, previousPhase);
 });
+net.on('chat', (message) => matchChat.receive(message));
 
 net.on('appError', (msg) => {
   const target = migrationGate && !migrationGate.hidden ? migrationError : lobbyError;
@@ -1015,6 +1023,7 @@ function setView(view) {
 
   syncSpriteLoading();
   syncTrainingOverlay();
+  matchChat.setView(view, net.match);
   if (changedView) markViewEntry(view);
   syncGamepadCursor();
 }
@@ -1495,6 +1504,7 @@ function renderMatches(matches) {
 
 function renderMatchRoom(match) {
   net.match = match;
+  matchChat.setMatch(match);
   if (!match || !matchRoom) {
     if (matchRoom) {
       matchRoom.dataset.phase = '';

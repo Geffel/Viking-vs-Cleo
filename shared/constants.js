@@ -116,6 +116,8 @@ export const SHARED_SCREEN_MAX_SEATS = LOCAL_SEAT_IDS.length;
 export const MAP_VOTE_MS = 30000;
 export const MATCH_COUNTDOWN_MS = 5000;
 export const MATCH_DURATION_MS = 6 * 60 * 1000;
+export const CHAT_MAX_MESSAGE_LENGTH = 160;
+export const CHAT_HISTORY_LIMIT = 50;
 
 // Klienten ritar andra spelare sa har langt bakat i tiden och interpolerar
 // mellan ognapsbilder, sa att rorelsen blir mjuk aven om ett paket kommer sent.

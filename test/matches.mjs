@@ -1,7 +1,7 @@
 // Matchflodet: lobby -> kartrostning -> countdown -> spel -> resultat.
 
 import { MatchRegistry } from '../server/matches.js';
-import { GAME_MODES, MAPS, MAP_VOTE_MS, MATCH_COUNTDOWN_MS, MATCH_DURATION_MS, MATCH_MODES, MATCH_PHASES, PERFORMANCE_TEST } from '../shared/constants.js';
+import { CHAT_HISTORY_LIMIT, GAME_MODES, MAPS, MAP_VOTE_MS, MATCH_COUNTDOWN_MS, MATCH_DURATION_MS, MATCH_MODES, MATCH_PHASES, PERFORMANCE_TEST } from '../shared/constants.js';
 
 let clock = 100000;
 const fails = [];
@@ -26,6 +26,12 @@ check('ny match ar online och oppen', registry.snapshot(created.id).mode === MAT
 registry.addPlayer(created.id, guest);
 check('gasten kan joina lobbyn', created.players.size === 2 && created.players.has(guest.sessionId));
 check('snapshot visar lobbydata', registry.snapshot(created.id).playerCount === 2 && registry.list().length === 1);
+const firstChat = registry.addChatMessage(created.id, host.sessionId, '  Hello guest  ');
+check('matchchat anvander serveridentitet och trimmar text', firstChat.message?.name === host.name && firstChat.message?.text === 'Hello guest');
+check('spelare utanfor matchen kan inte skriva', !!registry.addChatMessage(created.id, 'outsider', 'Nope').error);
+for (let i = 0; i < CHAT_HISTORY_LIMIT + 2; i++) registry.addChatMessage(created.id, guest.sessionId, `Message ${i}`);
+check('matchchat behaller en begransad historik', registry.snapshot(created.id).chatMessages.length === CHAT_HISTORY_LIMIT);
+check('matchchat lacker inte till den publika matchlistan', !Object.hasOwn(registry.list()[0], 'chatMessages'));
 
 check('man kan inte ready utan karaktar', !!registry.setReady(created.id, guest.sessionId, true).error);
 check('okand karaktar nekas', !!registry.setCharacter(created.id, guest.sessionId, 'pirate').error);

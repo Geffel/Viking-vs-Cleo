@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/css/style.css?v=12" />
+    <link rel="stylesheet" href="/css/style.css?v=13" />
   </head>
   <body>
     <div id="stage">
@@ -65,6 +65,15 @@
         </div>
 
         <div id="hud" hidden></div>
+        <section id="game-chat" class="match-chat game-chat" aria-label="Match chat" hidden>
+          <div class="chat-title"><span>Match chat</span><small>Enter sends</small></div>
+          <div id="game-chat-log" class="chat-log" role="log" aria-live="polite" aria-relevant="additions"></div>
+          <form id="game-chat-form" class="chat-composer" autocomplete="off">
+            <input id="game-chat-input" type="text" maxlength="160" placeholder="Write a message" aria-label="Chat message" />
+            <button type="submit">Send</button>
+          </form>
+          <div class="chat-prompt"><kbd>Enter</kbd><span>Chat</span></div>
+        </section>
         <div id="ability-tooltip" hidden></div>
         <div id="achievement-toasts" aria-live="polite"></div>
       </div>
@@ -353,6 +362,14 @@
                 </div>
               </div>
               <div class="match-player-list" id="match-player-list"></div>
+              <section id="lobby-chat" class="match-chat lobby-chat" aria-label="Match chat">
+                <div class="chat-title"><span>Match chat</span><small>Start typing · Enter sends</small></div>
+                <div id="lobby-chat-log" class="chat-log" role="log" aria-live="polite" aria-relevant="additions"></div>
+                <form id="lobby-chat-form" class="chat-composer" autocomplete="off">
+                  <input id="lobby-chat-input" type="text" maxlength="160" placeholder="Write to the match" aria-label="Chat message" />
+                  <button type="submit">Send</button>
+                </form>
+              </section>
             </div>
 
             <div class="fighter-pane">
@@ -539,6 +556,6 @@
 
     <div id="conn" hidden>Connecting...</div>
 
-    <script type="module" src="/js/main.js?v=13"></script>
+    <script type="module" src="/js/main.js?v=14"></script>
   </body>
 </html>

@@ -149,6 +149,13 @@ export class Net {
         this.match = msg.match ?? null;
         if (!isLiveGamePhase(this.match?.phase)) this.clearLiveGame();
         this.emit('match', this.match);
+      } else if (msg.t === 'chat') {
+        if (this.match && String(msg.matchId) === String(this.match.id) && msg.message) {
+          const messages = this.match.chatMessages ?? (this.match.chatMessages = []);
+          if (!messages.some((message) => message.id === msg.message.id)) messages.push(msg.message);
+          if (messages.length > 50) messages.splice(0, messages.length - 50);
+        }
+        this.emit('chat', msg);
       } else if (msg.t === 'gameReady') {
         this.localPlayers = new Map(
           (msg.localPlayers ?? [])
@@ -277,6 +284,10 @@ export class Net {
 
   resetMatch() {
     this.send({ t: 'resetMatch' });
+  }
+
+  sendChat(text) {
+    this.send({ t: 'chat', text });
   }
 
   serverNow() {
