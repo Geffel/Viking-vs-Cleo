@@ -7302,6 +7302,10 @@ body[data-connection="offline"] .leaderboard-dot {
   touch-action: none;
 }
 
+.mix-track.dragging {
+  cursor: grabbing;
+}
+
 .mix-track:focus-visible {
   outline: 1px solid var(--mix-tone, var(--gold));
   outline-offset: 3px;

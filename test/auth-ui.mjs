@@ -21,6 +21,10 @@ assert.doesNotMatch(html, /migration-register-display-name|migration-register-us
   'registration does not split login and fighter names');
 assert.match(html, /id="migration-username"[^>]*readonly/,
   'the legacy player name starts locked');
+assert.match(html, /id="migration-create-new"[^>]*>Create new account</,
+  'a pending legacy profile can choose to create a new account');
+assert.match(html, /id="migration-create-confirm"[^>]*hidden[\s\S]*Are you sure\? Doing this will lock your old account\.[\s\S]*id="migration-create-confirm-button"/,
+  'creating a new account from migration requires an explicit warning and confirmation');
 assert.match(html, /id="migration-kicker"[^>]*hidden[^>]*>Profile upgrade</,
   'the profile-upgrade label starts hidden for ordinary sign-in');
 assert.match(main, /setMigrationPresentation\(false\);[\s\S]*migrationTitle\.textContent = 'Sign in';/,
@@ -43,6 +47,10 @@ assert.match(main, /const result = await authRequest\('\/api\/auth\/migrate',[\s
   'successful migration clears the password fields from the DOM');
 assert.match(main, /const result = await authRequest\('\/api\/auth\/register',[\s\S]*migrationRegister\.reset\(\);/,
   'successful registration clears the password fields from the DOM');
+assert.match(main, /migrationCreateNew\?\.addEventListener\('click', showLegacyRegistrationConfirmation\);[\s\S]*migrationCreateConfirmButton\?\.addEventListener\('click', \(\) => showRegistration\(true\)\);/,
+  'the legacy registration path cannot skip its confirmation step');
+assert.match(main, /function showRegistration\(fromLegacyProfile = false\) \{[\s\S]*pendingLegacyMigration && !fromLegacyProfile/,
+  'only the confirmed legacy path may open registration while migration is pending');
 assert.ok(
   main.indexOf('const renderFrameSamples = []') < main.indexOf('const netDebug = initNetDebug(NET_DEBUG)'),
   'performance frame metrics exist before the eagerly enabled debug panel samples them',

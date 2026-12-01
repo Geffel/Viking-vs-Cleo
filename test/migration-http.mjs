@@ -60,6 +60,15 @@ try {
   assert.equal(stillPending.data.authenticated, false);
   assert.equal(stillPending.data.migration.profileId, 7,
     'signing in elsewhere must not unlock or consume the legacy profile');
+
+  const replacement = await post(httpUrl, '/api/auth/register', {
+    name: 'Fresh Fighter', password: 'fresh account password 123',
+  });
+  assert.equal(replacement.response.status, 201);
+  assert.notEqual(replacement.data.profileId, 7);
+  const pendingAfterReplacement = await post(httpUrl, '/api/auth/state', { clientId: 'browser-legacy-id' });
+  assert.equal(pendingAfterReplacement.data.migration.profileId, 7,
+    'creating a new account must leave the old profile pending and unmodified');
   assert.equal(await rejectedWebSocket(server.url, server.origin), 401,
     'the pending legacy identity cannot bypass migration with an anonymous game connection');
 

@@ -50,6 +50,8 @@ const browserTests = [
   ['browser-diora-assets', 'test/browser-diora-assets.mjs'],
   ['ko-assets', 'test/ko-assets.mjs'],
   ['browser-kaida', 'test/browser-kaida.mjs'],
+  ['browser-migration-account', 'test/browser-migration-account.mjs'],
+  ['browser-settings', 'test/browser-settings.mjs'],
   ['browser-match-flow', 'test/browser-match-flow.mjs'],
   ['browser-performance-log', 'test/browser-performance-log.mjs'],
   ['browser-gameplay-input', 'test/browser-gameplay-input.mjs'],

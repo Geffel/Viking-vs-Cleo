@@ -1521,7 +1521,7 @@ export class AudioManager {
 
   /**
    * Hela mixern i ett svep. Installningssidan drar reglagen mot den levande
-   * mixern med persist:false och skriver forst ner allt nar man sparar.
+   * mixern med persist:false och skriver ner laget nar draggesten ar klar.
    */
   applyMix(mix = {}, { persist = true } = {}) {
     if (finite(mix.master)) {

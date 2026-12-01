@@ -47,13 +47,15 @@ implementerad.
   den först migrerade profilen namnet. Senare dubbletter får tydlig information
   i migrationsvyn och måste välja ett nytt unikt spelarnamn.
 
-### Obligatorisk migrering
+### Obligatorisk migrering för fortsatt åtkomst till den gamla profilen
 
 - Vid första besöket kontrollerar servern om webbläsarens gamla `clientId`
   motsvarar en omigrerad profil.
 - Om en sådan profil hittas visas en blockerande migrationsvy. Den ska tydligt
   förklara att migrering krävs för att fortsätta använda profilen.
 - Det finns inget val att hoppa över migreringen och fortsätta som gäst.
+  Användaren får däremot, efter en uttrycklig varning och bekräftelse, skapa ett
+  helt nytt konto. Den äldre profilen ligger då kvar som omigrerad och låst.
 - På en delad dator får användaren logga in på ett annat befintligt konto.
   Den äldre profilen ligger då kvar som omigrerad och kan inte användas förrän
   den migreras.
@@ -198,6 +200,8 @@ ett konto först när den obligatoriska migreringen slutförs.
 - Läs gammalt `clientId` enbart för att hitta en väntande migration.
 - Visa vilken profil och en begränsad statistiksammanfattning som hittats.
 - Förklara att migreringen är nödvändig för fortsatt åtkomst.
+- Erbjud ett bekräftat alternativ för att skapa ett nytt konto utan att ändra
+  eller göra anspråk på den väntande äldre profilen.
 - Lås det gamla profilnamnet och låt användaren skapa lösenord. Endast om namnet
   redan tagits av en tidigare migrerad dubblett får användaren välja ett nytt.
 - Slutför konto, profilkoppling, migreringsstatus och första session i en enda
@@ -228,7 +232,10 @@ separata vyn för att skriva in fighter-namn används inte längre.
 - [x] Oinloggade klienter nekas samtliga spellägen även med handskrivna
       WebSocket-meddelanden.
 - [x] En identifierad äldre profil kan inte passera migrationsvyn utan att
-      migrera eller logga in på ett annat befintligt konto.
+      migrera, logga in på ett annat befintligt konto eller efter uttrycklig
+      bekräftelse skapa ett nytt konto.
+- [x] När ett nytt konto skapas från migrationsvyn ligger den äldre profilen
+      kvar som omigrerad och låst.
 - [x] Två samtidiga anspråk kan inte migrera samma profil två gånger.
 - [x] Ett visningsnamn räcker aldrig för att ta över en profil.
 - [x] Dubbletter bland äldre visningsnamn kan migreras till skilda konton.

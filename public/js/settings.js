@@ -4,8 +4,8 @@
 //
 // Ljudpanelen ar den forsta fardiga kategorin: master plus en rad per kanal i
 // mixern. Reglagen gar direkt mot den levande mixern sa att man hor andringen
-// medan man drar, men skrivs inte till disk forran man trycker Save. Backar man
-// ut utan att spara stalls mixern tillbaka dit den sist sparades.
+// medan man drar och skrivs till disk nar reglaget slapps. Andra ljudandringar
+// ligger kvar som utkast tills man trycker Save.
 //
 // Kontrollpanelen ar samma tangentbindningar som forut (controls.js), nu utan
 // egen ram: skalet ager rubriken, notisrutan och spara-knappen at bada.
@@ -173,17 +173,33 @@ export class SettingsUi {
     e.preventDefault();
     track.focus();
     const id = track.dataset.mixSlider;
+    const pointerId = e.pointerId;
     const rect = track.getBoundingClientRect();
     const apply = (x) => this.setValue(id, Math.round(((x - rect.left) / rect.width) * 100) / 100);
 
     apply(e.clientX);
-    const move = (ev) => apply(ev.clientX);
-    const up = () => {
+    track.classList.add('dragging');
+    // Pointer capture gor att draget fortsatter aven nar handtaget eller hela
+    // reglaget hamnar utanfor pekaren under en snabb rorelse.
+    try { track.setPointerCapture(pointerId); } catch {}
+
+    const move = (ev) => {
+      if (ev.pointerId === pointerId) apply(ev.clientX);
+    };
+    const finish = (ev) => {
+      if (ev.pointerId !== pointerId) return;
       window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointerup', finish);
+      window.removeEventListener('pointercancel', finish);
+      track.classList.remove('dragging');
+      try {
+        if (track.hasPointerCapture(pointerId)) track.releasePointerCapture(pointerId);
+      } catch {}
+      if (this.persistMix()) this.showNote('Settings saved');
     };
     window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
+    window.addEventListener('pointerup', finish);
+    window.addEventListener('pointercancel', finish);
   }
 
   onSliderKey(e) {
@@ -196,11 +212,13 @@ export class SettingsUi {
     if (step !== null) {
       e.preventDefault();
       this.setValue(id, value + (step / 100) * (e.shiftKey ? BIG_STEP / STEP : 1));
+      this.persistMix();
       return;
     }
     if (e.key === 'Home' || e.key === 'End') {
       e.preventDefault();
       this.setValue(id, e.key === 'Home' ? 0 : 1);
+      this.persistMix();
       return;
     }
     if (e.key === 'Enter' || e.key === ' ') {
@@ -261,13 +279,20 @@ export class SettingsUi {
 
   // --------------------------------------------------------------- knappar
 
+  /** Sparar bara ljudmixern, utan att samtidigt spara ett kontrollutkast. */
+  persistMix() {
+    if (!this.isMixDirty()) return false;
+    this.audio.applyMix(this.mix);
+    this.savedMix = snapshot(this.mix);
+    this.renderStatus();
+    return true;
+  }
+
   save() {
     if (!this.isDirty()) return;
 
     const savedBinds = this.controls?.save() ?? false;
-    const savedMix = this.isMixDirty();
-    this.audio.applyMix(this.mix);
-    this.savedMix = snapshot(this.mix);
+    const savedMix = this.persistMix();
 
     this.renderStatus();
     this.showNote(savedMix && savedBinds ? 'Settings saved' : savedBinds ? 'Bindings saved' : 'Sound levels saved');

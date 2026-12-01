@@ -63,6 +63,10 @@ const migrationNameHelp = document.getElementById('migration-name-help');
 const migrationPassword = document.getElementById('migration-password');
 const migrationPasswordConfirm = document.getElementById('migration-password-confirm');
 const migrationUseLogin = document.getElementById('migration-use-login');
+const migrationCreateNew = document.getElementById('migration-create-new');
+const migrationCreateConfirm = document.getElementById('migration-create-confirm');
+const migrationCreateConfirmButton = document.getElementById('migration-create-confirm-button');
+const migrationCreateCancel = document.getElementById('migration-create-cancel');
 const migrationLogin = document.getElementById('migration-login');
 const migrationLoginUsername = document.getElementById('migration-login-username');
 const migrationLoginPassword = document.getElementById('migration-login-password');
@@ -307,11 +311,14 @@ migrationPasswordReset?.addEventListener('submit', submitPasswordReset);
 migrationForcedPassword?.addEventListener('submit', submitForcedPasswordChange);
 migrationRegister?.addEventListener('submit', submitRegistration);
 migrationUseLogin?.addEventListener('click', () => showMigrationLogin(true));
+migrationCreateNew?.addEventListener('click', showLegacyRegistrationConfirmation);
+migrationCreateConfirmButton?.addEventListener('click', () => showRegistration(true));
+migrationCreateCancel?.addEventListener('click', () => showMigrationLogin(false));
 migrationForgotPassword?.addEventListener('click', showPasswordReset);
 migrationResetBack?.addEventListener('click', () => showMigrationLogin(true));
 migrationBack?.addEventListener('click', () => showMigrationLogin(false));
-migrationUseRegister?.addEventListener('click', showRegistration);
-migrationRegisterBack?.addEventListener('click', () => showMigrationLogin(true));
+migrationUseRegister?.addEventListener('click', () => showRegistration(false));
+migrationRegisterBack?.addEventListener('click', () => showMigrationLogin(!pendingLegacyMigration));
 migrationCopyCodes?.addEventListener('click', async () => {
   await navigator.clipboard?.writeText(migrationRecoveryCodes.textContent).catch(() => {});
   migrationCopyCodes.textContent = 'Copied';
@@ -761,6 +768,7 @@ async function submitLegacyMigration(event) {
     localStorage.setItem('vvc.name', currentName);
     migrationForm.reset();
     migrationClaim.hidden = true;
+    migrationCreateConfirm.hidden = true;
     migrationLogin.hidden = true;
     migrationPasswordReset.hidden = true;
     migrationRegister.hidden = true;
@@ -852,6 +860,7 @@ async function submitForcedPasswordChange(event) {
 
 function showForcedPasswordChange() {
   migrationClaim.hidden = true;
+  migrationCreateConfirm.hidden = true;
   migrationLogin.hidden = true;
   migrationPasswordReset.hidden = true;
   migrationRegister.hidden = true;
@@ -904,6 +913,7 @@ async function logout() {
 function showMigrationLogin(show) {
   migrationError.textContent = '';
   migrationClaim.hidden = show;
+  migrationCreateConfirm.hidden = true;
   migrationLogin.hidden = !show;
   migrationPasswordReset.hidden = true;
   migrationForcedPassword.hidden = true;
@@ -923,6 +933,7 @@ function showMigrationLogin(show) {
 function showPasswordReset() {
   migrationError.textContent = '';
   migrationClaim.hidden = true;
+  migrationCreateConfirm.hidden = true;
   migrationLogin.hidden = true;
   migrationPasswordReset.hidden = false;
   migrationRegister.hidden = true;
@@ -935,10 +946,27 @@ function showPasswordReset() {
   (migrationResetUsername.value ? migrationResetCode : migrationResetUsername).focus();
 }
 
-function showRegistration() {
-  if (pendingLegacyMigration) return;
+function showLegacyRegistrationConfirmation() {
   migrationError.textContent = '';
   migrationClaim.hidden = true;
+  migrationCreateConfirm.hidden = false;
+  migrationLogin.hidden = true;
+  migrationPasswordReset.hidden = true;
+  migrationForcedPassword.hidden = true;
+  migrationRegister.hidden = true;
+  migrationRecovery.hidden = true;
+  setMigrationPresentation(true);
+  migrationTitle.textContent = 'Create new account';
+  migrationCopy.textContent = '';
+  migrationCopy.hidden = true;
+  migrationCreateConfirmButton.focus();
+}
+
+function showRegistration(fromLegacyProfile = false) {
+  if (pendingLegacyMigration && !fromLegacyProfile) return;
+  migrationError.textContent = '';
+  migrationClaim.hidden = true;
+  migrationCreateConfirm.hidden = true;
   migrationLogin.hidden = true;
   migrationPasswordReset.hidden = true;
   migrationRegister.hidden = false;
@@ -946,6 +974,7 @@ function showRegistration() {
   migrationTitle.textContent = 'Create account';
   migrationCopy.textContent = '';
   migrationCopy.hidden = true;
+  migrationRegisterBack.textContent = pendingLegacyMigration ? 'Back to profile migration' : 'Back to sign in';
   migrationRegisterName.focus();
 }
 
