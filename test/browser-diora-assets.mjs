@@ -19,6 +19,17 @@ try {
   assert.equal(await page.evaluate(() => window.vvc.renderer.sprites.diora.idle.src.includes('/assets/diora/')), true);
   assert.equal(await page.evaluate(() => Object.keys(window.vvc.renderer.sprites.diora.fx).length), 21);
   assert.equal(await page.evaluate(() => Object.keys(window.vvc.renderer.sprites.diora.poses).length), 11);
+  await fs.mkdir('tmp/previews/diora', { recursive: true });
+  await page.locator('#open-instructions').click();
+  await page.locator('#instructions-tab-abilities').click();
+  await page.locator('#instructions-fighter-diora').click();
+  const linkGuide = page.locator('.instructions-diora-links');
+  await linkGuide.waitFor({ state: 'visible' });
+  assert.match(await linkGuide.textContent(), /Green link[\s\S]*healing, barriers and buffs/);
+  assert.match(await linkGuide.textContent(), /Red link[\s\S]*Panacea damages them/);
+  assert.match(await linkGuide.textContent(), /No link:[\s\S]*targets herself/);
+  await linkGuide.screenshot({ path: 'tmp/previews/diora/instructions-links.png' });
+  await page.locator('#instructions-close').click();
   const audioRoutes = await page.evaluate(() => {
     const audio = window.vvc.audio;
     const calls = [];
@@ -105,7 +116,6 @@ try {
     return { hidden: icon.hidden, src: icon.getAttribute('src') };
   });
   assert.deepEqual(storedPowerupIcon, { hidden: false, src: '/assets/pizza.png' });
-  await fs.mkdir('tmp/previews/diora', { recursive: true });
   await page.screenshot({ path: 'tmp/previews/diora/idle.png' });
   await page.keyboard.down('d'); await page.waitForTimeout(220); await page.screenshot({ path: 'tmp/previews/diora/run-right.png' }); await page.keyboard.up('d');
   await page.keyboard.down('a'); await page.waitForTimeout(220); await page.screenshot({ path: 'tmp/previews/diora/run-left.png' }); await page.keyboard.up('a');

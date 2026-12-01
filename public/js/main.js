@@ -1203,7 +1203,25 @@ function renderInstructions() {
     ...MELEE_BINDS.map(({ slot }) => ({ slot, info: MELEE_ATTACKS[team][slot], kind: 'Melee' })),
     ...ABILITY_BINDS.map(({ slot }) => ({ slot, info: ABILITIES[team][abilityForPosition(team, slot)], kind: 'Ability' })),
   ];
-  instructionsAbilities.innerHTML = moves.map(({ slot, info, kind }) => {
+  const dioraLinkGuide = team === 'diora' ? `
+    <aside class="instructions-diora-links" aria-labelledby="instructions-diora-links-title">
+      <div class="instructions-diora-links-heading">
+        <span class="instructions-diora-link-kicker">Passive targeting</span>
+        <h3 id="instructions-diora-links-title">How Diora's links work</h3>
+        <p>Diora automatically links to the nearest teammate in range. If no teammate is close enough, she links to the nearest enemy instead.</p>
+      </div>
+      <div class="instructions-diora-link green">
+        <span class="instructions-diora-link-line" aria-hidden="true"></span>
+        <div><b>Green link</b><span>Support goes to your teammate: healing, barriers and buffs. Shock Ampoule bursts around them, and Panacea heals them.</span></div>
+      </div>
+      <div class="instructions-diora-link red">
+        <span class="instructions-diora-link-line" aria-hidden="true"></span>
+        <div><b>Red link</b><span>Shock Ampoule bursts around the enemy and Panacea damages them. Your healing, barrier and tonic affect Diora instead.</span></div>
+      </div>
+      <p class="instructions-diora-link-note"><b>No link:</b> Diora targets herself until someone comes into range. Teammates always take priority over enemies.</p>
+    </aside>` : '';
+
+  instructionsAbilities.innerHTML = dioraLinkGuide + moves.map(({ slot, info, kind }) => {
     const description = kind === 'Melee'
       ? `${info.desc} Deals ${MELEE.damageMin}-${MELEE.damageMax} damage. Your two melee attacks share the same cooldown.`
       : abilityText(info.id) || info.desc;
