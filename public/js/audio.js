@@ -18,6 +18,24 @@ const DEFAULT_MUSIC = {
 };
 
 const SOUNDS = {
+  sakuraWind: {
+    urls: ['/assets/audio/weather/sakura_wind.wav'],
+    volume: 0.186,
+    loop: true,
+    fadeInMs: 350,
+    fadeOutMs: 900,
+    channel: 'ambience',
+    room: 0,
+  },
+  sakuraRain: {
+    urls: ['/assets/audio/weather/sakura_rain.wav'],
+    volume: 0.174,
+    loop: true,
+    fadeInMs: 350,
+    fadeOutMs: 900,
+    channel: 'ambience',
+    room: 0,
+  },
   sakuraThunder: {
     urls: ['/assets/audio/weather/thunder.wav'],
     volume: 0.9,
@@ -1151,6 +1169,20 @@ export class AudioManager {
     }
   }
 
+  syncSakuraWeather(weather = {}) {
+    this.syncWeatherLoop('sakuraWind', weather?.wind);
+    this.syncWeatherLoop('sakuraRain', weather?.rain);
+  }
+
+  syncWeatherLoop(name, intensity) {
+    const level = clamp(Number(intensity) || 0, 0, 1);
+    if (level <= 0.01 || document.hidden) {
+      this.stopLoop(name);
+      return;
+    }
+    if (this.unlocked) this.startLoop(name, { level });
+  }
+
   updateLoop(loop, fx = {}) {
     loop.fx = fx;
     if (loop.html) {
@@ -1766,7 +1798,8 @@ export class AudioManager {
   effectiveVolume(sound, fx, spatial) {
     const strength = clamp(Number(fx.s ?? 0), 0, 1);
     const strengthGain = 1 + strength * (sound.strengthGain ?? 0);
-    return clamp((sound.volume ?? 1) * spatial.distanceGain * strengthGain, 0, 1.4);
+    const level = clamp(Number(fx.level ?? 1), 0, 1);
+    return clamp((sound.volume ?? 1) * spatial.distanceGain * strengthGain * level, 0, 1.4);
   }
 
   // HTML-ljuden har ingen buss att ga igenom, sa mixern raknas in i elementets

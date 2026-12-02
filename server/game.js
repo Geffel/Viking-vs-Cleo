@@ -65,7 +65,11 @@ const freshMatchStats = () => ({
 export class Game {
   // clock och rng gar att byta ut i tester sa att tiden kan stegas exakt och
   // kritiska traffar kan tvingas fram eller stangas av.
-  constructor({ clock = () => Date.now(), rng = Math.random, layout = mapLayoutFor(), mapId = null, weatherKey = '', abilityCooldownCap = 0, gameMode = GAME_MODES.teamBattle } = {}) {
+  constructor({
+    clock = () => Date.now(), rng = Math.random, layout = mapLayoutFor(),
+    mapId = null, weatherKey = '', trainingWeather = false,
+    abilityCooldownCap = 0, gameMode = GAME_MODES.teamBattle,
+  } = {}) {
     this.now = clock;
     this.gameId = nextGameId++;
     this.snapshotSeq = 0;
@@ -75,6 +79,7 @@ export class Game {
     this.world = layout.world ?? WORLD;
     this.mapId = mapId;
     this.weatherKey = weatherKey;
+    this.trainingWeather = trainingWeather;
     this.gameMode = gameMode === GAME_MODES.freeForAll ? GAME_MODES.freeForAll : GAME_MODES.teamBattle;
     // Traningslaget kapar langa cooldowns. 0 = inget tak, spelet som vanligt.
     this.abilityCooldownCap = Math.max(0, Number(abilityCooldownCap) || 0);
@@ -130,7 +135,8 @@ export class Game {
   markStarted(t = this.now()) {
     this.startedAt = t;
     this.season = seasonAt(t);
-    this.lightning = this.mapId === 'sakura_bridge' ? this.makeLightningSchedule(t) : [];
+    this.lightning = this.mapId === 'sakura_bridge' && !this.trainingWeather
+      ? this.makeLightningSchedule(t) : [];
     for (const player of this.players.values()) player.seasonId = this.season?.id ?? null;
   }
 

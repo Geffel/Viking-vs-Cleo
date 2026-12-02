@@ -838,6 +838,7 @@ function prepareGameForMatch(match) {
     layout: mapLayoutFor(match.selectedMap),
     mapId: match.selectedMap,
     weatherKey: `${match.id}:${match.roundId}`,
+    trainingWeather: training,
     gameMode: match.gameMode,
     abilityCooldownCap: training
       ? TRAINING.abilityCooldownMs

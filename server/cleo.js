@@ -1,4 +1,4 @@
-import { ABILITY_TUNING, PLAYER } from '../shared/constants.js';
+import { ABILITY_TUNING, PLAYER, platformSurfaceY } from '../shared/constants.js';
 import { clamp, lerp, overlaps, randInt, round, FULL_CHARGE_FRAC } from './combat-utils.js';
 import { useLegacyAbility } from './legacy-abilities.js';
 
@@ -32,9 +32,23 @@ export function useCleo(g, p, id, t) {
 export function blink(g, p, cfg) {
   const fromX = p.x;
   const fromY = p.y;
+  const stoodOnGround = p.onGround && g.platformAtFeet(p)?.ground;
   const wantedX = p.x + p.facing * cfg.distance;
   const resolved = resolveBlinkX(g, p, clamp(wantedX, 0, g.world.w - PLAYER.w), p.facing);
   p.x = resolved.x;
+  if (stoodOnGround) {
+    const feet = p.y + PLAYER.h;
+    let raisedSurface = feet;
+    for (const platform of g.layout.platforms) {
+      if (!platform.ground || !g.overlapsPlatformX(p, platform)) continue;
+      const surfaceY = platformSurfaceY(platform, p.x + PLAYER.w / 2);
+      raisedSurface = Math.min(raisedSurface, surfaceY);
+    }
+    if (raisedSurface < feet) {
+      p.y = raisedSurface - PLAYER.h;
+      p.vy = 0;
+    }
+  }
   p.vx = 0;
   p.history.length = 0;
 

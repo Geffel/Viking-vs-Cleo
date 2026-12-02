@@ -72,6 +72,28 @@ for (const map of MAPS) {
       }
       check(`Sakura Bridge: gar over bron at ${direction}`, stayedOnBridge && maxHeightError < 1 && (direction === 'hoger' ? player.x >= target : player.x <= target));
     }
+    for (const [direction, start, facing] of [['hoger', 1250, 1], ['vanster', 1900, -1]]) {
+      let now = 100000;
+      const game = new Game({ clock: () => now, rng: () => 1, layout });
+      const player = game.addPlayer('Bridge blinker', 'cleo');
+      player.x = start;
+      player.y = bridge.y - PLAYER.h;
+      player.vx = 0;
+      player.vy = 0;
+      player.facing = facing;
+      player.onGround = true;
+      game.action(player, 'a2');
+      const landingY = platformSurfaceY(bridge, player.x + PLAYER.w / 2);
+      const landedOnBridge = Math.abs(player.y + PLAYER.h - landingY) < 1;
+      let stayedOnBridge = true;
+      for (let frame = 0; frame < 30; frame++) {
+        now += 1000 / 60;
+        game.movePlayer(player, now);
+        stayedOnBridge &&= player.onGround && Math.abs(player.y + PLAYER.h - landingY) < 1;
+      }
+      check(`Sakura Bridge: blink over bron at ${direction}`, landedOnBridge && stayedOnBridge,
+        `x ${player.x}, feet ${player.y + PLAYER.h}, surface ${landingY}`);
+    }
   }
 }
 

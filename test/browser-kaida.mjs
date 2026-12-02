@@ -12,9 +12,8 @@ try {
   await context.addCookies([{name:'vvc_session',value:decodeURIComponent(server.authCookies[0].split('=',2)[1]),url:server.origin}]);
   const page=await context.newPage(), errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  // Melee cooldown lasts only 250 ms. Polling the rendered page can miss that
-  // window when the suite runs browsers in parallel. Observe the authoritative
-  // cast FX at the socket boundary, before pressing each real keyboard key.
+  // Melee cooldown lasts only 250 ms. Observe the authoritative cast FX at
+  // the socket boundary, before pressing each real keyboard key.
   let pendingCast = null;
   page.on('websocket', socket => socket.on('framereceived', frame => {
     const message = JSON.parse(String(frame.payload));
@@ -86,7 +85,12 @@ try {
   await page.screenshot({path:'tmp/previews/kaida/falling-star-impact.png'});
   for(const [key,slot] of [['q','m1'],['e','m2'],['1','a1'],['2','a2'],['3','a3'],['4','a4'],['5','a5']]) {
     console.log('Testing',slot);
-    if(slot==='m2') await page.waitForFunction(()=>![...window.vvc.net.latest.players.values()].find(p=>p.tm==='kaida')?.cd?.m1,null,{timeout:60000});
+    // Both melee slots share a cooldown. A stale rendered view is correctly
+    // rejected by the server, so press E only after the next fresh frame.
+    if(slot==='m2') await page.waitForFunction(() => {
+      const net = window.vvc.net;
+      return !net.self()?.cd?.m2 && net.lastView && net.latest.seq - net.lastView.self <= 1;
+    }, null, {timeout:60000});
     const id = await page.evaluate(() => window.vvc.net.selfId);
     let timer;
     const accepted = new Promise((resolve, reject) => {

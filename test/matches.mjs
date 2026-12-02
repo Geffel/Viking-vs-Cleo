@@ -122,6 +122,18 @@ check('ensam time-out blir orankad', solo.phase === MATCH_PHASES.results && solo
 registry.removePlayer(solo.id, 9);
 check('tom match tas bort', registry.get(solo.id) === null);
 
+const training = registry.create({ sessionId: 11, name: 'Training host', profileId: 101 }, { training: true });
+registry.setCharacter(training.id, 11, 'cleo');
+registry.start(training.id, 11);
+registry.voteMap(training.id, 11, 'sakura_bridge');
+registry.advancePhases();
+const trainingStart = registry.snapshot(training.id).countdownEndsAt;
+check('traningsvadret har stabil starttid', trainingStart > 0 && training.matchEndsAt === 0);
+clock += 180_000;
+registry.advancePhases();
+check('traningsrundan fortsatter efter flera vadercykler',
+  training.phase === MATCH_PHASES.playing && registry.snapshot(training.id).countdownEndsAt === trainingStart);
+
 const perf = registry.create({ sessionId: 10, name: 'Perf host', profileId: 100 }, { performance: true, maxBots: 12 });
 const perfSnap = registry.snapshot(perf.id);
 check('prestandatest ar privat och orankat', perfSnap.mode === MATCH_MODES.performance && perfSnap.closed && !perfSnap.statsEnabled);

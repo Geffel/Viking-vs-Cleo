@@ -8,6 +8,8 @@ const WIND_IN_MS = 1800;
 const FIRST_STORM_MIN_MS = 60_000;
 const FIRST_STORM_DELAY_MS = 240_000;
 const CLEAR_ROUND_CHANCE = 0.3;
+export const SAKURA_TRAINING_CLEAR_MS = 60_000;
+export const SAKURA_TRAINING_CYCLE_MS = 120_000;
 
 function randomFor(key) {
   let state = 2166136261;
@@ -61,4 +63,13 @@ export function sakuraWeatherAt(storms, elapsedMs) {
     if (time < hold + RAIN_OUT_MS + 14000) break;
   }
   return { wind, cloud, rain };
+}
+
+export function sakuraTrainingWeatherAt(elapsedMs) {
+  const phase = ((elapsedMs % SAKURA_TRAINING_CYCLE_MS) + SAKURA_TRAINING_CYCLE_MS)
+    % SAKURA_TRAINING_CYCLE_MS;
+  if (phase < SAKURA_TRAINING_CLEAR_MS) return { wind: 0, cloud: 0, rain: 0 };
+  const rainTime = phase - SAKURA_TRAINING_CLEAR_MS;
+  const intensity = ramp(rainTime, 0, 1800) * (1 - ramp(rainTime, 58000, 2000));
+  return { wind: intensity, cloud: intensity, rain: intensity };
 }

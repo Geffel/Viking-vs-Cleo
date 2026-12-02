@@ -17,6 +17,10 @@ const clearGame = new Game({ clock: () => now, layout: SAKURA_BRIDGE_MAP,
   mapId: 'sakura_bridge', weatherKey: 'clear:1' });
 clearGame.markStarted(now);
 assert.deepEqual(clearGame.lightning, [], 'klar väderrunda ska inte få blixtar');
+const trainingGame = new Game({ clock: () => now, layout: SAKURA_BRIDGE_MAP,
+  mapId: 'sakura_bridge', weatherKey: stormKey, trainingWeather: true });
+trainingGame.markStarted(now);
+assert.deepEqual(trainingGame.lightning, [], 'training rain should not schedule lightning');
 const game = new Game({ clock: () => now, rng: () => 0.4, layout: SAKURA_BRIDGE_MAP,
   mapId: 'sakura_bridge', weatherKey: stormKey });
 game.markStarted(now);

@@ -13,10 +13,17 @@ import {
   ENRAGE,
   ABILITY_TUNING,
   MATCH_DURATION_MS,
+  MATCH_MODES,
   MATCH_PHASES,
   platformSurfaceY,
 } from '/shared/constants.js';
-import { makeSakuraStorms, sakuraWeatherAt } from '/js/sakura-weather.js';
+import {
+  makeSakuraStorms,
+  sakuraWeatherAt,
+  sakuraTrainingWeatherAt,
+  SAKURA_TRAINING_CLEAR_MS,
+  SAKURA_TRAINING_CYCLE_MS,
+} from '/js/sakura-weather.js';
 
 const SPRITE_SETS = { viking: '/assets/viking', cleo: '/assets/cleo', kaida: '/assets/kaida', diora: '/assets/diora' };
 // Filnamnen ar stabila mellan releaser. Versionsparametern hindrar en gammal
@@ -432,16 +439,24 @@ export class Renderer {
     }
     const weather = this.sakuraWeather;
     const key = `${match.id ?? 'legacy'}:${match.roundId ?? 0}`;
+    const training = match.mode === MATCH_MODES.training;
     if (key !== weather.key) {
       weather.key = key;
-      weather.startedAt = Number(match.matchEndsAt) > 0
-        ? Number(match.matchEndsAt) - MATCH_DURATION_MS : now;
-      weather.storms = makeSakuraStorms(key);
+      weather.startedAt = training && Number(match.countdownEndsAt) > 0
+        ? Number(match.countdownEndsAt)
+        : Number(match.matchEndsAt) > 0
+          ? Number(match.matchEndsAt) - MATCH_DURATION_MS : now;
+      weather.storms = training ? [] : makeSakuraStorms(key);
     }
     weather.elapsedMs = Math.max(0, now - weather.startedAt);
-    const state = sakuraWeatherAt(weather.storms, weather.elapsedMs);
+    const state = training
+      ? sakuraTrainingWeatherAt(weather.elapsedMs)
+      : sakuraWeatherAt(weather.storms, weather.elapsedMs);
     weather.wind = state.wind;
-    if (weather.wind > 0) {
+    if (training) {
+      weather.windStartedAt = Math.floor(weather.elapsedMs / SAKURA_TRAINING_CYCLE_MS)
+        * SAKURA_TRAINING_CYCLE_MS + SAKURA_TRAINING_CLEAR_MS;
+    } else if (weather.wind > 0) {
       for (let i = weather.storms.length - 1; i >= 0; i--) {
         if (weather.storms[i].start <= weather.elapsedMs) {
           weather.windStartedAt = weather.storms[i].start;

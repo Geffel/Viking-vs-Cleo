@@ -1,5 +1,5 @@
 import { Net } from '/js/net.js';
-import { Renderer } from '/js/render.js?v=16';
+import { Renderer } from '/js/render.js?v=17';
 import { AudioManager } from '/js/audio.js';
 import { Hud } from '/js/hud.js';
 import { AchievementsUi } from '/js/achievements.js';
@@ -599,6 +599,7 @@ function frame(now) {
     return;
   }
   if (currentView !== 'game') {
+    audio.syncSakuraWeather();
     if (now - lastMenuUpdate >= 100) {
       lastMenuUpdate = now;
       const arena = currentArena();
@@ -615,6 +616,7 @@ function frame(now) {
   // Visa aldrig spelare innan bada lagens riktiga idle-sprites finns. Det ar
   // just i detta korta fonster som den gamla reservfiguren tidigare blinkade.
   if (!fighterSpritesReady) {
+    audio.syncSakuraWeather();
     updatePhaseTimers();
     netDebug.update(now);
     requestAnimationFrame(frame);
@@ -637,6 +639,7 @@ function frame(now) {
   renderer.setArena(arena.asset, arena.theme);
   renderer.setMapLayout(arena.layout);
   renderer.updateSakuraWeather(net.match);
+  audio.syncSakuraWeather(renderer.sakuraWeather);
   renderer.draw(players, net.powerups, net.sampleProjectiles(), net.localPlayerIds(), dt);
 
   hud.updateScore(net.score, isFreeForAllMatch(net.match) ? net.individualScore : null);
