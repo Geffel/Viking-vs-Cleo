@@ -1,5 +1,5 @@
 import { Net } from '/js/net.js';
-import { Renderer } from '/js/render.js?v=13';
+import { Renderer } from '/js/render.js?v=16';
 import { AudioManager } from '/js/audio.js';
 import { Hud } from '/js/hud.js';
 import { AchievementsUi } from '/js/achievements.js';
@@ -636,6 +636,7 @@ function frame(now) {
   const arena = currentArena();
   renderer.setArena(arena.asset, arena.theme);
   renderer.setMapLayout(arena.layout);
+  renderer.updateSakuraWeather(net.match);
   renderer.draw(players, net.powerups, net.sampleProjectiles(), net.localPlayerIds(), dt);
 
   hud.updateScore(net.score, isFreeForAllMatch(net.match) ? net.individualScore : null);
@@ -1016,6 +1017,7 @@ function setFormBusy(form, busy) {
 function setView(view) {
   const changedView = currentView !== view;
   currentView = view;
+  if (changedView && view === 'game') renderer.camera = null;
 
   lobby.classList.toggle('hidden', view === 'game');
   globalLobby.hidden = view !== 'lobby';

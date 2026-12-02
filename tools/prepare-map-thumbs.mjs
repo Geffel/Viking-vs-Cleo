@@ -10,7 +10,7 @@ import sharp from 'sharp';
 import { mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MAPS } from '../shared/constants.js';
+import { MAPS, WORLD, mapLayoutFor } from '../shared/constants.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const publicDir = join(root, 'public');
@@ -22,7 +22,8 @@ const HEIGHT = 270;
 await mkdir(outDir, { recursive: true });
 
 let built = 0;
-for (const map of MAPS) {
+const maps = process.env.MAP_ID ? MAPS.filter((map) => map.id === process.env.MAP_ID) : MAPS;
+for (const map of maps) {
   if (!map.asset) {
     console.log(`hoppar over ${map.id} - ingen arenabild`);
     continue;
@@ -30,7 +31,32 @@ for (const map of MAPS) {
 
   const src = join(publicDir, map.asset.replace(/^\//, ''));
   const out = join(outDir, `${map.id}.jpg`);
-  const info = await sharp(src)
+  const layout = mapLayoutFor(map.id);
+  let source = src;
+  if (layout.terrain?.length) {
+    const world = layout.world ?? WORLD;
+    const background = await sharp(src).resize(world.w, world.h, { fit: 'fill' }).png().toBuffer();
+    const layers = await Promise.all(layout.terrain.map(async (piece) => {
+      const asset = join(publicDir, piece.asset.replace(/^\//, ''));
+      let sprite = sharp(asset).resize(piece.w, piece.h, { fit: 'fill' });
+      if (piece.flipX) sprite = sprite.flop();
+      const left = Math.max(0, piece.x);
+      const top = Math.max(0, piece.y);
+      const width = Math.min(world.w, piece.x + piece.w) - left;
+      const height = Math.min(world.h, piece.y + piece.h) - top;
+      const scaled = await sprite.png().toBuffer();
+      const input = await sharp(scaled).extract({ left: left - piece.x, top: top - piece.y, width, height }).png().toBuffer();
+      return { input, left, top };
+    }));
+    const centerWidth = Math.min(world.w, WORLD.w);
+    const centerHeight = Math.min(world.h, WORLD.h);
+    const composed = await sharp(background).composite(layers).png().toBuffer();
+    source = await sharp(composed)
+      .extract({ left: Math.floor((world.w - centerWidth) / 2), top: Math.floor((world.h - centerHeight) / 2), width: centerWidth, height: centerHeight })
+      .png()
+      .toBuffer();
+  }
+  const info = await sharp(source)
     .resize(WIDTH, HEIGHT, { fit: 'cover', position: 'centre' })
     .jpeg({ quality: 82, mozjpeg: true })
     .toFile(out);

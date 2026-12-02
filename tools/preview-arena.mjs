@@ -1,5 +1,5 @@
 // Writes a map tuning preview with the arena image, platform hit surfaces and
-// pizza spawn points overlaid in the same 1600x900 world space the game uses.
+// pizza spawn points overlaid in the selected map's world space.
 //
 //   node tools/preview-arena.mjs
 //   $env:MAP_ID='fjord'; node tools/preview-arena.mjs
@@ -15,6 +15,7 @@ const MAP_ID = process.env.MAP_ID || 'deep_forest';
 const map = MAPS.find((item) => item.id === MAP_ID) ?? MAPS[0];
 const imageMap = map.asset ? map : MAPS.find((item) => item.asset);
 const layout = mapLayoutFor(map.id);
+const world = layout.world ?? WORLD;
 const ARENA = path.join(ROOT, imageMap.asset.replace(/^\//, 'public/'));
 const OUT = path.join(ROOT, `tmp/previews/_${map.id}-platform-preview.png`);
 
@@ -26,7 +27,7 @@ const spawnColor = 'rgba(123,241,168,0.95)';
 await fs.access(ARENA);
 await fs.mkdir(path.dirname(OUT), { recursive: true });
 
-let svg = `<svg width="${WORLD.w}" height="${WORLD.h}" viewBox="0 0 ${WORLD.w} ${WORLD.h}" xmlns="http://www.w3.org/2000/svg">
+let svg = `<svg width="${world.w}" height="${world.h}" viewBox="0 0 ${world.w} ${world.h}" xmlns="http://www.w3.org/2000/svg">
   <style>
     text { font: 18px Arial, sans-serif; fill: white; paint-order: stroke; stroke: rgba(0,0,0,.9); stroke-width: 4px; }
     .grid { stroke: rgba(255,255,255,.22); stroke-width: 1; }
@@ -36,11 +37,11 @@ let svg = `<svg width="${WORLD.w}" height="${WORLD.h}" viewBox="0 0 ${WORLD.w} $
     .pizzaLine { stroke: ${spawnColor}; stroke-width: 3; }
   </style>`;
 
-for (let x = 0; x <= WORLD.w; x += 100) {
-  svg += `<line class="grid" x1="${x}" y1="0" x2="${x}" y2="${WORLD.h}"/><text x="${x + 4}" y="22">${x}</text>`;
+for (let x = 0; x <= world.w; x += 100) {
+  svg += `<line class="grid" x1="${x}" y1="0" x2="${x}" y2="${world.h}"/><text x="${x + 4}" y="22">${x}</text>`;
 }
-for (let y = 0; y <= WORLD.h; y += 100) {
-  svg += `<line class="grid" x1="0" y1="${y}" x2="${WORLD.w}" y2="${y}"/><text x="4" y="${y + 20}">${y}</text>`;
+for (let y = 0; y <= world.h; y += 100) {
+  svg += `<line class="grid" x1="0" y1="${y}" x2="${world.w}" y2="${y}"/><text x="4" y="${y + 20}">${y}</text>`;
 }
 
 for (const [i, pl] of layout.platforms.entries()) {
@@ -58,7 +59,7 @@ for (const [i, pt] of layout.powerupSpawns.entries()) {
 svg += '</svg>';
 
 await sharp(ARENA)
-  .resize(WORLD.w, WORLD.h, { fit: 'fill' })
+  .resize(world.w, world.h, { fit: 'fill' })
   .composite([{ input: Buffer.from(svg) }])
   .png()
   .toFile(OUT);

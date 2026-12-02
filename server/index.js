@@ -32,7 +32,6 @@ import { TickMetrics } from './tick-metrics.js';
 import { ACHIEVEMENTS, achievementUnlockStats, publicAchievements } from '../shared/achievements.js';
 import {
   TICK_MS,
-  WORLD,
   TEAM_IDS,
   FIGHTER_IDS,
   NAME_MAX,
@@ -838,6 +837,7 @@ function prepareGameForMatch(match) {
     clock: gameNow,
     layout: mapLayoutFor(match.selectedMap),
     mapId: match.selectedMap,
+    weatherKey: `${match.id}:${match.roundId}`,
     gameMode: match.gameMode,
     abilityCooldownCap: training
       ? TRAINING.abilityCooldownMs
@@ -946,7 +946,7 @@ function syncPerformanceBots(match, matchGame = matchGames.get(match.id)) {
     const battleTeam = TEAM_IDS[index % TEAM_IDS.length];
     const bot = matchGame.addBot(character, { combat: true, index, battleTeam });
     const fraction = count === 1 ? 0.5 : index / (count - 1);
-    bot.x = 80 + fraction * (WORLD.w - 160);
+    bot.x = 80 + fraction * (matchGame.world.w - 160);
     bot.y = 80 + (index % 3) * 65;
     bot.history.length = 0;
     bots.push(bot);
@@ -975,8 +975,8 @@ function syncTrainingBot(match, matchGame = matchGames.get(match.id)) {
       stationary: true,
       name: 'Friendly dummy',
     });
-    const direction = hero.x < WORLD.w / 2 ? 1 : -1;
-    friendly.x = Math.max(0, Math.min(WORLD.w - PLAYER.w, hero.x + direction * 180));
+    const direction = hero.x < matchGame.world.w / 2 ? 1 : -1;
+    friendly.x = Math.max(0, Math.min(matchGame.world.w - PLAYER.w, hero.x + direction * 180));
     friendly.y = hero.y;
     friendly.hp = Math.round(PLAYER.maxHp * 0.5);
     friendly.invulnUntil = 0;

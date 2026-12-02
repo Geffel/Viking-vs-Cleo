@@ -1,4 +1,4 @@
-import { ABILITY_TUNING, PLAYER, WORLD } from '../shared/constants.js';
+import { ABILITY_TUNING, PLAYER } from '../shared/constants.js';
 import { clamp, lerp, overlaps, randInt, round, FULL_CHARGE_FRAC } from './combat-utils.js';
 import { useLegacyAbility } from './legacy-abilities.js';
 
@@ -33,7 +33,7 @@ export function blink(g, p, cfg) {
   const fromX = p.x;
   const fromY = p.y;
   const wantedX = p.x + p.facing * cfg.distance;
-  const resolved = resolveBlinkX(g, p, clamp(wantedX, 0, WORLD.w - PLAYER.w), p.facing);
+  const resolved = resolveBlinkX(g, p, clamp(wantedX, 0, g.world.w - PLAYER.w), p.facing);
   p.x = resolved.x;
   p.vx = 0;
   p.history.length = 0;
@@ -69,7 +69,7 @@ export function resolveBlinkX(g, p, x, facing) {
 
     throughPlayer = true;
     const nextX = facing > 0 ? blocker.x + PLAYER.w + gap : blocker.x - PLAYER.w - gap;
-    const clamped = clamp(nextX, 0, WORLD.w - PLAYER.w);
+    const clamped = clamp(nextX, 0, g.world.w - PLAYER.w);
     if (clamped === x) return { x: clamped, throughPlayer, clamped: clamped !== requested };
     x = clamped;
   }

@@ -18,7 +18,7 @@ export function freshProfileStats() {
     },
     combat: {
       hits: 0, critHits: 0, backstabHits: 0, protectedHits: 0, kills: 0, deaths: 0,
-      firstBloods: 0, damageDealt: 0, damageTaken: 0, quickDamageHits: 0,
+      firstBloods: 0, damageDealt: 0, damageTaken: 0, quickDamageHits: 0, lightningHits: 0,
       surviveUnder10Hp: 0, lowHpKills: 0, revengeKills: 0, stunnedKills: 0,
       ownStunKills: 0, killsWhileKebab: 0, killsWhileEnraged: 0, killsWhileBerserk: 0,
       deathsWhileBerserk: 0, buffStackHits: 0, killsByCause: {}, deathsByCause: {},
@@ -206,6 +206,14 @@ export class ProfileStatistics {
       if (addContribution(counters, event)) changed.add(source);
     }
     switch (event?.k) {
+      case 'lightning_hit': {
+        if (touch(target)) {
+          const stats = ensureProfileStats(target);
+          stats.combat.lightningHits++;
+          stats.combat.damageTaken += positive(event.amount);
+        }
+        break;
+      }
       case 'hit': {
         if (touch(source)) {
           const stats = ensureProfileStats(source);

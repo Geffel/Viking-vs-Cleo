@@ -18,6 +18,7 @@ const logicTests = [
   ['platforms', 'test/platforms.mjs'],
   ['movement', 'test/movement.mjs'],
   ['maps', 'test/maps.mjs'],
+  ['sakura-lightning', 'test/sakura-lightning.mjs'],
   ['matches', 'test/matches.mjs'],
   ['round-results', 'test/round-results.mjs'],
   ['contribution-points', 'test/contribution-points.mjs'],
@@ -45,6 +46,8 @@ const logicTests = [
 // server's legitimate melee rewind limit. Keep real-time browser checks
 // isolated; pure logic and database tests still run in parallel.
 const browserTests = [
+  ['browser-camera', 'test/browser-camera.mjs'],
+  ['browser-sakura-weather', 'test/browser-sakura-weather.mjs'],
   ['browser-powerup-render', 'test/browser-powerup-render.mjs'],
   ['browser-cleo-render', 'test/browser-cleo-render.mjs'],
   ['browser-diora-assets', 'test/browser-diora-assets.mjs'],

@@ -1,4 +1,4 @@
-import { ABILITIES, ABILITY_TUNING, PLAYER, WORLD } from '../shared/constants.js';
+import { ABILITIES, ABILITY_TUNING, PLAYER } from '../shared/constants.js';
 import { overlaps } from './combat-utils.js';
 
 const cfg = ABILITY_TUNING.kaida;
@@ -161,7 +161,7 @@ export function updateKaida(g, p, t, after = false) {
     }
   } else {
     s.distance += Math.abs(p.x - s.prev.x);
-    if (s.distance >= s.limit || p.x === s.prev.x || p.x <= 0 || p.x >= WORLD.w - PLAYER.w) {
+    if (s.distance >= s.limit || p.x === s.prev.x || p.x <= 0 || p.x >= g.world.w - PLAYER.w) {
       s.done = true;
       s.until = t + cfg.dashRecoveryMs;
       p.vx = 0;

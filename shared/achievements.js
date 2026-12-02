@@ -31,6 +31,16 @@ export const ACHIEVEMENTS = [
     progress: (p) => deaths(p),
   },
   {
+    id: 'struck_by_lightning',
+    title: 'Lightning Rod',
+    desc: 'Get struck by lightning on Sakura Bridge.',
+    cat: 'Collection',
+    icon: '/assets/japan_sakura_storm_dark.png',
+    pts: 25,
+    goal: 1,
+    progress: (p) => stat(p, 'combat.lightningHits'),
+  },
+  {
     id: 'team_player',
     title: 'Team Player',
     desc: 'Win a match with your team.',

@@ -4,7 +4,7 @@
 export const TICK_RATE = 60;
 export const TICK_MS = 1000 / TICK_RATE;
 
-// Hela varlden syns alltid pa skarmen - ingen kamera som foljer spelaren.
+// Grundvyn ar 1600x900. Storre kartor kan anvanda en foljande kamera.
 export const WORLD = { w: 1600, h: 900 };
 
 export const PLAYER = {
@@ -761,6 +761,14 @@ export const MAPS = [
     theme: 'plain',
     layout: 'classic',
   },
+  {
+    id: 'sakura_bridge',
+    name: 'Sakura Bridge',
+    asset: '/assets/japan_sakura_background.png',
+    thumb: '/assets/thumbs/sakura_bridge.jpg',
+    theme: 'sakura',
+    layout: 'sakuraBridge',
+  },
 ];
 
 export const POWERUP = {
@@ -944,6 +952,68 @@ export const IVORY_CITY_POWERUP_SPAWNS = [
   { x: 800, y: 192 }, // toppen - vard att slass om
 ];
 
+// En bred arena med en enda passage mellan halvorna. Sidoplattformarna slutar
+// fore ravinen; bron ar den enda kollisionsytan som korsar mitten.
+export const SAKURA_BRIDGE_MAP = {
+  world: { w: 3200, h: 1100 },
+  camera: true,
+  platforms: [
+    { x: 0, y: 820, w: 1350, h: 280, ground: true },
+    { x: 1350, y: 820, w: 500, h: 20, ground: true, bridge: true, archRise: 25 },
+    { x: 1850, y: 820, w: 1350, h: 280, ground: true },
+    { x: 160, y: 680, w: 260, h: 18 },
+    { x: 485, y: 560, w: 270, h: 18 },
+    { x: 820, y: 670, w: 280, h: 18 },
+    { x: 1050, y: 545, w: 260, h: 18 },
+    { x: 2780, y: 680, w: 260, h: 18 },
+    { x: 2445, y: 560, w: 270, h: 18 },
+    { x: 2100, y: 670, w: 280, h: 18 },
+    { x: 1890, y: 545, w: 260, h: 18 },
+  ],
+  spawns: {
+    cleo: [
+      { x: 130, y: 776 },
+      { x: 640, y: 776 },
+      { x: 225, y: 636 },
+      { x: 550, y: 516 },
+    ],
+    viking: [
+      { x: 3040, y: 776 },
+      { x: 2530, y: 776 },
+      { x: 2945, y: 636 },
+      { x: 2620, y: 516 },
+    ],
+  },
+  powerupSpawns: [
+    { x: 250, y: 638 },
+    { x: 620, y: 518 },
+    { x: 960, y: 628 },
+    { x: 1600, y: 754 },
+    { x: 2240, y: 628 },
+    { x: 2580, y: 518 },
+    { x: 2950, y: 638 },
+  ],
+  terrain: [
+    { asset: '/assets/japan/ground.png', x: -40, y: 665, w: 1420, h: 330 },
+    { asset: '/assets/japan/ground.png', x: 1820, y: 665, w: 1420, h: 330, flipX: true },
+    { asset: '/assets/japan/bridge.png', x: 1295, y: 795, w: 610, h: 55 },
+    { asset: '/assets/japan/platform.png', x: 160, y: 672, w: 260, h: 38 },
+    { asset: '/assets/japan/platform.png', x: 485, y: 552, w: 270, h: 39 },
+    { asset: '/assets/japan/platform.png', x: 820, y: 662, w: 280, h: 40 },
+    { asset: '/assets/japan/platform.png', x: 1050, y: 537, w: 260, h: 38 },
+    { asset: '/assets/japan/platform.png', x: 2780, y: 672, w: 260, h: 38, flipX: true },
+    { asset: '/assets/japan/platform.png', x: 2445, y: 552, w: 270, h: 39, flipX: true },
+    { asset: '/assets/japan/platform.png', x: 2100, y: 662, w: 280, h: 40, flipX: true },
+    { asset: '/assets/japan/platform.png', x: 1890, y: 537, w: 260, h: 38, flipX: true },
+  ],
+};
+
+export function platformSurfaceY(platform, centerX) {
+  if (!platform.archRise) return platform.y;
+  const t = Math.max(0, Math.min(1, (centerX - platform.x) / platform.w));
+  return platform.y - platform.archRise * 4 * t * (1 - t);
+}
+
 export const MAP_LAYOUTS = {
   classic: {
     platforms: MAP.platforms,
@@ -960,6 +1030,7 @@ export const MAP_LAYOUTS = {
     spawns: IVORY_CITY_MAP.spawns,
     powerupSpawns: IVORY_CITY_POWERUP_SPAWNS,
   },
+  sakuraBridge: SAKURA_BRIDGE_MAP,
 };
 
 export function mapConfigFor(mapId) {

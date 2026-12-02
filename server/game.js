@@ -16,6 +16,7 @@ import {
   POWERUP_SPAWNS,
   POWERUP_KIND_IDS,
   mapLayoutFor,
+  platformSurfaceY,
   DAMAGE_BUFF,
   COLA_BUFF,
   CHILI_BUFF,
@@ -27,6 +28,7 @@ import {
   PERFORMANCE_TEST,
   TRAINING,
 } from '../shared/constants.js';
+import { makeSakuraStorms } from '../shared/sakura-weather.js';
 import { extrapolatePlayer, samplePlayer, validView } from '../shared/netcode.js';
 import * as Cleo from './cleo.js';
 import * as Viking from './viking.js';
@@ -63,14 +65,16 @@ const freshMatchStats = () => ({
 export class Game {
   // clock och rng gar att byta ut i tester sa att tiden kan stegas exakt och
   // kritiska traffar kan tvingas fram eller stangas av.
-  constructor({ clock = () => Date.now(), rng = Math.random, layout = mapLayoutFor(), mapId = null, abilityCooldownCap = 0, gameMode = GAME_MODES.teamBattle } = {}) {
+  constructor({ clock = () => Date.now(), rng = Math.random, layout = mapLayoutFor(), mapId = null, weatherKey = '', abilityCooldownCap = 0, gameMode = GAME_MODES.teamBattle } = {}) {
     this.now = clock;
     this.gameId = nextGameId++;
     this.snapshotSeq = 0;
     this.viewHistory = new Map();
     this.rng = rng;
     this.layout = layout;
+    this.world = layout.world ?? WORLD;
     this.mapId = mapId;
+    this.weatherKey = weatherKey;
     this.gameMode = gameMode === GAME_MODES.freeForAll ? GAME_MODES.freeForAll : GAME_MODES.teamBattle;
     // Traningslaget kapar langa cooldowns. 0 = inget tak, spelet som vanligt.
     this.abilityCooldownCap = Math.max(0, Number(abilityCooldownCap) || 0);
@@ -96,6 +100,7 @@ export class Game {
     this.nextProjectileId = 1;
     this.nextPowerupAt = this.now() + POWERUP.firstSpawnMs;
     this.firstKillDone = false;
+    this.lightning = [];
   }
 
   reset() {
@@ -119,12 +124,55 @@ export class Game {
     this.startedAt = this.now();
     this.season = seasonAt(this.startedAt);
     this.firstKillDone = false;
+    this.lightning = [];
   }
 
   markStarted(t = this.now()) {
     this.startedAt = t;
     this.season = seasonAt(t);
+    this.lightning = this.mapId === 'sakura_bridge' ? this.makeLightningSchedule(t) : [];
     for (const player of this.players.values()) player.seasonId = this.season?.id ?? null;
+  }
+
+  makeLightningSchedule(startedAt) {
+    const strikes = [];
+    for (const storm of makeSakuraStorms(this.weatherKey || String(this.gameId))) {
+      // The first strike follows the darkening sky; later strikes stay in heavy rain.
+      for (let elapsed = storm.start + 19000; elapsed < storm.start + storm.hold - 3000; elapsed += 11500 + this.rng() * 6500) {
+        const x = 70 + this.rng() * (this.world.w - 140);
+        const surfaces = this.layout.platforms.filter((platform) => x >= platform.x && x <= platform.x + platform.w);
+        if (!surfaces.length) continue;
+        const y = Math.min(...surfaces.map((platform) => platformSurfaceY(platform, x)));
+        strikes.push({ at: startedAt + elapsed, x, y, warned: false });
+      }
+    }
+    return strikes;
+  }
+
+  updateLightning(t) {
+    while (this.lightning.length) {
+      const strike = this.lightning[0];
+      if (!strike.warned && t >= strike.at - 1000) {
+        strike.warned = true;
+        this.fx.push({ k: 'lightning_warning', x: strike.x, y: strike.y });
+      }
+      if (t < strike.at) break;
+      this.lightning.shift();
+      this.fx.push({ k: 'lightning_strike', x: strike.x, y: strike.y });
+      for (const player of this.players.values()) {
+        if (player.dead || t < player.invulnUntil) continue;
+        if (player.x > strike.x + 34 || player.x + PLAYER.w < strike.x - 34) continue;
+        if (player.y + PLAYER.h < 0 || player.y > strike.y + 12) continue;
+        const damage = Math.min(28, player.hp);
+        player.hp -= damage;
+        player.stats.damageTaken += damage;
+        player.vy = Math.min(player.vy, -7);
+        player.onGround = false;
+        this.fx.push({ k: 'lightning_hit', id: player.id, x: player.x + PLAYER.w / 2, y: player.y + PLAYER.h / 2, dmg: damage });
+        this.stat('lightning_hit', { target: this.playerRef(player), amount: damage });
+        if (player.hp <= 0) this.kill(player, 0, { cause: 'lightning' });
+      }
+    }
   }
 
   // ---------------------------------------------------------------- spelare
@@ -259,7 +307,7 @@ export class Game {
     p.nextBotActionAt = this.now() + this.botAttackDelay();
     p.nextBotAbilityAt = this.now() + this.botAbilityDelay() + (index % 6) * 180;
     p.botAbilityIndex = index;
-    p.patrol = stationary ? null : patrolBand(widthFrac);
+    p.patrol = stationary ? null : patrolBand(widthFrac, this.world);
     p.speedMul = stationary ? 0 : combat ? 1 : TRAINING.botSpeedMul;
     // Boten borjar mitt i bandet i stallet for pa lagets spawn, sa att den
     // syns direkt dar man ska ova.
@@ -612,7 +660,7 @@ export class Game {
     const feet = p.y + PLAYER.h;
     for (const pl of this.layout.platforms) {
       if (!this.overlapsPlatformX(p, pl)) continue;
-      if (Math.abs(feet - pl.y) <= 1.5) return pl;
+      if (Math.abs(feet - platformSurfaceY(pl, p.x + PLAYER.w / 2)) <= 1.5) return pl;
     }
     return null;
   }
@@ -677,6 +725,7 @@ export class Game {
     this.updateIceSpikes(t);
     this.updatePowerups(t);
     this.updateBurns(t);
+    if (this.mapId === 'sakura_bridge') this.updateLightning(t);
   }
 
   // -------------------------------------------------------------- formagor
@@ -794,9 +843,9 @@ export class Game {
         t - pr.born > cfg.lifeMs ||
         traveled >= cfg.maxRange ||
         pr.x < -cfg.w ||
-        pr.x > WORLD.w + cfg.w ||
+        pr.x > this.world.w + cfg.w ||
         pr.y < -cfg.h ||
-        pr.y > WORLD.h + cfg.h;
+        pr.y > this.world.h + cfg.h;
       if (expired) {
         this.projectiles.splice(i, 1);
         continue;
@@ -910,7 +959,7 @@ export class Game {
         hpBefore: Math.round(hpBefore),
         hpAfter: Math.round(p.hp),
         lowHp: hpBefore <= PLAYER.maxHp * LOW_HP_FRAC,
-        center: isCenterPowerup(pu),
+        center: isCenterPowerup(pu, this.world),
         ...details,
       });
     };
@@ -1113,8 +1162,8 @@ export class Game {
       p.x = 0;
       p.vx = 0;
     }
-    if (p.x + PLAYER.w > WORLD.w) {
-      p.x = WORLD.w - PLAYER.w;
+    if (p.x + PLAYER.w > this.world.w) {
+      p.x = this.world.w - PLAYER.w;
       p.vx = 0;
     }
 
@@ -1146,8 +1195,10 @@ export class Game {
       for (const pl of this.layout.platforms) {
         if (!this.overlapsPlatformX(p, pl)) continue;
         if (this.ignoresLandingOn(p, pl, t, prevBottom)) continue;
-        if (prevBottom <= pl.y + 0.5 && bottom >= pl.y) {
-          p.y = pl.y - PLAYER.h;
+        const surfaceY = platformSurfaceY(pl, p.x + PLAYER.w / 2);
+        const followsArch = pl.archRise && wasOnGround && Math.abs(prevBottom - surfaceY) <= Math.max(5, Math.abs(p.vx) * 0.25);
+        if ((prevBottom <= surfaceY + 0.5 && bottom >= surfaceY) || followsArch) {
+          p.y = surfaceY - PLAYER.h;
           p.vy = 0;
           p.onGround = true;
           if (!wasOnGround) p.nextJumpAt = t + PLAYER.jumpRecoveryMs;
@@ -1167,7 +1218,7 @@ export class Game {
 
     this.clearDropThroughIfDone(p);
 
-    if (p.y > WORLD.h + 200) {
+    if (p.y > this.world.h + 200) {
       this.kill(p, p.lastHitBy && t - p.lastHitAt < 5000 ? p.lastHitBy : 0);
     }
   }
@@ -1886,8 +1937,8 @@ function projectileConfig(pr) {
   };
 }
 
-function isCenterPowerup(pu) {
-  return Math.abs(pu.x - WORLD.w / 2) <= 90 && Math.abs(pu.y - WORLD.h / 2) <= 360;
+function isCenterPowerup(pu, world) {
+  return Math.abs(pu.x - world.w / 2) <= 90 && Math.abs(pu.y - world.h / 2) <= 360;
 }
 
 /**
@@ -1912,13 +1963,13 @@ function matchedSteps(recent, seq) {
 const TRAINING_BOT_NAME = 'Training dummy';
 
 /** Bandet mitt pa kartan som traningsdockan patrullerar i. */
-function patrolBand(widthFrac) {
-  const width = clamp(widthFrac, 0.1, 1) * WORLD.w;
+function patrolBand(widthFrac, world) {
+  const width = clamp(widthFrac, 0.1, 1) * world.w;
   const half = width / 2;
-  const center = WORLD.w / 2;
+  const center = world.w / 2;
   return {
     minX: Math.max(0, center - half),
-    maxX: Math.min(WORLD.w - PLAYER.w, center + half),
+    maxX: Math.min(world.w - PLAYER.w, center + half),
     dir: 1,
   };
 }

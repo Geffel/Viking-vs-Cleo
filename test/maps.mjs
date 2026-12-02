@@ -1,6 +1,9 @@
 // Kartdata: alla kartor ska ha spelbar layout, spawnpunkter och powerup-spawns.
 
-import { MAPS, TEAM_IDS, WORLD, mapLayoutFor } from '../shared/constants.js';
+import { MAPS, PLAYER, TEAM_IDS, WORLD, mapLayoutFor, platformSurfaceY } from '../shared/constants.js';
+import { Game } from '../server/game.js';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const fails = [];
 
@@ -14,14 +17,15 @@ check('alla kartor har unika id', new Set(ids).size === ids.length, ids.join(', 
 
 for (const map of MAPS) {
   const layout = mapLayoutFor(map.id);
+  const world = layout.world ?? WORLD;
   const ground = layout.platforms.find((pl) => pl.ground);
-  const invalidPlatforms = layout.platforms.filter((pl) => !(pl.w > 0 && pl.h > 0 && pl.x >= 0 && pl.x + pl.w <= WORLD.w && pl.y >= 0 && pl.y <= WORLD.h));
+  const invalidPlatforms = layout.platforms.filter((pl) => !(pl.w > 0 && pl.h > 0 && pl.x >= 0 && pl.x + pl.w <= world.w && pl.y >= 0 && pl.y + pl.h <= world.h));
   const invalidSpawns = TEAM_IDS.flatMap((team) =>
     (layout.spawns[team] ?? [])
-      .filter((spawn) => !(spawn.x >= 0 && spawn.x + 30 <= WORLD.w && spawn.y >= 0 && spawn.y + 44 <= WORLD.h))
+      .filter((spawn) => !(spawn.x >= 0 && spawn.x + 30 <= world.w && spawn.y >= 0 && spawn.y + 44 <= world.h))
       .map((spawn) => ({ team, ...spawn })),
   );
-  const invalidPowerups = (layout.powerupSpawns ?? []).filter((spawn) => !(spawn.x >= 0 && spawn.x <= WORLD.w && spawn.y >= 0 && spawn.y <= WORLD.h));
+  const invalidPowerups = (layout.powerupSpawns ?? []).filter((spawn) => !(spawn.x >= 0 && spawn.x <= world.w && spawn.y >= 0 && spawn.y <= world.h));
 
   check(`${map.name} har plattformar`, layout.platforms.length > 0);
   check(`${map.name} har mark`, !!ground);
@@ -37,6 +41,38 @@ for (const map of MAPS) {
   check(`${map.name}: alla plattformar ligger i varlden`, invalidPlatforms.length === 0, invalidPlatforms.length ? JSON.stringify(invalidPlatforms) : '');
   check(`${map.name}: alla spel-spawns ligger i varlden`, invalidSpawns.length === 0, invalidSpawns.length ? JSON.stringify(invalidSpawns) : '');
   check(`${map.name}: alla powerup-spawns ligger i varlden`, invalidPowerups.length === 0, invalidPowerups.length ? JSON.stringify(invalidPowerups) : '');
+
+  if (map.id === 'sakura_bridge') {
+    const bridge = layout.platforms.find((pl) => pl.bridge);
+    check('Sakura Bridge: bron ar enda plattformen over ravinen', !!bridge && layout.platforms.every((pl) => pl === bridge || pl.x + pl.w <= bridge.x || pl.x >= bridge.x + bridge.w));
+    check('Sakura Bridge: lagen spawnar pa varsin sida', !!bridge && layout.spawns.cleo.every((p) => p.x < bridge.x) && layout.spawns.viking.every((p) => p.x > bridge.x + bridge.w));
+    check('Sakura Bridge: alla kollisionsytor tacks av bild', layout.platforms.every((pl) => layout.terrain.some((piece) => piece.x <= pl.x && piece.x + piece.w >= pl.x + pl.w)));
+    check('Sakura Bridge: marken gar utanfor kartkanten', layout.terrain.some((piece) => piece.x < 0) && layout.terrain.some((piece) => piece.x + piece.w > world.w));
+    check('Sakura Bridge: marken tacker brons infastningar', layout.terrain.some((piece) => piece.asset.endsWith('/ground.png') && piece.x < bridge.x && piece.x + piece.w > bridge.x + 20) && layout.terrain.some((piece) => piece.asset.endsWith('/ground.png') && piece.x < bridge.x + bridge.w - 20 && piece.x + piece.w > bridge.x + bridge.w));
+    check('Sakura Bridge: alla terrangbilder finns', layout.terrain.every((piece) => existsSync(fileURLToPath(new URL(`../public${piece.asset}`, import.meta.url)))));
+    for (const [direction, start, target] of [['hoger', 1280, 1900], ['vanster', 1890, 1290]]) {
+      let now = 100000;
+      const game = new Game({ clock: () => now, rng: () => 1, layout });
+      const player = game.addPlayer('Bridge walker', 'cleo');
+      player.x = start;
+      player.y = bridge.y - PLAYER.h;
+      player.vx = 0;
+      player.vy = 0;
+      player.onGround = true;
+      player.input[direction === 'hoger' ? 'right' : 'left'] = true;
+      let stayedOnBridge = true;
+      let maxHeightError = 0;
+      for (let frame = 0; frame < 145; frame++) {
+        now += 1000 / 60;
+        game.movePlayer(player, now);
+        if (player.x >= bridge.x && player.x <= bridge.x + bridge.w) {
+          stayedOnBridge &&= player.onGround;
+          maxHeightError = Math.max(maxHeightError, Math.abs(player.y + PLAYER.h - platformSurfaceY(bridge, player.x + PLAYER.w / 2)));
+        }
+      }
+      check(`Sakura Bridge: gar over bron at ${direction}`, stayedOnBridge && maxHeightError < 1 && (direction === 'hoger' ? player.x >= target : player.x <= target));
+    }
+  }
 }
 
 check('okand karta faller tillbaka till forsta kartans layout', mapLayoutFor('finns_inte') === mapLayoutFor(MAPS[0].id));

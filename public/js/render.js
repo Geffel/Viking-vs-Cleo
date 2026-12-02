@@ -12,13 +12,19 @@ import {
   CHILI_BUFF,
   ENRAGE,
   ABILITY_TUNING,
+  MATCH_DURATION_MS,
+  MATCH_PHASES,
+  platformSurfaceY,
 } from '/shared/constants.js';
+import { makeSakuraStorms, sakuraWeatherAt } from '/js/sakura-weather.js';
 
 const SPRITE_SETS = { viking: '/assets/viking', cleo: '/assets/cleo', kaida: '/assets/kaida', diora: '/assets/diora' };
 // Filnamnen ar stabila mellan releaser. Versionsparametern hindrar en gammal
 // manifest-/bildkombination fran att leva kvar i webblasar- eller proxycache.
 const SPRITE_ASSET_VERSION = 3;
 const DEFAULT_ARENA_ASSET = '/assets/arena_nordic.png';
+const SAKURA_STORM_ASSET = '/assets/japan_sakura_storm.png';
+const SAKURA_DARK_STORM_ASSET = '/assets/japan_sakura_storm_dark.png';
 
 // Namnskylten: namnet overst, halsomataren under. Matten ar ~30 % storre an
 // forsta versionen sa att den gar att lasa nar hela kartan ar nedskalad.
@@ -254,9 +260,9 @@ export class Renderer {
     this.dt = 16;
     this.stars = makeStars(90);
     this.snow = {
-      far: makeSnowflakes(95, 0.55),
-      mid: makeSnowflakes(85, 0.85),
-      near: makeSnowflakes(38, 1.25),
+      far: makeSnowflakes(140, 0.55),
+      mid: makeSnowflakes(160, 0.85),
+      near: makeSnowflakes(115, 1.25),
     };
     this.fogWisps = makeFogWisps(10);
     this.forest = {
@@ -280,10 +286,24 @@ export class Renderer {
     this.hpTrails = new Map(); // spelar-id -> eftersladdning pa halsomataren
     this.buffs = new Map(); // spelar-id -> starttid for upplocks-effekten (blink + vaxt)
     this.arena = null; // bakgrundsbilden, laddas asynkront
+    this.stormArena = null;
+    this.darkStormArena = null;
+    this.sakuraWeather = {
+      key: '', startedAt: 0, storms: [], wind: 0, windStartedAt: 0,
+      cloud: 0, rain: 0, elapsedMs: 0,
+      farDrops: makeSakuraDrops(460), nearDrops: makeSakuraDrops(210),
+      petals: makeSakuraPetals(160),
+      splashPoints: [],
+    };
     this.arenaAsset = '';
     this.theme = ''; // satts av setArena, se MAPS[].theme
     this.arenaLoadId = 0;
     this.platforms = MAP.platforms;
+    this.world = WORLD;
+    this.layout = null;
+    this.terrain = [];
+    this.terrainImages = new Map();
+    this.camera = null;
     this.platformGuides = true; // window.vvc.renderer.platformGuides = false stanger av markeringarna
     this.powerupSprites = {}; // sort -> bild, laddas asynkront
     this.axe = null; // Vikings kastade yxa
@@ -302,7 +322,7 @@ export class Renderer {
     this.cleoScaledSprites = new WeakMap(); // Cleos stora kallbilder i faktisk ritstorlek
     this.vikingFxSprites = new Map(); // Vikings statiska glod- och dimlager
     this.mapFxSprites = new Map(); // ateranvanda dim- och ljusgradienter for arenorna
-    this.shake = { amp: 0, x: 0, y: 0 }; // skarmskak, se punch()
+    this.shake = { amp: 0, x: 0, y: 0, phase: 0 }; // skarmskak, se punch()
     this.selfId = 0; // satts vid varje draw()
     this.localPlayerIds = new Set();
     this.comboHit = { id: 0, until: 0 }; // vems nasta skadesiffra som ar en finisher
@@ -364,6 +384,9 @@ export class Renderer {
     this.arenaAsset = asset;
     this.theme = theme;
     this.arena = null;
+    this.stormArena = null;
+    this.darkStormArena = null;
+    this.resetSakuraWeather();
 
     if (this.isIvoryCityArena()) this.primeNazgul(performance.now(), wasIvoryCity);
     else this.city.nazgul.active = null;
@@ -376,6 +399,58 @@ export class Renderer {
       .catch((err) => {
         if (loadId === this.arenaLoadId) console.warn('Kunde inte ladda arena:', err.message);
       });
+    if (theme === 'sakura') {
+      loadImage(SAKURA_STORM_ASSET)
+        .then((img) => {
+          if (loadId === this.arenaLoadId) this.stormArena = img;
+        })
+        .catch((err) => console.warn('Kunde inte ladda stormbakgrund:', err.message));
+      loadImage(SAKURA_DARK_STORM_ASSET)
+        .then((img) => {
+          if (loadId === this.arenaLoadId) this.darkStormArena = img;
+        })
+        .catch((err) => console.warn('Kunde inte ladda mork stormbakgrund:', err.message));
+    }
+  }
+
+  resetSakuraWeather() {
+    const weather = this.sakuraWeather;
+    weather.key = '';
+    weather.startedAt = 0;
+    weather.storms = [];
+    weather.wind = 0;
+    weather.windStartedAt = 0;
+    weather.cloud = 0;
+    weather.rain = 0;
+    weather.elapsedMs = 0;
+  }
+
+  updateSakuraWeather(match, now = Date.now()) {
+    if (this.theme !== 'sakura' || match?.phase !== MATCH_PHASES.playing) {
+      this.resetSakuraWeather();
+      return;
+    }
+    const weather = this.sakuraWeather;
+    const key = `${match.id ?? 'legacy'}:${match.roundId ?? 0}`;
+    if (key !== weather.key) {
+      weather.key = key;
+      weather.startedAt = Number(match.matchEndsAt) > 0
+        ? Number(match.matchEndsAt) - MATCH_DURATION_MS : now;
+      weather.storms = makeSakuraStorms(key);
+    }
+    weather.elapsedMs = Math.max(0, now - weather.startedAt);
+    const state = sakuraWeatherAt(weather.storms, weather.elapsedMs);
+    weather.wind = state.wind;
+    if (weather.wind > 0) {
+      for (let i = weather.storms.length - 1; i >= 0; i--) {
+        if (weather.storms[i].start <= weather.elapsedMs) {
+          weather.windStartedAt = weather.storms[i].start;
+          break;
+        }
+      }
+    }
+    weather.cloud = state.cloud;
+    weather.rain = state.rain;
   }
 
   isNordicArena() {
@@ -391,7 +466,109 @@ export class Renderer {
   }
 
   setMapLayout(layout = MAP) {
+    if (this.layout === layout) return;
+    this.layout = layout;
     this.platforms = layout.platforms ?? MAP.platforms;
+    this.world = layout.world ?? WORLD;
+    this.terrain = layout.terrain ?? [];
+    this.camera = null;
+    this.sakuraWeather.splashPoints = this.theme === 'sakura'
+      ? makeSakuraSplashPoints(this.platforms, this.world.w, 86) : [];
+    for (const piece of this.terrain) {
+      if (this.terrainImages.has(piece.asset)) continue;
+      this.terrainImages.set(piece.asset, null);
+      loadImage(piece.asset)
+        .then((img) => this.terrainImages.set(piece.asset, img))
+        .catch((err) => console.warn(`Kunde inte ladda terrang ${piece.asset}:`, err.message));
+    }
+  }
+
+  updateCamera(players, dt) {
+    if (!this.layout?.camera) return;
+    const active = players.filter((p) => !p.d);
+    const subjects = active.length ? active : players;
+    let targetX = this.world.w / 2;
+    let targetY = this.world.h / 2;
+    let targetZoom = 1;
+    let localX = targetX;
+    let localY = targetY;
+    let desiredFocus = 0;
+    const visibleW = this.canvas.width / this.scale;
+    const visibleH = this.canvas.height / this.scale;
+    const edgePad = 2; // undvik tunna svarta rasterkanter vid avrundning
+    // Vid delad skarm maste bada lokala spelarna kunna rymmas i bredd.
+    // Da far korta staplar ovanfor och under kartan vara synliga.
+    const sharedScreen = this.localPlayerIds.size > 1;
+    const minZoom = Math.max(
+      sharedScreen ? 0.5 : 0.85,
+      (this.canvas.width + edgePad * 2) / (this.scale * this.world.w),
+      sharedScreen ? 0 : (this.canvas.height + edgePad * 2) / (this.scale * this.world.h),
+    );
+    if (subjects.length) {
+      const xs = subjects.map((p) => p.x + PLAYER.w / 2);
+      const ys = subjects.map((p) => p.y + PLAYER.h / 2);
+      const minX = Math.min(...xs);
+      const maxX = Math.max(...xs);
+      const minY = Math.min(...ys);
+      const maxY = Math.max(...ys);
+      targetX = (minX + maxX) / 2;
+      targetY = (minY + maxY) / 2;
+      // Zooma bara ut nar gruppen behover mer plats. Zoom in vid narstrid
+      // gor varje liten positionskorrigering storre och ger sjosjuk kansla.
+      targetZoom = Math.max(minZoom, Math.min(1, visibleW / (maxX - minX + 500), visibleH / (maxY - minY + 300)));
+      const locals = subjects.filter((p) => this.localPlayerIds.has(p.i));
+      if (locals.length) {
+        localX = locals.reduce((sum, p) => sum + p.x + PLAYER.w / 2, 0) / locals.length;
+        localY = locals.reduce((sum, p) => sum + p.y + PLAYER.h / 2, 0) / locals.length;
+        // Byt gradvis fran gruppens mitt till lokal spelare nar alla inte
+        // langre ryms bekvamt i bild. Smoothstep ger mjuka andpunkter.
+        const followStart = visibleW / minZoom - 650;
+        const followEnd = visibleW / minZoom - 150;
+        const t = Math.max(0, Math.min(1, (maxX - minX - followStart) / (followEnd - followStart)));
+        desiredFocus = t * t * (3 - 2 * t);
+      }
+    }
+    const elapsed = Math.max(0, dt);
+    const focus = 1 - Math.exp(-elapsed / 260);
+    const currentFocus = this.camera ? this.camera.focus ?? desiredFocus : desiredFocus;
+    const blendedFocus = currentFocus + (desiredFocus - currentFocus) * focus;
+    targetX += (localX - targetX) * blendedFocus;
+    targetY += (localY - targetY) * blendedFocus;
+    // Om en spelare saknas under en ogonblicksbild ska kameran inte aka till
+    // kartans mitt och tillbaka.
+    if (!subjects.length && this.camera) {
+      targetX = this.camera.x;
+      targetY = this.camera.y;
+      targetZoom = this.camera.zoom;
+    }
+    if (!this.camera) this.camera = { x: targetX, y: targetY, zoom: targetZoom, focus: blendedFocus };
+    this.camera.focus = blendedFocus;
+    // En liten fri zon tar bort natjitter. Den storre lodrata zonen later
+    // figurer hoppa mellan plattformar utan att hela arenan guppar med.
+    const horizontalSlack = Math.min(65, visibleW / this.camera.zoom * 0.045);
+    const verticalSlack = Math.min(135, visibleH / this.camera.zoom * 0.15);
+    const dx = targetX - this.camera.x;
+    const dy = targetY - this.camera.y;
+    const followX = this.camera.x + Math.sign(dx) * Math.max(0, Math.abs(dx) - horizontalSlack);
+    const followY = this.camera.y + Math.sign(dy) * Math.max(0, Math.abs(dy) - verticalSlack);
+    const moveX = 1 - Math.exp(-elapsed / 160);
+    const moveY = 1 - Math.exp(-elapsed / 240);
+    const zoom = 1 - Math.exp(-elapsed / 400);
+    this.camera.x += (followX - this.camera.x) * moveX;
+    this.camera.y += (followY - this.camera.y) * moveY;
+    if (Math.abs(targetZoom - this.camera.zoom) > 0.015) {
+      this.camera.zoom += (targetZoom - this.camera.zoom) * zoom;
+    }
+    this.camera.zoom = Math.max(minZoom, this.camera.zoom);
+    const scale = this.scale * this.camera.zoom;
+    const centerX = this.offsetX + 800 * this.scale;
+    const centerY = this.offsetY + 450 * this.scale;
+    const minX = (centerX + edgePad) / scale;
+    const maxX = this.world.w - (this.canvas.width - centerX + edgePad) / scale;
+    const minY = (centerY + edgePad) / scale;
+    const maxY = this.world.h - (this.canvas.height - centerY + edgePad) / scale;
+    this.camera.x = minX <= maxX ? Math.max(minX, Math.min(maxX, this.camera.x)) : (minX + maxX) / 2;
+    this.camera.y = minY <= maxY ? Math.max(minY, Math.min(maxY, this.camera.y)) : (minY + maxY) / 2;
   }
 
   guideLight() {
@@ -539,7 +716,7 @@ export class Renderer {
   resize() {
     const cssW = Math.max(1, this.canvas.clientWidth || WORLD.w);
     const cssH = Math.max(1, this.canvas.clientHeight || WORLD.h);
-    // Varlden ar 1600x900. Fler an 1920x1080 interna pixlar gor de stora
+    // Grundvyn ar 1600x900. Fler an 1920x1080 interna pixlar gor de stora
     // canvaslagren dyrbara utan att tillfora mycket detalj i den har 2D-grafiken.
     const maxPixels = 1920 * 1080;
     const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(maxPixels / (cssW * cssH)));
@@ -563,6 +740,18 @@ export class Renderer {
     const color = fx.team ? TEAMS[fx.team].color : '#ffffff';
 
     switch (fx.k) {
+      case 'lightning_warning':
+        this.effects.push({ kind: 'lightning_warning', x: fx.x, y: fx.y, born: t, life: 1100 });
+        break;
+      case 'lightning_strike':
+        this.effects.push({ kind: 'lightning_strike', x: fx.x, y: fx.y, born: t, life: 450 });
+        this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: t, life: 580, r0: 8, r1: 105, color: '#b8eaff' });
+        break;
+      case 'lightning_hit':
+        this.hurtAnims.set(fx.id, { started: t, frame: 0 });
+        this.effects.push({ kind: 'float', x: fx.x, y: fx.y - 22, born: t, life: 800, text: `-${fx.dmg}`, size: 23, color: '#d8f6ff', pop: true });
+        if (this.isLocalPlayer(fx.id)) this.punch(4);
+        break;
       case 'diora_heal':
         if (fx.abilityId === 'lifeSerum' && fx.by) this.attackAnims.set(fx.by, { started: t, slot: 'a1' });
         this.effects.push({ kind: 'diora_sheet', x: fx.x, y: fx.y + 8, born: t, life: 1000, prefix: 'life_ring', count: 3, w: 105, h: 105 });
@@ -1333,8 +1522,16 @@ export class Renderer {
       s.y = 0;
       return 0;
     }
-    s.x = (Math.random() * 2 - 1) * s.amp;
-    s.y = (Math.random() * 2 - 1) * s.amp;
+    if (this.layout?.camera) {
+      // En sammanhangande, liten svang ger traffkansla utan slumpmassiga
+      // hopp i den foljande kameran.
+      s.phase += Math.min(Math.max(dt, 0), 50) * 0.045;
+      s.x = Math.sin(s.phase) * s.amp * 0.35;
+      s.y = Math.sin(s.phase * 1.3) * s.amp * 0.2;
+    } else {
+      s.x = (Math.random() * 2 - 1) * s.amp;
+      s.y = (Math.random() * 2 - 1) * s.amp;
+    }
     s.amp *= Math.pow(COMBO_FX.shakeDecay, Math.min(dt, 50) / 16.67);
     return s.amp;
   }
@@ -1345,20 +1542,27 @@ export class Renderer {
     this.localPlayerIds = normalizeLocalPlayerIds(localPlayerIds);
     this.selfId = this.localPlayerIds.values().next().value ?? 0; // effekterna behover veta vem som ar man sjalv
     this.updateShake(dt);
+    this.updateCamera(players, dt);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    ctx.fillStyle = '#05070f';
+    ctx.fillStyle = this.layout?.camera ? '#31465b' : '#05070f';
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-    ctx.setTransform(
-      this.scale,
-      0,
-      0,
-      this.scale,
-      this.offsetX + this.shake.x * this.scale,
-      this.offsetY + this.shake.y * this.scale,
-    );
+    if (this.layout?.camera && this.camera) {
+      const scale = this.scale * this.camera.zoom;
+      ctx.setTransform(
+        scale, 0, 0, scale,
+        this.offsetX + 800 * this.scale - this.camera.x * scale + this.shake.x * scale,
+        this.offsetY + 450 * this.scale - this.camera.y * scale + this.shake.y * scale,
+      );
+    } else {
+      ctx.setTransform(
+        this.scale, 0, 0, this.scale,
+        this.offsetX + this.shake.x * this.scale,
+        this.offsetY + this.shake.y * this.scale,
+      );
+    }
     const pad = this.shake.amp > 0 ? COMBO_FX.shake : 0;
-    ctx.clearRect(-pad, -pad, WORLD.w + pad * 2, WORLD.h + pad * 2);
+    ctx.clearRect(-pad, -pad, this.world.w + pad * 2, this.world.h + pad * 2);
 
     // Animationer for spelare som hann lamna mitt i ett slag stadas har.
     if (this.attackAnims.size) {
@@ -1398,9 +1602,16 @@ export class Renderer {
     }
 
     this.drawBackground(ctx);
+    if (this.theme === 'sakura') this.drawSakuraRain(ctx, this.sakuraWeather.farDrops, 0.34);
+    if ((!this.arena || this.solidPlatforms()) && !(this.debug && this.arena)) this.drawPlatforms(ctx, false);
+    if (this.terrain.length) this.drawTerrain(ctx);
+    if (this.theme === 'sakura') this.drawSakuraWeatherOverTerrain(ctx);
     if (this.debug && this.arena) this.drawPlatforms(ctx, true);
-    else if (!this.arena || this.solidPlatforms()) this.drawPlatforms(ctx, false);
-    if (this.platformGuides) this.drawPlatformGuides(ctx);
+    if (this.platformGuides) {
+      if (this.terrain.length) this.drawTerrainEdges(ctx);
+      else this.drawPlatformGuides(ctx);
+    }
+    if (this.theme === 'sakura') this.drawSakuraGroundSplashes(ctx);
     this.drawPowerups(ctx, powerups);
     this.drawBehindEffects(ctx);
     this.drawDioraLinks(ctx, players);
@@ -1409,11 +1620,16 @@ export class Renderer {
       if (!p.d) this.drawPlayer(ctx, p, this.isLocalPlayer(p.i));
       else this.drawDefeated(ctx, p);
     }
+    if (this.theme === 'sakura') this.drawSakuraCharacterSplashes(ctx, players);
 
     this.drawReelRopes(ctx, players, projectiles);
     this.drawProjectiles(ctx, projectiles);
     this.drawEffects(ctx, dt);
-    if (this.isNordicArena()) this.drawSnowLayer(ctx, this.snow.near, performance.now(), 0.55);
+    if (this.theme === 'sakura') {
+      this.drawSakuraRain(ctx, this.sakuraWeather.nearDrops, 0.55);
+      this.drawSakuraPetals(ctx);
+    }
+    if (this.isNordicArena()) this.drawSnowLayer(ctx, this.snow.near, performance.now(), 0.85);
     if (this.isForestArena()) this.drawForestForeground(ctx, performance.now());
     if (this.isIvoryCityArena()) this.drawIvoryCityForeground(ctx, performance.now());
   }
@@ -1423,19 +1639,33 @@ export class Renderer {
     const o = this.shake.amp > 0 ? COMBO_FX.shake : 0;
     const t = performance.now();
     if (this.arena) {
-      ctx.drawImage(this.arena, -o, -o, WORLD.w + o * 2, WORLD.h + o * 2);
+      ctx.drawImage(this.arena, -o, -o, this.world.w + o * 2, this.world.h + o * 2);
+      if (this.theme === 'sakura') {
+        const cloud = this.sakuraWeather.cloud;
+        if (cloud > 0 && this.stormArena) {
+          ctx.globalAlpha = Math.min(1, cloud * 2);
+          ctx.drawImage(this.stormArena, -o, -o, this.world.w + o * 2, this.world.h + o * 2);
+          ctx.globalAlpha = 1;
+        }
+        if (cloud > 0.5 && this.darkStormArena) {
+          ctx.globalAlpha = cloud * 2 - 1;
+          ctx.drawImage(this.darkStormArena, -o, -o, this.world.w + o * 2, this.world.h + o * 2);
+          ctx.globalAlpha = 1;
+        }
+        if (cloud > 0) this.drawSakuraClouds(ctx, cloud);
+      }
       if (this.isNordicArena()) this.drawNordicDepth(ctx, t);
       if (this.isForestArena()) this.drawForestDepth(ctx, t);
       if (this.isIvoryCityArena()) this.drawIvoryCityDepth(ctx, t);
       return;
     }
 
-    const sky = ctx.createLinearGradient(0, 0, 0, WORLD.h);
+    const sky = ctx.createLinearGradient(0, 0, 0, this.world.h);
     sky.addColorStop(0, '#101a3a');
     sky.addColorStop(0.55, '#1b1030');
     sky.addColorStop(1, '#2a1126');
     ctx.fillStyle = sky;
-    ctx.fillRect(-o, -o, WORLD.w + o * 2, WORLD.h + o * 2);
+    ctx.fillRect(-o, -o, this.world.w + o * 2, this.world.h + o * 2);
 
     ctx.fillStyle = 'rgba(255,255,255,0.55)';
     for (const s of this.stars) {
@@ -1477,6 +1707,126 @@ export class Renderer {
     else this.drawNordicDepth(ctx, t);
   }
 
+  drawSakuraClouds(ctx, amount) {
+    const drift = this.sakuraWeather.elapsedMs * 0.018;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, this.world.w, 410);
+    ctx.clip();
+    for (let i = 0; i < 5; i++) {
+      const span = this.world.w + 1100;
+      const x = ((i * 820 + 300 - drift) % span + span) % span - 550;
+      const y = 55 + (i % 3) * 70;
+      const gradient = ctx.createRadialGradient(x, y, 35, x, y, 540);
+      gradient.addColorStop(0, `rgba(19, 34, 54, ${0.16 * amount})`);
+      gradient.addColorStop(1, 'rgba(19, 34, 54, 0)');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(x - 540, y - 540, 1080, 1080);
+    }
+    ctx.restore();
+  }
+
+  drawSakuraWeatherOverTerrain(ctx) {
+    const amount = this.sakuraWeather.cloud;
+    if (amount <= 0) return;
+    ctx.fillStyle = `rgba(13, 25, 42, ${0.24 * amount})`;
+    ctx.fillRect(0, 0, this.world.w, this.world.h);
+  }
+
+  drawSakuraRain(ctx, drops, opacity) {
+    const amount = this.sakuraWeather.rain;
+    if (amount <= 0) return;
+    const near = drops === this.sakuraWeather.nearDrops;
+    const seconds = this.sakuraWeather.elapsedMs / 1000;
+    ctx.save();
+    ctx.strokeStyle = `rgba(213, 234, 246, ${opacity * amount})`;
+    ctx.lineWidth = near ? 1.65 : 0.9;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (const drop of drops) {
+      const x = ((drop.x - seconds * drop.speed * 0.28) % this.world.w + this.world.w) % this.world.w;
+      const y = (drop.y + seconds * drop.speed) % this.world.h;
+      const length = near ? 22 + drop.size * 16 : 12 + drop.size * 9;
+      const endY = near ? Math.min(y + length, sakuraSurfaceYAt(this.platforms, x)) : y + length;
+      if (endY <= y) continue;
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - (endY - y) * 0.3, endY);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawSakuraGroundSplashes(ctx) {
+    const rain = this.sakuraWeather.rain;
+    if (rain <= 0.08) return;
+    const elapsed = this.sakuraWeather.elapsedMs;
+    for (const point of this.sakuraWeather.splashPoints) {
+      const age = (elapsed + point.phase) % point.period;
+      if (age < 230) this.drawSakuraSplash(ctx, point.x, point.y, age / 230, rain, 1);
+    }
+  }
+
+  drawSakuraCharacterSplashes(ctx, players) {
+    const rain = this.sakuraWeather.rain;
+    if (rain <= 0.15) return;
+    const elapsed = this.sakuraWeather.elapsedMs;
+    for (const player of players) {
+      if (player.d) continue;
+      const centerX = player.x + PLAYER.w / 2;
+      for (let i = 0; i < 3; i++) {
+        const period = 820 + i * 230;
+        const age = (elapsed + player.i * 137 + i * 401) % period;
+        if (age >= 190) continue;
+        const x = centerX + (i - 1) * 11;
+        const y = player.y + (i === 1 ? -7 : 4);
+        this.drawSakuraSplash(ctx, x, y, age / 190, rain * 0.7, 0.68);
+      }
+    }
+  }
+
+  drawSakuraSplash(ctx, x, y, progress, rain, scale) {
+    const opacity = rain * (1 - progress) * 0.72;
+    const radius = (2 + progress * 3.5) * scale;
+    ctx.save();
+    ctx.strokeStyle = `rgba(218, 241, 252, ${opacity})`;
+    ctx.fillStyle = `rgba(231, 248, 255, ${opacity})`;
+    ctx.lineWidth = Math.max(0.7, scale);
+    ctx.beginPath();
+    ctx.ellipse(x, y, radius, radius * 0.23, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x - radius * 0.65, y - 2.5 * scale - progress * 3 * scale, 0.85 * scale, 0, Math.PI * 2);
+    ctx.arc(x + radius * 0.55, y - 3.5 * scale - progress * 2 * scale, 0.7 * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawSakuraPetals(ctx) {
+    const amount = this.sakuraWeather.wind;
+    if (amount <= 0.05) return;
+    const seconds = Math.max(0, (this.sakuraWeather.elapsedMs - this.sakuraWeather.windStartedAt) / 1000);
+    const travel = sakuraWindTravel(seconds);
+    const gust = 0.8 + Math.sin(seconds * 0.85) * 0.15 + Math.sin(seconds * 1.7) * 0.07;
+    ctx.save();
+    for (const petal of this.sakuraWeather.petals) {
+      if (seconds < petal.delay) continue;
+      const distance = petal.speed * (travel - sakuraWindTravel(petal.delay));
+      const cycle = this.world.w + petal.entryOffset + 120 + petal.speed * petal.gap;
+      const x = this.world.w + petal.entryOffset - distance % cycle;
+      if (x < -120 || x > this.world.w + 20) continue;
+      const y = (petal.y + distance * 0.12) % this.world.h;
+      ctx.save();
+      ctx.translate(x, y + Math.sin(seconds * 3 + petal.phase) * 9);
+      ctx.rotate(seconds * petal.spin + petal.phase);
+      ctx.fillStyle = `rgba(${petal.color}, ${Math.min(1, amount * gust * (0.45 + petal.size * 0.3))})`;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 3.5 + petal.size * 5, 1.5 + petal.size * 1.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   isLocalPlayer(playerId) {
     return this.localPlayerIds.has(Math.max(0, Number(playerId) || 0));
   }
@@ -1488,8 +1838,8 @@ export class Renderer {
     this.drawWarmGlows(ctx, t);
     this.drawSmoke(ctx, t);
     this.drawBannerSway(ctx, t);
-    this.drawSnowLayer(ctx, this.snow.far, t, 0.28);
-    this.drawSnowLayer(ctx, this.snow.mid, t, 0.38);
+    this.drawSnowLayer(ctx, this.snow.far, t, 0.5);
+    this.drawSnowLayer(ctx, this.snow.mid, t, 0.65);
   }
 
   drawForestDepth(ctx, t) {
@@ -2054,6 +2404,66 @@ export class Renderer {
    */
   solidPlatforms() {
     return this.isIvoryCityArena();
+  }
+
+  drawTerrain(ctx) {
+    // Bildlagret ar oberoende av serverns kollisionsrutor. Fyll berget under
+    // markbilderna sa att en bred skarm aldrig visar himmel under jordmassan.
+    ctx.fillStyle = '#292a2b';
+    for (const pl of this.platforms) {
+      if (pl.ground && !pl.bridge) {
+        const outerPad = pl.x === 0 || pl.x + pl.w === this.world.w ? 40 : 0;
+        ctx.fillRect(pl.x - (pl.x === 0 ? outerPad : 0), pl.y + 175, pl.w + outerPad, this.world.h - pl.y);
+      }
+    }
+    const bridge = this.platforms.find((pl) => pl.bridge);
+    if (bridge) {
+      const pit = ctx.createLinearGradient(0, bridge.y + 80, 0, this.world.h);
+      pit.addColorStop(0, 'rgba(25,34,40,0.12)');
+      pit.addColorStop(1, 'rgba(10,17,25,0.9)');
+      ctx.fillStyle = pit;
+      ctx.fillRect(bridge.x, bridge.y + 80, bridge.w, this.world.h - bridge.y - 80);
+    }
+
+    for (const piece of this.terrain) {
+      const img = this.terrainImages.get(piece.asset);
+      if (!img) continue;
+      ctx.save();
+      if (piece.flipX) {
+        ctx.translate(piece.x + piece.w, piece.y);
+        ctx.scale(-1, 1);
+        ctx.drawImage(img, 0, 0, piece.w, piece.h);
+      } else {
+        ctx.drawImage(img, piece.x, piece.y, piece.w, piece.h);
+      }
+      ctx.restore();
+    }
+  }
+
+  drawTerrainEdges(ctx) {
+    ctx.save();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(25, 30, 25, 0.6)';
+    for (const pl of this.platforms) {
+      if (pl.archRise) continue;
+      strokeLine(ctx, pl.x, pl.y + 2, pl.x + pl.w, pl.y + 2);
+    }
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(246, 236, 206, 0.8)';
+    for (const pl of this.platforms) {
+      if (pl.archRise) {
+        ctx.beginPath();
+        for (let x = pl.x; x <= pl.x + pl.w; x += 10) {
+          const y = platformSurfaceY(pl, x);
+          if (x === pl.x) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      } else {
+        strokeLine(ctx, pl.x, pl.y, pl.x + pl.w, pl.y);
+      }
+    }
+    ctx.restore();
   }
 
   drawPlatforms(ctx, overlay = false) {
@@ -4061,7 +4471,38 @@ export class Renderer {
       }
 
       ctx.save();
-      if (e.kind === 'diora_sheet' || e.kind === 'diora_orb' || e.kind === 'diora_projectile') {
+      if (e.kind === 'lightning_warning') {
+        ctx.globalAlpha = 0.3 + 0.4 * Math.sin(k * Math.PI * 6) ** 2;
+        ctx.strokeStyle = '#b7eaff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(e.x, e.y, 36 + k * 8, 11 + k * 3, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (e.kind === 'lightning_strike') {
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = Math.max(0, 1 - k * 1.4);
+        const path = [
+          [e.x - 65, -30], [e.x + 30, e.y * 0.18], [e.x - 25, e.y * 0.35],
+          [e.x + 35, e.y * 0.52], [e.x - 18, e.y * 0.72], [e.x + 14, e.y * 0.87], [e.x, e.y],
+        ];
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        for (const [width, color, blur] of [[30, '#6bc5ff', 24], [13, '#d5f3ff', 12], [5, '#ffffff', 0]]) {
+          ctx.beginPath();
+          ctx.moveTo(...path[0]);
+          for (const point of path.slice(1)) ctx.lineTo(...point);
+          ctx.lineWidth = width;
+          ctx.strokeStyle = color;
+          ctx.shadowColor = color;
+          ctx.shadowBlur = blur;
+          ctx.stroke();
+        }
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#d7f6ff';
+        ctx.beginPath();
+        ctx.ellipse(e.x, e.y, 36 + k * 45, 13 + k * 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (e.kind === 'diora_sheet' || e.kind === 'diora_orb' || e.kind === 'diora_projectile') {
         this.drawDioraSheet(ctx, e, k);
       } else if (e.kind === 'kaida_sheet') {
         this.drawKaidaSheet(ctx, e, k);
@@ -5182,13 +5623,13 @@ function makeSnowflakes(n, depth) {
       x: Math.random() * WORLD.w,
       y: Math.random() * (WORLD.h + 60) - 30,
       r: (0.7 + Math.random() * 1.7) * depth,
-      vx: (0.006 + Math.random() * 0.008) * depth,
-      vy: (0.018 + Math.random() * 0.032) * depth,
+      vx: (0.004 + Math.random() * 0.012) * depth,
+      vy: (0.028 + Math.random() * 0.035) * depth,
       sway: (12 + Math.random() * 30) * depth,
       wave: 0.0007 + Math.random() * 0.001,
       twinkle: 0.001 + Math.random() * 0.002,
       phase: Math.random() * Math.PI * 2,
-      alpha: 0.42 + Math.random() * 0.48,
+      alpha: 0.55 + Math.random() * 0.4,
     });
   }
   return flakes;
@@ -5372,6 +5813,53 @@ function makeCityFlocks(n) {
     });
   }
   return flocks;
+}
+
+function makeSakuraDrops(count) {
+  return Array.from({ length: count }, () => ({
+    x: Math.random() * 3200,
+    y: Math.random() * 1100,
+    speed: 740 + Math.random() * 460,
+    size: Math.random(),
+  }));
+}
+
+function makeSakuraPetals(count) {
+  return Array.from({ length: count }, (_, index) => ({
+    y: Math.random() * 1100,
+    speed: 430 + Math.random() * 180,
+    delay: ((index + Math.random()) / count) * 6.5,
+    entryOffset: 40 + Math.random() * 220,
+    gap: 0.1 + Math.random() * 0.8,
+    size: Math.random(),
+    spin: (Math.random() - 0.5) * 5,
+    phase: Math.random() * Math.PI * 2,
+    color: Math.random() < 0.22 ? '244, 166, 207' : '255, 212, 230',
+  }));
+}
+
+function sakuraWindTravel(seconds) {
+  return seconds + (0.22 / 0.85) * (1 - Math.cos(seconds * 0.85))
+    + (0.09 / 1.7) * (1 - Math.cos(seconds * 1.7));
+}
+
+function sakuraSurfaceYAt(platforms, x) {
+  let y = Infinity;
+  for (const platform of platforms) {
+    if (x >= platform.x && x <= platform.x + platform.w) {
+      y = Math.min(y, platformSurfaceY(platform, x));
+    }
+  }
+  return y;
+}
+
+function makeSakuraSplashPoints(platforms, width, count) {
+  return Array.from({ length: count }, () => {
+    const x = Math.random() * width;
+    const y = sakuraSurfaceYAt(platforms, x);
+    const period = 770 + Math.random() * 690;
+    return { x, y, period, phase: Math.random() * period };
+  }).filter((point) => Number.isFinite(point.y));
 }
 
 function wrap(v, min, max) {

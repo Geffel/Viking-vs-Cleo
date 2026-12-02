@@ -18,6 +18,16 @@ const DEFAULT_MUSIC = {
 };
 
 const SOUNDS = {
+  sakuraThunder: {
+    urls: ['/assets/audio/weather/thunder.wav'],
+    volume: 0.9,
+    cooldownMs: 300,
+    rate: [0.94, 1.06],
+    spatial: true,
+    maxDistance: 2000,
+    panDistance: 1100,
+    room: 0.22,
+  },
   sunFireChannel: {
     urls: ['/assets/audio/cleo/cleo_sunfire_channeling.ogg'],
     volume: 0.34,
@@ -551,6 +561,7 @@ const SOUNDS = {
 };
 
 const FX_SOUND = {
+  lightning_strike: 'sakuraThunder',
   sun_fire_channel: 'sunFireChannel',
   sun_fire_release: 'sunFireRelease',
   sun_fire_hit: 'sunFireHit',
