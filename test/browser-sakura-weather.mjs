@@ -50,6 +50,7 @@ try {
     const match = { id: 'weather-test', roundId: 1, phase: MATCH_PHASES.playing,
       matchEndsAt: 1_700_000_000_000 + MATCH_DURATION_MS };
     const first = makeSakuraStorms('weather-test:1')[0];
+    const clearRound = { ...match, id: 'clear' };
     const renderAt = (elapsed) => {
       renderer.updateSakuraWeather(match, 1_700_000_000_000 + elapsed);
       renderer.draw([], [], [], [], 16.67);
@@ -70,7 +71,7 @@ try {
       renderer.drawSakuraPetals(context);
       return xs;
     };
-    const clear = renderAt(first.start - 1000);
+    const clear = renderAt(60_000);
     const firstPetals = petalXsAt(first.start + 800);
     const growingPetals = petalXsAt(first.start + 3000);
     const spreadPetals = petalXsAt(first.start + 7500);
@@ -125,9 +126,12 @@ try {
       const right = renderAt(first.start + 7000).frame;
       edges = { left, right };
     }
+    renderer.updateSakuraWeather(clearRound, 1_700_000_000_000 + MATCH_DURATION_MS - 1000);
+    const noChange = { wind: renderer.sakuraWeather.wind, cloud: renderer.sakuraWeather.cloud,
+      rain: renderer.sakuraWeather.rain, storms: renderer.sakuraWeather.storms.length };
     renderer.updateSakuraWeather({ ...match, phase: MATCH_PHASES.results });
     return {
-      clear, gust, gathering, sprinkle, storm, ended, edges, firstStart: first.start,
+      clear, gust, gathering, sprinkle, storm, ended, edges, firstStart: first.start, noChange,
       reset: renderer.sakuraWeather.rain,
       imageSizes: [clearImage.width, clearImage.height, stormImage.width, stormImage.height,
         darkStormImage.width, darkStormImage.height],
@@ -138,7 +142,8 @@ try {
   }, Boolean(process.env.VVC_WEATHER_CAPTURE));
 
   assert.equal(result.clear.rain, 0);
-  assert.equal(result.firstStart, 10000);
+  assert.ok(result.firstStart >= 60_000 && result.firstStart < 300_000);
+  assert.deepEqual(result.noChange, { wind: 0, cloud: 0, rain: 0, storms: 0 });
   assert.ok(result.warningVisible, 'markvarningen ska ritas');
   assert.ok(result.strikeVisible, 'blixten ska synas hela vagen ned till marken');
   assert.ok(result.firstPetals.length > 0, 'de första löven ska synas vid högra kanten');

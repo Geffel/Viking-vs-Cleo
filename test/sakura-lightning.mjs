@@ -3,14 +3,26 @@ import { Game } from '../server/game.js';
 import { ProfileStatistics, freshProfileStats, freshProfileAchievements, sanitizeProfileStats } from '../server/profile-statistics.js';
 import { SAKURA_BRIDGE_MAP, PLAYER, platformSurfaceY } from '../shared/constants.js';
 import { ACHIEVEMENTS, achievementProgress } from '../shared/achievements.js';
-import { makeSakuraStorms } from '../shared/sakura-weather.js';
+import { makeSakuraStorms, sakuraWeatherAt } from '../shared/sakura-weather.js';
 
 let now = 1_700_000_000_000;
+const stormKey = 'test-round:2';
+const storms = makeSakuraStorms(stormKey);
+assert.ok(storms.length > 0);
+assert.deepEqual(makeSakuraStorms(stormKey), storms, 'samma runda ska ge samma väderschema');
+assert.ok(storms[0].start >= 60_000 && storms[0].start < 300_000);
+assert.deepEqual(sakuraWeatherAt(storms, 60_000), { wind: 0, cloud: 0, rain: 0 });
+assert.deepEqual(makeSakuraStorms('clear:1'), [], 'vissa rundor ska inte få något väderbyte');
+const clearGame = new Game({ clock: () => now, layout: SAKURA_BRIDGE_MAP,
+  mapId: 'sakura_bridge', weatherKey: 'clear:1' });
+clearGame.markStarted(now);
+assert.deepEqual(clearGame.lightning, [], 'klar väderrunda ska inte få blixtar');
 const game = new Game({ clock: () => now, rng: () => 0.4, layout: SAKURA_BRIDGE_MAP,
-  mapId: 'sakura_bridge', weatherKey: 'test-round:1' });
+  mapId: 'sakura_bridge', weatherKey: stormKey });
 game.markStarted(now);
 const first = game.lightning[0];
-const storm = makeSakuraStorms('test-round:1')[0];
+const storm = storms[0];
+assert.ok(first.at - now >= 60_000);
 assert.ok(first.at - now > storm.start && first.at - now < storm.start + storm.hold);
 assert.ok(SAKURA_BRIDGE_MAP.platforms.some((platform) => first.x >= platform.x
   && first.x <= platform.x + platform.w

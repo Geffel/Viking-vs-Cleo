@@ -5,6 +5,9 @@ const RAIN_OUT_MS = 8000;
 const CLOUD_OUT_MS = 10000;
 const WIND_LEAD_MS = 3000;
 const WIND_IN_MS = 1800;
+const FIRST_STORM_MIN_MS = 60_000;
+const FIRST_STORM_DELAY_MS = 240_000;
+const CLEAR_ROUND_CHANCE = 0.3;
 
 function randomFor(key) {
   let state = 2166136261;
@@ -28,8 +31,9 @@ function ramp(value, start, duration) {
 
 export function makeSakuraStorms(roundKey) {
   const random = randomFor(roundKey);
+  if (random() < CLEAR_ROUND_CHANCE) return [];
   const storms = [];
-  let start = 10000; // Tillfallig fast start for att testa stormen snabbt.
+  let start = FIRST_STORM_MIN_MS + random() * FIRST_STORM_DELAY_MS;
   for (let i = 0; i < 32; i++) {
     const hold = 37000 + random() * 21000;
     storms.push({ start, hold });
