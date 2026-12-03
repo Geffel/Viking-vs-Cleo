@@ -33,11 +33,13 @@ import {
 const PAD_PRESS = 0.5;
 
 // Rorelseraderna har ingen ikon i konstantfilen - de far en pil och en mening.
-const MOVE_COPY = {
+const CONTROL_COPY = {
   left: { name: 'Move left', desc: 'Walk toward the left edge of the arena.', glyph: '←' },
   right: { name: 'Move right', desc: 'Walk toward the right edge of the arena.', glyph: '→' },
   jump: { name: 'Jump', desc: 'Leap up onto the platforms above you.', glyph: '↑' },
   drop: { name: 'Drop', desc: 'Fall down through the platform you are standing on.', glyph: '↓' },
+  dioraSelfCast: { name: 'Self-cast', desc: 'Hold while casting an ability to target Diora.', glyph: '◎' },
+  dioraCycleLink: { name: 'Cycle link', desc: 'Switch to the next teammate in range, or enemy if no teammate is in range.', glyph: '↻' },
 };
 
 // Melee och formagor delar tangent mellan lagen men heter olika saker, sa raden
@@ -390,13 +392,13 @@ function pressedPadButtons(gamepad) {
 }
 
 function rowTitle(slot) {
-  return MOVE_COPY[slot]?.name ?? SLOT_TITLES[slot] ?? slot;
+  return CONTROL_COPY[slot]?.name ?? SLOT_TITLES[slot] ?? slot;
 }
 
 // Rorelsen beskriver sig sjalv, melee och formagor lanar lagens egna namn.
 function rowDesc(slot) {
-  const move = MOVE_COPY[slot];
-  if (move) return escapeHtml(move.desc);
+  const control = CONTROL_COPY[slot];
+  if (control) return escapeHtml(control.desc);
 
   return FIGHTER_IDS
     .map((team) => {
@@ -409,8 +411,8 @@ function rowDesc(slot) {
 }
 
 function iconMarkup(slot) {
-  const move = MOVE_COPY[slot];
-  if (move) return `<span class="kb-glyph">${move.glyph}</span>`;
+  const control = CONTROL_COPY[slot];
+  if (control) return `<span class="kb-glyph">${control.glyph}</span>`;
 
   return FIGHTER_IDS
     .map((team) => {

@@ -1,8 +1,8 @@
 // Bygger sma forhandsbilder av arenorna till kartrostningen.
 //
-// Utan dem visar lobbyn arenabilderna i full storlek: sex kartor a ~2,5 MB som
-// alla laddas samtidigt, for att ritas i en ruta pa nagra hundra pixlar. Samma
-// bild i 480x270 vager en brakdel.
+// Utan dem visar lobbyn arenabilderna i full storlek: alla kartor laddas
+// samtidigt for att ritas i smarutor. 1280x720 ar skarpt aven nar en ruta
+// blir stor eller visas pa en skarm med hog pixeltathet.
 //
 //   node tools/prepare-map-thumbs.mjs
 
@@ -16,8 +16,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const publicDir = join(root, 'public');
 const outDir = join(publicDir, 'assets', 'thumbs');
 
-const WIDTH = 480;
-const HEIGHT = 270;
+const WIDTH = 1280;
+const HEIGHT = 720;
 
 await mkdir(outDir, { recursive: true });
 
@@ -52,13 +52,18 @@ for (const map of maps) {
     const centerHeight = Math.min(world.h, WORLD.h);
     const composed = await sharp(background).composite(layers).png().toBuffer();
     source = await sharp(composed)
-      .extract({ left: Math.floor((world.w - centerWidth) / 2), top: Math.floor((world.h - centerHeight) / 2), width: centerWidth, height: centerHeight })
+      .extract({
+        left: map.id === 'sakura_bridge' ? 0 : Math.floor((world.w - centerWidth) / 2),
+        top: map.id === 'sakura_bridge' ? 0 : Math.floor((world.h - centerHeight) / 2),
+        width: centerWidth,
+        height: centerHeight,
+      })
       .png()
       .toBuffer();
   }
   const info = await sharp(source)
     .resize(WIDTH, HEIGHT, { fit: 'cover', position: 'centre' })
-    .jpeg({ quality: 82, mozjpeg: true })
+    .jpeg({ quality: 90, mozjpeg: true })
     .toFile(out);
 
   console.log(`${map.id.padEnd(14)} ${WIDTH}x${HEIGHT}  ${(info.size / 1024).toFixed(0)} kB`);

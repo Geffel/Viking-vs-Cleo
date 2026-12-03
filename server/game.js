@@ -35,7 +35,7 @@ import * as Viking from './viking.js';
 import { FIGHTER_IMPLEMENTATIONS } from './fighters.js';
 import { clamp, overlaps, randInt, round, LONG_RANGE_FRAC, FULL_CHARGE_FRAC } from './combat-utils.js';
 import { updateKaida, parryKaida } from './kaida.js';
-import { updateDiora, updateDioraImpacts } from './diora.js';
+import { updateDiora, updateDioraImpacts, updateDioraLink } from './diora.js';
 import { addContribution, freshContribution, contributionPoints, seasonAt } from './contribution-points.js';
 
 let nextId = 1;
@@ -259,6 +259,8 @@ export class Game {
       iceSlowUntil: 0, // Ice spikes: 25 % lagre rorelsefart sa lange tiden ar kvar
       dioraTargetId: 0,
       dioraLink: 'none',
+      dioraPreferredAllyId: 0,
+      dioraPreferredEnemyId: 0,
       dioraShieldHp: 0,
       dioraShieldUntil: 0,
       dioraShieldOwnerId: 0,
@@ -531,6 +533,8 @@ export class Game {
     p.iceSlowUntil = 0;
     p.dioraTargetId = 0;
     p.dioraLink = 'none';
+    p.dioraPreferredAllyId = 0;
+    p.dioraPreferredEnemyId = 0;
     p.dioraShieldHp = 0;
     p.dioraShieldUntil = 0;
     p.dioraShieldOwnerId = 0;
@@ -553,8 +557,12 @@ export class Game {
     p.input.right = !!right;
   }
 
-  action(p, kind, view = null, localPlayerIds = [p.id]) {
+  action(p, kind, view = null, localPlayerIds = [p.id], selfCast = false) {
     if (p.dead) return;
+    if (kind === 'dioraCycleLink') {
+      if (p.team === 'diora') updateDioraLink(this, p, true);
+      return;
+    }
     if (p.dioraChannel && this.now() < p.dioraChannel.until) return;
     if (p.kaida && this.now() < p.kaida.until) return;
     if (kind === 'melee') kind = MELEE_SLOTS[0];
@@ -625,7 +633,7 @@ export class Game {
         if (this.startSunFire(p, kind, t)) this.noteAbilityUse(p, ability.id, t, { slot: kind, phase: 'start' });
         return;
       }
-      const used = this.useAbility(p, ability.id, t);
+      const used = this.useAbility(p, ability.id, t, selfCast);
       if (!used) return;
       this.noteAbilityUse(p, ability.id, t, { slot: kind, ...(used === true ? {} : used) });
       if (ability.id === 'windStep') {
@@ -693,8 +701,8 @@ export class Game {
     p.dropThroughUntil = 0;
   }
 
-  useAbility(p, id, t) {
-    return FIGHTER_IMPLEMENTATIONS[p.team]?.(this, p, id, t) ?? false;
+  useAbility(p, id, t, selfCast = false) {
+    return FIGHTER_IMPLEMENTATIONS[p.team]?.(this, p, id, t, selfCast) ?? false;
   }
 
   // ------------------------------------------------------------------- loop
@@ -1137,7 +1145,8 @@ export class Game {
       const iceSlowMul = t < p.iceSlowUntil ? ABILITY_TUNING.iceSpikes.slowMul : 1;
       const colaMul = t < p.colaUntil ? COLA_BUFF.mul : 1;
       const dioraMul = t < p.dioraBuffUntil ? ABILITY_TUNING.diora.tonicMul : 1;
-      const speedMul = channelMul * iceSlowMul * colaMul * dioraMul * (p.speedMul ?? 1);
+      const reelMul = Viking.isReeling(this, p, t) ? ABILITY_TUNING.lasso.pullerMoveMul : 1;
+      const speedMul = channelMul * iceSlowMul * colaMul * dioraMul * reelMul * (p.speedMul ?? 1);
       const maxSpeed = PLAYER.maxSpeed * speedMul;
       if (dir !== 0) {
         const baseAccel = p.onGround ? PLAYER.accel : PLAYER.airAccel;

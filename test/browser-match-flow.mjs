@@ -62,6 +62,8 @@ try {
   assert.equal(await cleo.locator('#fighter-profile-tabs [aria-selected="true"]').textContent().then((s) => s.trim()), 'All time');
   await cleo.evaluate(() => window.vvc.net.setProfile({
     ...window.vvc.net.profile,
+    fav: 'Cleo',
+    season: '4',
     stats: {
       ...window.vvc.net.profile.stats,
       seasons: {
@@ -71,19 +73,32 @@ try {
     },
     legacyPts: 850,
     legacyKills: 17,
-    seasonHistory: [{ id: '3', pts: 100 }, { id: '2', pts: 200 }],
+    seasonHistory: [{ id: '3', pts: 100, fav: 'Diora' }, { id: '2', pts: 200, fav: 'Kaida' }],
   }));
-  assert.equal(await cleo.locator('#fighter-profile-tabs [role="tab"]').count(), 4);
+  const profilePortrait = cleo.locator('#fighter-profile-img');
+  const profileMain = cleo.locator('#fighter-profile-tiles .profile-tile').filter({ has: cleo.getByText('Main', { exact: true }) }).locator('.v');
+  assert.equal(await cleo.locator('#fighter-profile-tabs [role="tab"]').count(), 5);
+  await cleo.locator('#fighter-profile-tabs [data-profile-period="4"]').click();
+  assert.equal(await profileMain.textContent(), 'Cleo');
+  assert.equal(await profilePortrait.getAttribute('src'), '/assets/cleo/idle.png');
+  assert.match(await cleo.locator('#fighter-profile-tiles').textContent(), /all-time favorite/);
   await cleo.locator('#fighter-profile-tabs [data-profile-period="2"]').click();
   assert.match(await cleo.locator('#fighter-profile-tiles').textContent(), /3[\s\S]*Assists|Assists[\s\S]*3/);
   assert.match(await cleo.locator('#fighter-profile-record').textContent(), /2 kills.*1 deaths/);
+  assert.equal(await profileMain.textContent(), 'Kaida');
+  assert.equal(await profilePortrait.getAttribute('src'), '/assets/kaida/ui-v2/showcase.png');
   await cleo.locator('#fighter-profile-tabs [data-profile-period="3"]').click();
   assert.match(await cleo.locator('#fighter-profile-record').textContent(), /1 kills.*0 deaths/);
+  assert.equal(await profileMain.textContent(), 'Diora');
+  assert.equal(await profilePortrait.getAttribute('src'), '/assets/diora/showcase.png');
   await cleo.locator('#fighter-profile-tabs [data-profile-period="1"]').click();
   assert.match(await cleo.locator('#fighter-profile-tiles').textContent(), /850[\s\S]*Historical points|Historical points[\s\S]*850/);
   assert.match(await cleo.locator('#fighter-profile-record').textContent(), /17 historical kills/);
+  assert.equal(await profilePortrait.getAttribute('src'), null);
   await cleo.locator('#fighter-profile-tabs [data-profile-period="total"]').click();
   assert.match(await cleo.locator('#fighter-profile-tiles').textContent(), /All-time points/);
+  assert.equal(await profileMain.textContent(), 'Cleo');
+  assert.equal(await profilePortrait.getAttribute('src'), '/assets/cleo/idle.png');
   await cleo.locator('#fighter-profile-back').click();
 
   await cleo.locator('#create-match').click();
@@ -123,12 +138,10 @@ try {
     })(),
   ]);
   await Promise.all([
-    cleo.locator('[data-roster-team="cleo"] .match-player').waitFor({ state: 'visible' }),
-    cleo.locator('[data-roster-team="viking"] .match-player').waitFor({ state: 'visible' }),
+    cleo.locator('[data-roster-team="cleo"] .player-character', { hasText: /^Cleo/i }).waitFor({ state: 'visible' }),
+    cleo.locator('[data-roster-team="viking"] .player-character', { hasText: /^Cleo/i }).waitFor({ state: 'visible' }),
   ]);
   assert.equal(await cleo.locator('.character-option.cleo .seat-marker').count(), 0, 'online picks use roster rows rather than local-seat markers');
-  assert.match(await cleo.locator('[data-roster-team="cleo"]').textContent(), /Cleo/i);
-  assert.match(await cleo.locator('[data-roster-team="viking"]').textContent(), /Cleo/i);
   await cleo.locator('#start-match').waitFor({ state: 'visible' });
   await cleo.locator('#start-match').click();
 
@@ -136,6 +149,12 @@ try {
     waitForVisible(cleo, '#map-vote', 'Kartrostningen ska visas for varden.'),
     waitForVisible(viking, '#map-vote', 'Kartrostningen ska visas for gasten.'),
   ]);
+  const sakuraPreview = cleo.locator('.map-option[data-map-id="sakura_bridge"]');
+  assert.match(
+    await sakuraPreview.evaluate((node) => getComputedStyle(node, '::before').backgroundImage),
+    /\/assets\/thumbs\/sakura_bridge\.jpg/,
+    'Sakura Bridge ska visa den komponerade kartbilden i kartrostningen.',
+  );
   await Promise.all([
     cleo.locator('[data-map-id]').first().click(),
     viking.locator('[data-map-id]').first().click(),

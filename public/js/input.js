@@ -1,10 +1,11 @@
-import { GAMEPAD_BINDS, LOCAL_SEAT_IDS, MATCH_MODES } from '/shared/constants.js';
+import { ABILITY_SLOTS, DIORA_BINDS, GAMEPAD_BINDS, LOCAL_SEAT_IDS, MATCH_MODES } from '/shared/constants.js';
 import { codeMap, mouseCode, onBindingsChange, padMap } from '/js/keybinds.js';
 import { abilityForPosition, onAbilityOrderChange } from '/js/ability-layout.js';
 
 // Keyboard and the first gamepad are merged in normal online mode. In shared
 // screen mode keyboard stays P1, and every assigned gamepad drives its own seat.
 const MOVE_SLOTS = new Set(['left', 'right']);
+const DIORA_CONTROLS = new Set(DIORA_BINDS.map(({ slot }) => slot));
 const HOST_SEAT_ID = LOCAL_SEAT_IDS[0] ?? 'P1';
 
 const KEYBOARD = 'keyboard';
@@ -18,7 +19,7 @@ export function initInput(net, onAction) {
   const legacyState = createControlState();
   const seatStates = new Map();
   let codes = codeMap();
-  let pads = padMap();
+  let pads = orderedPadBindings();
   let active = false;
   let keyboardEnabled = true;
   let gamepadFrame = 0;
@@ -27,7 +28,7 @@ export function initInput(net, onAction) {
   onBindingsChange((next) => {
     releaseAll();
     codes = codeMap(next);
-    pads = padMap(next);
+    pads = orderedPadBindings(next);
   });
   // Release the old action before a hotbar position starts pointing elsewhere.
   onAbilityOrderChange(() => releaseAll());
@@ -79,6 +80,8 @@ export function initInput(net, onAction) {
 
   function pressAction(state, action, source) {
     if (!action) return;
+    const dioraControl = DIORA_CONTROLS.has(action);
+    if (dioraControl && fighterForState(state) !== 'diora') return;
     let sources = state.actionSources.get(action);
     if (!sources) {
       sources = new Set();
@@ -88,11 +91,12 @@ export function initInput(net, onAction) {
 
     const firstPress = sources.size === 0;
     sources.add(source);
-    if (!active || !firstPress) return;
+    if (!active || !firstPress || action === 'dioraSelfCast') return;
 
-    net.noteLocalAction?.(action, state.seatId || null);
-    sendForState(state, { t: 'act', a: action });
-    onAction?.(action, state.seatId || null);
+    const selfCast = ABILITY_SLOTS.includes(action) && isDioraSelfCasting(state);
+    if (!dioraControl) net.noteLocalAction?.(action, state.seatId || null);
+    sendForState(state, { t: 'act', a: action, ...(selfCast ? { selfCast: true } : {}) });
+    if (!dioraControl) onAction?.(action, state.seatId || null);
   }
 
   function releaseAction(state, action, source, send = active) {
@@ -101,7 +105,7 @@ export function initInput(net, onAction) {
     if (sources.size) return;
 
     state.actionSources.delete(action);
-    if (send) sendForState(state, { t: 'actup', a: action });
+    if (send && !DIORA_CONTROLS.has(action)) sendForState(state, { t: 'actup', a: action });
   }
 
   function syncAction(state, action, source, down) {
@@ -126,7 +130,9 @@ export function initInput(net, onAction) {
 
   function releaseState(state, send = active) {
     if (send) {
-      for (const action of state.actionSources.keys()) sendForState(state, { t: 'actup', a: action });
+      for (const action of state.actionSources.keys()) {
+        if (!DIORA_CONTROLS.has(action)) sendForState(state, { t: 'actup', a: action });
+      }
     }
     state.actionSources.clear();
 
@@ -152,8 +158,15 @@ export function initInput(net, onAction) {
 
   function resolvedAction(state, slot) {
     if (!slot.startsWith('a')) return slot;
-    const team = state.seatId ? net.localPlayerForSeat(state.seatId)?.team : net.self()?.tm ?? net.selfTeam;
-    return abilityForPosition(team, slot);
+    return abilityForPosition(fighterForState(state), slot);
+  }
+
+  function fighterForState(state) {
+    return state.seatId ? net.localPlayerForSeat(state.seatId)?.team : net.self()?.tm ?? net.selfTeam;
+  }
+
+  function isDioraSelfCasting(state) {
+    return active && !!state?.actionSources.has('dioraSelfCast') && fighterForState(state) === 'diora';
   }
 
   window.addEventListener('keydown', (e) => {
@@ -308,7 +321,7 @@ export function initInput(net, onAction) {
     const stickDrop = axis(gamepad, GAMEPAD_BINDS.drop.axis) > DROP_DEADZONE;
     let dropHandled = false;
 
-    for (const [index, slot] of Object.entries(pads)) {
+    for (const [index, slot] of pads) {
       const down = button(gamepad, Number(index)) || (slot === 'drop' && stickDrop);
       syncAction(state, resolvedAction(state, slot), source, down);
       dropHandled ||= slot === 'drop';
@@ -318,6 +331,9 @@ export function initInput(net, onAction) {
   }
 
   return {
+    isSelfCasting(seatId) {
+      return isDioraSelfCasting(seatId ? seatStates.get(seatId) : legacyState);
+    },
     enable() {
       active = true;
       startGamepadLoop();
@@ -355,6 +371,15 @@ function createControlState(seatId = '') {
     moveSources: new Map(),
     actionSources: new Map(),
   };
+}
+
+function orderedPadBindings(source) {
+  const entries = Object.entries(padMap(source));
+  // Sample Diora's targeting controls before any ability in the same frame.
+  return [
+    ...DIORA_BINDS.flatMap(({ slot }) => entries.filter(([, boundSlot]) => boundSlot === slot)),
+    ...entries.filter(([, slot]) => !DIORA_CONTROLS.has(slot)),
+  ];
 }
 
 function firstGamepad() {

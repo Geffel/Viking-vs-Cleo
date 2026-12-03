@@ -2,6 +2,7 @@ import { ACHIEVEMENTS, evaluateAchievements } from '../shared/achievements.js';
 import { GAME_MODES } from '../shared/constants.js';
 import { normalizeProfileId, resolveProfileReference } from './profile-ids.js';
 import { addContribution, freshContribution, sanitizeContribution, seasonAt } from './contribution-points.js';
+import { fighterPlayTimes } from './fighter-profiles.js';
 
 const CONTROL_CHARS = new RegExp('[\\u0000-\\u001f\\u007f]', 'g');
 
@@ -49,7 +50,10 @@ export function sanitizeProfileStats(raw) {
   const stats = freshProfileStats();
   mergeStats(stats, raw);
   for (const [id, value] of Object.entries(raw?.seasons ?? {})) {
-    if (/^\d+$/.test(id) && Number(id) >= 2) stats.seasons[id] = sanitizeContribution(value);
+    if (!/^\d+$/.test(id) || Number(id) < 2) continue;
+    const counters = sanitizeContribution(value);
+    if (value?.fighterPlayMs != null) counters.fighterPlayMs = fighterPlayTimes(value.fighterPlayMs);
+    stats.seasons[id] = counters;
   }
   stats.matches.byMap = sanitizeMapStats(raw?.matches?.byMap);
   stats.matches.mapVotes = sanitizePlainCounterMap(raw?.matches?.mapVotes);

@@ -18,7 +18,7 @@ const server = await startTestServer({
       name: 'Season Help',
       points: 1,
       playMs: 888888,
-      stats: { seasons: { 2: { assists: 3, healing: 130, kills: 0, deaths: 1, matches: 2, wins: 2, playMs: 2000 } } },
+      stats: { seasons: { 2: { assists: 3, healing: 130, kills: 0, deaths: 1, matches: 2, wins: 2, playMs: 2000, fighterPlayMs: { diora: 2000 } } } },
     },
   ],
 });
@@ -37,6 +37,7 @@ try {
   assert.deepEqual(initial.season, seasonAt(initial.serverNow),
     'the board receives its season from the same server timestamp as the standings');
   assert.equal(initial.lb[0].season, initial.season?.id ?? null);
+  assert.deepEqual(initial.lb.map((row) => row.fav), ['Diora', 'None yet']);
   assert.equal(initial.lb[1].legacyKills, 20);
   assert.equal(initial.lb[1].legacyPts, 500, 'historical kills are exposed as converted profile points');
   assert.deepEqual(initial.lb.map((row) => ({ kills: row.kills, deaths: row.deaths, matches: row.stats.matches, ms: row.ms })), [

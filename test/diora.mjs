@@ -66,6 +66,112 @@ function advance(g, ms) {
 
 {
   const { g, diora, friend, enemy } = scenario();
+  const second = g.addPlayer('Second ally', 'diora', { battleTeam: diora.battleTeam });
+  const third = g.addPlayer('Third ally', 'viking', { battleTeam: diora.battleTeam });
+  place(second, 340, 1);
+  place(third, 385, 1);
+  g.update();
+  assert.equal(diora.dioraTargetId, friend.id);
+  g.action(diora, 'dioraCycleLink');
+  assert.equal(diora.dioraTargetId, second.id);
+  g.action(diora, 'dioraCycleLink');
+  assert.equal(diora.dioraTargetId, third.id);
+  g.action(diora, 'dioraCycleLink');
+  assert.equal(diora.dioraTargetId, friend.id, 'cycle wraps through teammates only');
+  g.action(diora, 'dioraCycleLink');
+  g.update();
+  assert.equal(diora.dioraTargetId, second.id, 'a manual selection sticks even with closer allies');
+  second.hp = 150;
+  g.action(diora, 'a1');
+  assert.equal(second.hp, 200, 'a cast uses the selected same-fighter teammate');
+
+  g.removePlayer(second.id);
+  g.update();
+  assert.equal(diora.dioraTargetId, friend.id, 'a disconnected target falls back to the nearest teammate');
+  third.x = 280;
+  g.update();
+  assert.equal(diora.dioraTargetId, friend.id, 'the fallback holds while teammates remain in range');
+  friend.x = third.x = 1400;
+  g.update();
+  assert.equal(diora.dioraTargetId, enemy.id);
+  friend.x = 300;
+  third.x = 280;
+  g.update();
+  assert.equal(diora.dioraTargetId, third.id, 'leaving all teammates resets the selection');
+}
+
+{
+  const { g, diora, enemy } = scenario({ ally: false });
+  const second = g.addPlayer('Second enemy', 'diora', { battleTeam: enemy.battleTeam });
+  place(second, 360, 1);
+  const friend = g.addPlayer('Ally', 'cleo', { battleTeam: diora.battleTeam });
+  place(friend, 1400, 1);
+  g.action(diora, 'dioraCycleLink');
+  assert.equal(diora.dioraTargetId, second.id, 'enemy targets cycle if no ally is in range');
+  friend.x = 410;
+  g.update();
+  assert.equal(diora.dioraTargetId, friend.id, 'any valid teammate takes priority over a selected enemy');
+  friend.x = 1400;
+  g.update();
+  assert.equal(diora.dioraTargetId, second.id, 'enemy selection survives while enemies stay in range');
+  second.x = enemy.x = 1400;
+  g.update();
+  assert.equal(diora.dioraTargetId, 0);
+  enemy.x = 235;
+  second.x = 360;
+  g.update();
+  assert.equal(diora.dioraTargetId, enemy.id, 'leaving all enemies resets the selection');
+
+  g.gameMode = GAME_MODES.freeForAll;
+  friend.x = 300;
+  g.action(diora, 'dioraCycleLink');
+  g.action(diora, 'dioraCycleLink');
+  assert.equal(diora.dioraTargetId, friend.id, 'FFA cycles every other player as an enemy');
+  assert.equal(diora.dioraLink, 'red');
+  friend.dead = true;
+  friend.respawnAt = clock + PLAYER.respawnMs;
+  g.update();
+  assert.equal(diora.dioraTargetId, enemy.id, 'dead targets are skipped');
+  g.resetPlayerAt(diora, { x: 200, y: 656 });
+  second.x = 210;
+  g.update();
+  assert.equal(diora.dioraTargetId, second.id, 'respawn resets manual targeting');
+}
+
+{
+  const { g, diora, friend } = scenario();
+  diora.hp = 100;
+  friend.hp = 100;
+  g.action(diora, 'dioraCycleLink');
+  g.action(diora, 'a1', null, [diora.id], true);
+  assert.equal(diora.hp, 150, 'self-cast healing overrides a green link');
+  assert.equal(friend.hp, 100);
+  g.action(diora, 'a2');
+  assert.equal(friend.dioraShieldHp, ABILITY_TUNING.diora.barrierHp, 'self-cast applies only to its own ability');
+  assert.equal(diora.dioraTargetId, friend.id, 'self-casting preserves the selected link');
+  g.action(diora, 'a3', null, [diora.id], true);
+  assert.equal(diora.dioraBuffOwnerId, diora.id);
+  assert.equal(friend.dioraBuffUntil, 0);
+}
+
+{
+  const { g, diora, enemy } = scenario({ ally: false });
+  place(enemy, 200 + ABILITY_TUNING.diora.linkRange, -1);
+  g.action(diora, 'a4', null, [diora.id], true);
+  assert.ok(g.fx.some((fx) => fx.k === 'diora_ampoule' && fx.id === diora.id && !fx.hostile));
+  assert.equal(diora.dioraShieldHp, ABILITY_TUNING.diora.ampouleFriendlyBarrier);
+  assert.equal(enemy.hp, PLAYER.maxHp, 'the self-cast explosion is centered on Diora');
+  diora.hp = 100;
+  g.action(diora, 'a5', null, [diora.id], true);
+  assert.equal(diora.dioraChannel.targetId, diora.id, 'self-cast Panacea overrides the enemy link');
+  g.action(diora, 'dioraCycleLink');
+  advance(g, ABILITY_TUNING.diora.panaceaDurationMs);
+  assert.equal(diora.hp, 100 + 4 * ABILITY_TUNING.diora.panaceaHeal);
+  assert.equal(enemy.hp, PLAYER.maxHp);
+}
+
+{
+  const { g, diora, friend, enemy } = scenario();
   g.update();
   g.action(diora, 'a2');
   assert.equal(friend.dioraShieldHp, ABILITY_TUNING.diora.barrierHp);

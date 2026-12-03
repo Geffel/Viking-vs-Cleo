@@ -62,7 +62,13 @@ try {
       renderer.updateShake(16.67);
       shake.push({ x: renderer.shake.x, y: renderer.shake.y });
     }
-    return { initial, jitter, empty, firstMove, settled, highJump, shared, shake };
+    renderer.localPlayerIds = new Set([1]);
+    const comboPositions = [];
+    for (const [x, by, id] of [[110, 1, 2], [1600, 3, 2], [2950, 3, 2], [3160, 3, 2]]) {
+      renderer.addFx({ k: 'combo', x, y: 760, by, id, team: 'viking', name: 'Crusher' });
+      comboPositions.push({ x, bannerX: renderer.effects.at(-1).x });
+    }
+    return { initial, jitter, empty, firstMove, settled, highJump, shared, shake, comboPositions };
   });
 
   assert.equal(result.initial.zoom, 1, 'kameran ska inte zooma in vid ensam spelare');
@@ -79,7 +85,13 @@ try {
     'kartan ska centreras lodrätt när den är lägre än skärmens synfält');
   assert.ok(result.shake.every(({ x, y }) => Math.abs(x) <= 13 * 0.35 && Math.abs(y) <= 13 * 0.2),
     'kameraskakningen ska vara begränsad');
-  console.log('BROWSER CAMERA OK: lugn zon, mjuk följning och begränsad skakning');
+  assert.deepEqual(result.comboPositions, [
+    { x: 110, bannerX: 190 },
+    { x: 1600, bannerX: 1600 },
+    { x: 2950, bannerX: 2950 },
+    { x: 3160, bannerX: 3010 },
+  ], 'combo banner should stay at the hit on both sides of Sakura Bridge, including remote finishers');
+  console.log('BROWSER CAMERA OK: lugn zon, mjuk följning, skakning och combo-skylt');
 } finally {
   await browser?.close();
   await server?.stop();

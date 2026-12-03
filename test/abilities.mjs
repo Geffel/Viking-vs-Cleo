@@ -163,6 +163,24 @@ const hasEvent = (g, kind, pred = () => true) => g.events.some((ev) => ev.k === 
 
 {
   const g = scenario();
+  const viking = add(g, 'Reeling', 'viking', 700, 1);
+  const target = add(g, 'Long pull', 'cleo', 1150, -1);
+  const castX = viking.x;
+
+  g.action(viking, 'a4');
+  check('harpoon fastnar pa langt avstand', until(g, () => target.pulledBy === viking.id));
+  viking.input.left = true;
+  advance(g, 200);
+  check('viking springer med halva farten under hooken', Math.abs(viking.vx + PLAYER.maxSpeed * 0.5) < 0.001, `vx ${viking.vx}`);
+  check('harpoon drar offret forbi vikings kastposition', until(g, () => target.x < castX && target.pulledUntil > clock, 1500), `target ${target.x}, cast ${castX}`);
+  check('offret ar fortfarande fast efter den gamla tidsgransen', until(g, () => clock > target.lastHarpoonedAt + ABILITY_TUNING.lasso.durationMs) && target.pulledUntil > clock);
+  check('harpoon slapper vid vikings nya position', until(g, () => target.pulledUntil === 0, 1500) && Math.abs(target.x - viking.x) <= ABILITY_TUNING.lasso.releaseDist + ABILITY_TUNING.lasso.reelSpeed, `target ${target.x}, viking ${viking.x}`);
+  advance(g, 200);
+  check('viking far tillbaka normal fart nar kroken slapper', Math.abs(viking.vx + PLAYER.maxSpeed) < 0.001, `vx ${viking.vx}`);
+}
+
+{
+  const g = scenario();
   const viking = add(g, 'Hooker', 'viking', 400, 1);
   const target = add(g, 'Pulled', 'cleo', 540, -1);
   const before = target.hp;

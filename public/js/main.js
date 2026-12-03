@@ -8,6 +8,7 @@ import { initInput } from '/js/input.js';
 import { MatchChat } from '/js/chat.js';
 import { initGamepadCursor } from '/js/gamepad-cursor.js';
 import { abilityText, initLobbyInfo, powerupDetails } from '/js/info.js';
+import { fighterAccent, fighterAsset, fighterPresentationAsset } from '/js/fighter-presentation.js';
 import {
   ACTION_SLOTS,
   ABILITIES,
@@ -37,7 +38,7 @@ import {
   mapSoundtrackFor,
   mapThemeFor,
 } from '/shared/constants.js';
-import { keycapFor, onBindingsChange } from '/js/keybinds.js';
+import { inputCap, keycapFor, onBindingsChange } from '/js/keybinds.js';
 import { abilityForPosition, onAbilityOrderChange, setAbilityOrderOwner } from '/js/ability-layout.js';
 
 const net = new Net();
@@ -644,11 +645,11 @@ function frame(now) {
 
   hud.updateScore(net.score, isFreeForAllMatch(net.match) ? net.individualScore : null);
   if (isSharedScreenMatch(net.match) && net.localPlayers.size) {
-    hud.updateShared(net.localSelfPlayers(), sharedSeatsFor(net.match));
+    hud.updateShared(net.localSelfPlayers(), sharedSeatsFor(net.match), input.isSelfCasting);
   } else {
     const me = net.self();
     if (me) {
-      hud.sync(me);
+      hud.sync(me, input.isSelfCasting());
       hud.updateSelf(me);
     }
   }
@@ -1240,10 +1241,11 @@ function renderInstructions() {
   const dioraLinkGuide = team === 'diora' ? `
     <aside class="instructions-diora-links" aria-labelledby="instructions-diora-links-title">
       <div class="instructions-diora-links-heading">
-        <span class="instructions-diora-link-kicker">Passive targeting</span>
         <h3 id="instructions-diora-links-title">How Diora's links work</h3>
         <p>Diora automatically links to the nearest teammate in range. If no teammate is close enough, she links to the nearest enemy instead.</p>
       </div>
+      <p class="instructions-diora-link-note"><b>Self-cast</b> (${escapeHtml(inputCap('dioraSelfCast'))}) Hold while casting an ability to target Diora.</p>
+      <p class="instructions-diora-link-note"><b>Cycle link</b> (${escapeHtml(inputCap('dioraCycleLink'))}) Switch to the next valid link. The chosen target stays linked while in range and on the side with priority. If it leaves range, Diora links to the nearest valid target.</p>
       <div class="instructions-diora-link green">
         <span class="instructions-diora-link-line" aria-hidden="true"></span>
         <div><b>Green link</b><span>Support goes to your teammate: healing, barriers and buffs. Shock Ampoule bursts around them, and Panacea heals them.</span></div>
@@ -2158,7 +2160,7 @@ function renderMapVote(match) {
       return `
         <button class="map-option ${hasImage ? 'has-image' : 'placeholder'} ${chosen ? 'on' : ''}" type="button" data-map-id="${escapeHtml(
           map.id,
-        )}" aria-pressed="${chosen}" style="--map-tone:${tone};${hasImage ? `--map-image:url('${escapeHtml(map.asset)}')` : ''}">
+        )}" aria-pressed="${chosen}" style="--map-tone:${tone};${hasImage ? `--map-image:url('${escapeHtml(image)}')` : ''}">
           <span class="map-name">${escapeHtml(map.name ?? map.id)}</span>
           <span class="map-count">${voters.length}</span>
           <span class="vote-pills">
@@ -2761,12 +2763,6 @@ function characterLabel(character) {
   return 'Unpicked';
 }
 
-function fighterPresentationAsset(character) {
-  if (character === 'kaida') return '/assets/kaida/ui-v2/showcase.png';
-  if (character === 'diora') return '/assets/diora/showcase.png';
-  return `/assets/${character}/idle.png`;
-}
-
 function podiumFighterArt(character, label) {
   if (character === 'diora') {
     return [1, 2, 3]
@@ -2892,10 +2888,11 @@ function renderLeaderboard(entries) {
       const rank = index + 1;
       const kills = Number(entry.kills) || 0;
       const deaths = Number(entry.deaths) || 0;
+      const avatar = fighterAsset(entry.fav);
       return `
         <div class="lb-row ${rank <= 3 ? 'top' : ''}" data-profile-id="${entry.id}" style="--row-accent:${fighterAccent(entry.fav)}">
           <span class="lb-rank">${rank}</span>
-          <span class="lb-avatar"><img src="${fighterAsset(entry.fav)}" alt="" /></span>
+          <span class="lb-avatar">${avatar ? `<img src="${avatar}" alt="" />` : ''}</span>
           <span class="lb-id">
             <span class="lb-name">${escapeHtml(entry.n)}</span>
             <span class="lb-record">${kills}K &middot; ${deaths}D</span>
@@ -2948,33 +2945,6 @@ function initPlayerCard() {
     const row = boardBody.querySelector(`[data-profile-id="${hoverCardId}"]`);
     if (row) positionPlayerCard(row);
   });
-}
-
-// Leaderboard-datan har ingen egen karaktarsflagga, sa vi harleder sida ur
-// serverns favoritkaraktar ('Cleo' / 'Viking' / 'Bade ...' / 'Ingen an').
-function fighterAccent(fav) {
-  const f = String(fav || '');
-  const hasCleo = f.includes('Cleo');
-  const hasViking = f.includes('Viking');
-  if (hasViking && !hasCleo) return '#4dc3ff';
-  if (hasCleo && !hasViking) return '#ff4d9d';
-  return '#ffd166';
-}
-
-function fighterAsset(fav) {
-  const f = String(fav || '');
-  if (f.includes('Viking') && !f.includes('Cleo')) return '/assets/viking/idle.png';
-  return '/assets/cleo/idle.png';
-}
-
-function sideLabel(fav) {
-  const f = String(fav || '');
-  const hasCleo = f.includes('Cleo');
-  const hasViking = f.includes('Viking');
-  if (hasCleo && hasViking) return 'Both';
-  if (hasViking) return 'Viking';
-  if (hasCleo) return 'Cleo';
-  return 'None';
 }
 
 function killDeathRatio(kills, deaths) {
@@ -3084,9 +3054,6 @@ function renderProfile(profileId) {
   const kills = Number(entry.allTimeKills ?? entry.kills) || 0;
   const deaths = Number(entry.allTimeDeaths ?? entry.deaths) || 0;
 
-  fighterProfile.style.setProperty('--profile-accent', fighterAccent(entry.fav));
-  fighterProfileImg.src = fighterAsset(entry.fav);
-  fighterProfileRank.textContent = `Rank ${leaderboardEntries.get(profileId)?.rank ?? entry.rank ?? '-'} · ${sideLabel(entry.fav)}`;
   fighterProfileName.textContent = entry.n;
   const allTimePoints = Number(entry.allTimePts ?? entry.pts) || 0;
   const seasons = entry.stats?.seasons ?? entry.seasons ?? {};
@@ -3101,6 +3068,17 @@ function renderProfile(profileId) {
     .sort((a, b) => Number(b) - Number(a));
   const periods = ['total', ...seasonIds, ...(Number(entry.legacyPts) > 0 ? ['1'] : [])];
   if (!periods.includes(openProfilePeriod)) openProfilePeriod = 'total';
+  const selectedSeason = (entry.seasonHistory ?? []).find((season) => season.id === openProfilePeriod);
+  const allTimeFavorite = entry.allTimeFav ?? entry.fav ?? 'None yet';
+  const useAllTimeFallback = openProfilePeriod === entry.season && selectedSeason?.fav == null;
+  let favorite = selectedSeason?.fav ?? 'None yet';
+  if (openProfilePeriod === 'total' || useAllTimeFallback) favorite = allTimeFavorite;
+  if (openProfilePeriod === '1') favorite = 'Not tracked';
+  const avatar = fighterAsset(favorite);
+  fighterProfile.style.setProperty('--profile-accent', fighterAccent(favorite));
+  if (avatar) fighterProfileImg.src = avatar;
+  else fighterProfileImg.removeAttribute('src');
+  fighterProfileRank.textContent = `Rank ${leaderboardEntries.get(profileId)?.rank ?? entry.rank ?? '-'} · ${favorite}`;
   const tabsHtml = periods.map((period) => `
     <button type="button" role="tab" data-profile-period="${period}" aria-selected="${period === openProfilePeriod}" tabindex="${period === openProfilePeriod ? 0 : -1}" class="${period === openProfilePeriod ? 'active' : ''}">${period === 'total' ? 'All time' : `Season ${period}`}</button>
   `).join('');
@@ -3125,7 +3103,7 @@ function renderProfile(profileId) {
     { k: 'Wins', v: Number(entry.allTimeStats?.wins ?? entry.stats?.matches?.wins) || 0, sub: 'all time' },
     { k: 'K/D', v: killDeathRatio(kills, deaths), sub: 'ratio' },
     { k: 'Play time', v: formatPlayTime(entry.allTimeMs ?? entry.ms), sub: 'in arena' },
-    { k: 'Main', v: sideLabel(entry.fav), sub: 'favorite fighter' },
+    { k: 'Main', v: favorite, sub: 'favorite fighter' },
     { k: 'Prey', v: entry.prey?.name ?? '-', sub: entry.prey ? `${entry.prey.count} kills` : 'none yet' },
     { k: 'Nemesis', v: entry.nemesis?.name ?? '-', sub: entry.nemesis ? `${entry.nemesis.count} deaths` : 'none yet' },
     ];
@@ -3143,7 +3121,7 @@ function renderProfile(profileId) {
   } else {
     const id = openProfilePeriod;
     const counters = seasons[id] ?? (entry.season === id ? entry.contribution : null) ?? {};
-    const points = Number((entry.seasonHistory ?? []).find((season) => season.id === id)?.pts
+    const points = Number(selectedSeason?.pts
       ?? (entry.season === id ? entry.seasonPts ?? entry.pts : 0)) || 0;
     const current = entry.season === id;
     const periodLabel = `season ${id}`;
@@ -3162,6 +3140,7 @@ function renderProfile(profileId) {
       { k: 'Buff impact', v: Number(counters.buffDamage) || 0, sub: 'extra ally damage' },
       { k: 'Matches', v: Number(counters.matches) || 0, sub: periodLabel },
       { k: 'Wins', v: Number(counters.wins) || 0, sub: periodLabel },
+      { k: 'Main', v: favorite, sub: useAllTimeFallback ? 'all-time favorite' : 'favorite fighter' },
     ];
   }
 

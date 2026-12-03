@@ -802,7 +802,9 @@ a.gamepad-hover,
 }
 
 #hud .hud-abilities {
-  gap: clamp(8px, 1vw, 16px);
+  --ability-gap: clamp(8px, 1vw, 16px);
+  gap: var(--ability-gap);
+  transition: gap var(--self-cast-transition, 150ms) ease-out;
 }
 
 .ability-editor {
@@ -914,7 +916,7 @@ a.gamepad-hover,
   border: 2px solid rgba(255, 255, 255, 0.22);
   box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   overflow: hidden;
-  transition: border-color 0.12s, transform 0.08s;
+  transition: border-color 0.12s, transform 0.08s, scale var(--self-cast-transition, 150ms) ease-out;
   touch-action: none;
   cursor: pointer;
 }
@@ -965,6 +967,70 @@ a.gamepad-hover,
 
 .ability.fired {
   transform: scale(0.9);
+}
+
+@property --diora-self-cast-angle {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0turn;
+}
+
+/* The shared HUD rebuilds its slots each frame. Keep the rotation on the bar. */
+#hud:not(.editing-abilities) .hud-abilities.diora-self-cast,
+#hud .shared-hud.diora-self-cast {
+  animation: diora-self-cast-border 2.8s linear infinite;
+}
+
+#hud:not(.editing-abilities) .hud-abilities.diora-self-cast {
+  gap: calc(var(--ability-gap) + clamp(0px, (100vw - 410px) / 4, 5px));
+}
+
+.shared-seat-strip.diora-self-cast .shared-action.ability + .shared-action.ability {
+  margin-left: 2px;
+}
+
+#hud:not(.editing-abilities) .hud-abilities.diora-self-cast .ability,
+.shared-seat-strip.diora-self-cast .shared-action.ability {
+  scale: 1.045;
+  border-color: #d7a148;
+  box-shadow: 0 0 12px rgba(255, 183, 63, 0.5), 0 6px 22px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+#hud:not(.editing-abilities) .hud-abilities.diora-self-cast .ability::before,
+.shared-seat-strip.diora-self-cast .shared-action.ability::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  padding: 2px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--diora-self-cast-angle),
+    #a46a24 12deg,
+    #eda630 58deg,
+    #ffe08a 93deg,
+    #fffbea 121deg 133deg,
+    #ffc953 145deg,
+    #a46a24 170deg 360deg
+  );
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+@keyframes diora-self-cast-border {
+  to { --diora-self-cast-angle: 1turn; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hud .hud-abilities {
+    --self-cast-transition: 0ms;
+  }
+
+  #hud:not(.editing-abilities) .hud-abilities.diora-self-cast,
+  #hud .shared-hud.diora-self-cast {
+    animation: none;
+  }
 }
 
 .ability .icon {
@@ -4276,6 +4342,10 @@ body {
   background-image: var(--map-image);
   background-position: center;
   background-size: cover;
+}
+
+.map-option[data-map-id="sakura_bridge"]::before {
+  background-position: 30% center;
 }
 
 .map-option::after {
@@ -10132,7 +10202,7 @@ body > .instructions-overlay.in-game {
 .game-chat:not(.typing) {
   height: 13%;
   border-color: transparent;
-  background: linear-gradient(0deg, rgba(5, 7, 15, 0.66), transparent 92%);
+  background: linear-gradient(0deg, rgba(5, 7, 15, 0.4), transparent 92%);
   box-shadow: none;
   pointer-events: none;
 }
@@ -10146,6 +10216,7 @@ body > .instructions-overlay.in-game {
   justify-content: flex-end;
   overflow: hidden;
   padding-bottom: 23px;
+  opacity: 0.76;
   mask-image: linear-gradient(to bottom, transparent, #000 42%);
 }
 
@@ -10161,14 +10232,14 @@ body > .instructions-overlay.in-game {
   align-items: center;
   gap: 6px;
   color: rgba(242, 245, 255, 0.56);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .chat-prompt kbd {
-  padding: 2px 6px;
+  padding: 3px 7px;
   border: 1px solid rgba(255, 255, 255, 0.24);
   background: rgba(5, 7, 15, 0.74);
   color: var(--gold);

@@ -15,26 +15,40 @@ function isAlly(g, source, target) {
     && source.battleTeam === target.battleTeam;
 }
 
-function nearest(g, p, predicate) {
-  let result = null;
+function selectLinkTarget(g, p, hostile, preferredId, cycle) {
+  let nearest = null;
+  let preferred = null;
   let best = cfg.linkRange;
+  const candidates = cycle ? [] : null;
   for (const target of g.players.values()) {
-    if (target.dead || !predicate(target)) continue;
+    if (target.dead || !(hostile ? g.isEnemy(p, target) : isAlly(g, p, target))) continue;
     const d = distance(p, target);
-    if (d > best) continue;
-    best = d;
-    result = target;
+    if (d > cfg.linkRange) continue;
+    if (d <= best) {
+      best = d;
+      nearest = target;
+    }
+    if (target.id === preferredId) preferred = target;
+    candidates?.push(target);
   }
-  return result;
+  const current = preferred ?? nearest;
+  if (!cycle || !current) return current;
+  return candidates[(candidates.indexOf(current) + 1) % candidates.length];
 }
 
-export function updateDioraLink(g, p) {
-  const ally = nearest(g, p, (target) => isAlly(g, p, target));
-  const enemy = ally ? null : nearest(g, p, (target) => g.isEnemy(p, target));
+export function updateDioraLink(g, p, cycle = false) {
+  const ally = selectLinkTarget(g, p, false, p.dioraPreferredAllyId, cycle);
+  // Keep the enemy selection current while an ally has priority.
+  const enemy = !ally || p.dioraPreferredEnemyId
+    ? selectLinkTarget(g, p, true, p.dioraPreferredEnemyId, cycle && !ally)
+    : null;
+  if (cycle || p.dioraPreferredAllyId) p.dioraPreferredAllyId = ally?.id ?? 0;
+  if ((cycle && !ally) || p.dioraPreferredEnemyId) p.dioraPreferredEnemyId = enemy?.id ?? 0;
   const target = ally ?? enemy;
+  const hostile = !ally && !!enemy;
   p.dioraTargetId = target?.id ?? 0;
-  p.dioraLink = ally ? 'green' : enemy ? 'red' : 'none';
-  return { target: target ?? p, hostile: !!enemy, link: p.dioraLink };
+  p.dioraLink = ally ? 'green' : hostile ? 'red' : 'none';
+  return { target: target ?? p, hostile, link: p.dioraLink };
 }
 
 function heal(g, source, target, amount, abilityId) {
@@ -92,10 +106,11 @@ function startPanacea(g, p, target, hostile, t) {
   return { targetId: target.id, hostile, durationMs: cfg.panaceaDurationMs };
 }
 
-export function useDiora(g, p, id, t) {
+export function useDiora(g, p, id, t, selfCast = false) {
   const link = updateDioraLink(g, p);
-  const target = link.target;
-  const supportTarget = link.hostile ? p : target;
+  const target = selfCast ? p : link.target;
+  const hostile = !selfCast && link.hostile;
+  const supportTarget = hostile ? p : target;
   switch (id) {
     case 'lifeSerum':
       return { targetId: supportTarget.id, healed: heal(g, p, supportTarget, cfg.lifeSerumHeal, id) };
@@ -112,9 +127,9 @@ export function useDiora(g, p, id, t) {
       return { targetId: supportTarget.id, durationMs: cfg.tonicMs, ...(storedPowerup ? { powerup: storedPowerup } : {}) };
     }
     case 'shockAmpoule':
-      return shockAmpoule(g, p, target, link.hostile, t);
+      return shockAmpoule(g, p, target, hostile, t);
     case 'panacea':
-      return startPanacea(g, p, target, link.hostile, t);
+      return startPanacea(g, p, target, hostile, t);
     default:
       return false;
   }

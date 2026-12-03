@@ -422,6 +422,11 @@ export const ABILITY_BINDS = [
 export const ABILITY_SLOTS = ABILITY_BINDS.map((bind) => bind.slot);
 export const ACTION_SLOTS = [...MELEE_SLOTS, ...ABILITY_SLOTS];
 
+export const DIORA_BINDS = [
+  { slot: 'dioraSelfCast', code: 'ShiftLeft' },
+  { slot: 'dioraCycleLink', code: 'KeyR' },
+];
+
 // Knapparna pa en handkontroll, i den ordning Gamepad API:t rapporterar dem
 // ("standard mapping"). Index = platsen i gamepad.buttons, sa en bindning ar
 // bara en siffra - namnen bor har.
@@ -461,6 +466,8 @@ export const GAMEPAD_BINDS = {
   a3: { button: 6 },
   a4: { button: 7 },
   a5: { button: 11 },
+  dioraSelfCast: { button: 1 },
+  dioraCycleLink: { button: 12 },
 };
 
 // Rorelsen bodde tidigare hardkodad i input.js. Nu star den bredvid melee och
@@ -474,7 +481,7 @@ export const MOVE_BINDS = [
 ];
 
 export const MOVE_SLOTS = MOVE_BINDS.map((bind) => bind.slot);
-export const BIND_SLOTS = [...MOVE_SLOTS, ...ACTION_SLOTS];
+export const BIND_SLOTS = [...MOVE_SLOTS, ...ACTION_SLOTS, ...DIORA_BINDS.map((bind) => bind.slot)];
 
 // Kategorierna pa kontrollsidan - samma indelning som HUD:en och info-fliken
 // redan anvander: rorelse, narstrid, formagor. Farg per kategori sa att raden,
@@ -483,6 +490,7 @@ export const KEYBIND_CATEGORIES = [
   { id: 'movement', name: 'Movement', color: TEAMS.viking.color, binds: MOVE_BINDS },
   { id: 'melee', name: 'Melee', color: TEAMS.cleo.color, binds: MELEE_BINDS },
   { id: 'abilities', name: 'Abilities', color: TEAMS.cleo.accent, binds: ABILITY_BINDS },
+  { id: 'diora', name: 'Diora', color: TEAMS.diora.color, binds: DIORA_BINDS },
 ];
 
 export const ABILITY_TUNING = {
@@ -601,7 +609,8 @@ export const ABILITY_TUNING = {
     // Indragningen nar kroken sitter i offret:
     reelSpeed: 10, // farten offret slapas in med
     releaseDist: 46, // slapps nar offret ar sa har nara (px, mitt till mitt)
-    durationMs: 900, // bortre grans sa att repet aldrig blir sittande for evigt
+    pullerMoveMul: 0.5, // Viking springer med halva farten medan han drar nagon
+    durationMs: 900, // fornyas medan offret dras; skydd vid avbruten uppdatering
   },
   iceSpikes: {
     range: 450,
@@ -725,7 +734,7 @@ export const MAPS = [
     id: 'fjord',
     name: 'Frozen Fjord',
     asset: '/assets/arena_nordic.png',
-    thumb: '/assets/thumbs/fjord.jpg',
+    thumb: '/assets/thumbs/fjord.jpg?v=2',
     theme: 'nordic',
     layout: 'classic',
   },
@@ -733,7 +742,7 @@ export const MAPS = [
     id: 'deep_forest',
     name: 'Deep Forest',
     asset: '/assets/arena_deep_forest.png',
-    thumb: '/assets/thumbs/deep_forest.jpg',
+    thumb: '/assets/thumbs/deep_forest.jpg?v=2',
     theme: 'forest',
     layout: 'deepForest',
     soundtrack: {
@@ -749,7 +758,7 @@ export const MAPS = [
     id: 'ivory_city',
     name: 'Ivory city',
     asset: '/assets/arena_ivory_city.png',
-    thumb: '/assets/thumbs/ivory_city.jpg',
+    thumb: '/assets/thumbs/ivory_city.jpg?v=2',
     theme: 'ivoryCity',
     layout: 'ivoryCity',
   },
@@ -757,7 +766,7 @@ export const MAPS = [
     id: 'arena_01',
     name: 'Nile Delta',
     asset: '/assets/arena_01.png',
-    thumb: '/assets/thumbs/arena_01.jpg',
+    thumb: '/assets/thumbs/arena_01.jpg?v=2',
     theme: 'plain',
     layout: 'classic',
   },
@@ -765,7 +774,7 @@ export const MAPS = [
     id: 'sakura_bridge',
     name: 'Sakura Bridge',
     asset: '/assets/japan_sakura_background.png',
-    thumb: '/assets/thumbs/sakura_bridge.jpg',
+    thumb: '/assets/thumbs/sakura_bridge.jpg?v=2',
     theme: 'sakura',
     layout: 'sakuraBridge',
   },

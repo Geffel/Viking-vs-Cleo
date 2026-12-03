@@ -231,7 +231,8 @@ export class Hud {
   }
 
   /** Servern ar facit: sätt kvarvarande cooldown vid varje ognapsbild. */
-  sync(me) {
+  sync(me, selfCasting = false) {
+    this.abilityBar.classList.toggle('diora-self-cast', selfCasting && !me?.d);
     for (const key of SLOT_KEYS) {
       const slot = this.slots[key];
       slot.left = me?.cd?.[key] ?? 0;
@@ -376,27 +377,31 @@ export class Hud {
     if (dead) this.respawnTimer.textContent = (me.rs / 1000).toFixed(1);
   }
 
-  updateShared(players, seats = []) {
+  updateShared(players, seats, isSelfCasting) {
     this.setSharedMode(true);
     if (!this.shared) return;
     this.respawn.hidden = true;
 
     const byId = new Map(players.map((player) => [player.i, player]));
+    let anySelfCasting = false;
     this.shared.innerHTML = seats
       .map((seat) => {
         const p = byId.get(Number(seat.playerId) || 0);
         const team = p?.tm ?? seat.character ?? '';
         const dead = !!p?.d;
+        const selfCasting = !!p && !dead && isSelfCasting(seat.id);
+        anySelfCasting ||= selfCasting;
         const actions = sharedActionsMarkup(team, p, seat);
         const combo = sharedComboMarkup(p, seat);
         return `
-          <div class="shared-seat-strip ${escapeHtml(team)} ${dead ? 'dead' : ''}">
+          <div class="shared-seat-strip ${escapeHtml(team)}${dead ? ' dead' : ''}${selfCasting ? ' diora-self-cast' : ''}">
             <span class="shared-seat-id">${escapeHtml(seat.id)}</span>
             ${actions}
             ${combo}
           </div>`;
       })
       .join('');
+    this.shared.classList.toggle('diora-self-cast', anySelfCasting);
   }
 
   addKill(kill) {

@@ -653,7 +653,7 @@ function handleMessage(ws, msg) {
         control.player.halfRtt = ws.halfRtt;
         const shared = matches.get(ws.matchId)?.mode === MATCH_MODES.sharedScreen;
         control.game.action(control.player, msg.a, msg.view,
-          shared ? [...control.game.players.keys()] : [control.player.id]);
+          shared ? [...control.game.players.keys()] : [control.player.id], msg.selfCast === true);
       }
       break;
     }
@@ -1228,9 +1228,11 @@ function commitPending(profile) {
   profile.points += kills;
   profile.playMs += ms;
   profile.teamPlayMs[player.team] = (profile.teamPlayMs[player.team] ?? 0) + ms;
-  if (active.seasonId) {
+  if (active.seasonId && ms > 0) {
     const counters = profile.stats.seasons[active.seasonId] ??= freshContribution();
     counters.playMs += ms;
+    const fighterTimes = counters.fighterPlayMs ??= fighterPlayTimes();
+    fighterTimes[player.team] = (fighterTimes[player.team] ?? 0) + ms;
   }
   active.committedLegacyKills = player.legacyKills;
   active.committedMs = elapsed;
@@ -1282,9 +1284,7 @@ function leaderboardRow(profile, view) {
     legacyKills: view.legacyPoints,
     contribution: seasonCounters,
     seasons: view.stats?.seasons ?? {},
-    seasonHistory: Object.entries(view.stats?.seasons ?? {})
-      .map(([id, counters]) => ({ id, pts: contributionPoints(counters, id) }))
-      .sort((a, b) => Number(b.id) - Number(a.id)),
+    seasonHistory: view.seasonHistory,
     ms: seasonCounters ? view.seasonPlayMs : view.playMs,
     kills: seasonCounters ? seasonCounters.kills : view.kills,
     deaths: seasonCounters ? seasonCounters.deaths : view.deaths,
@@ -1298,7 +1298,8 @@ function leaderboardRow(profile, view) {
     },
     nemesis: view.nemesis,
     prey: view.prey,
-    fav: view.favoriteCharacter,
+    fav: view.seasonFavorite ?? view.favoriteCharacter,
+    allTimeFav: view.favoriteCharacter,
     stats: {
       combat: { damageDealt: Math.max(0, Number(seasonCounters?.damage ?? view.stats?.combat?.damageDealt) || 0) },
       matches: {
@@ -1417,6 +1418,8 @@ function leaderboardSignature(payload) {
       entry.prey?.name,
       entry.prey?.count,
       entry.fav,
+      entry.allTimeFav,
+      entry.seasonHistory,
       entry.stats?.matches?.played ?? 0,
       entry.stats?.matches?.wins ?? 0,
     ]),
@@ -1807,9 +1810,7 @@ function profileSnapshotFor(ws) {
     legacyKills: view.legacyPoints,
     season: view.season,
     contribution: view.season ? view.stats?.seasons?.[view.season] ?? null : null,
-    seasonHistory: Object.entries(view.stats?.seasons ?? {})
-      .map(([id, counters]) => ({ id, pts: contributionPoints(counters, id) }))
-      .sort((a, b) => Number(b.id) - Number(a.id)),
+    seasonHistory: view.seasonHistory,
     ms: view.playMs,
     kills: view.kills,
     deaths: view.deaths,
@@ -1949,7 +1950,7 @@ function buildProfileView(profile, now = Date.now(), season = seasonAt(now)) {
     Math.max(0, Number(profile.stats?.combat?.deaths) || 0),
   );
   const teamPlayMs = { ...profile.teamPlayMs };
-  let seasonPlayMs = season ? Math.max(0, Number(profile.stats?.seasons?.[season.id]?.playMs) || 0) : 0;
+  const seasons = { ...profile.stats?.seasons };
 
   const active = profile.active;
   if (active) {
@@ -1962,11 +1963,20 @@ function buildProfileView(profile, now = Date.now(), season = seasonAt(now)) {
       points += pendingKills;
       playMs += ms;
       teamPlayMs[player.team] = (teamPlayMs[player.team] ?? 0) + ms;
-      if (season && active.seasonId === season.id) seasonPlayMs += ms;
+      if (active.seasonId && ms > 0) {
+        const counters = seasons[active.seasonId] ?? freshContribution();
+        const fighterTimes = { ...counters.fighterPlayMs };
+        fighterTimes[player.team] = (fighterTimes[player.team] ?? 0) + ms;
+        seasons[active.seasonId] = { ...counters, playMs: counters.playMs + ms, fighterPlayMs: fighterTimes };
+      }
     }
   }
 
-  const seasonPoints = season ? contributionPoints(profile.stats?.seasons?.[season.id], season.id) : 0;
+  const seasonCounters = season ? seasons[season.id] : null;
+  const seasonPoints = season ? contributionPoints(seasonCounters, season.id) : 0;
+  const seasonHistory = Object.entries(seasons)
+    .map(([id, counters]) => ({ id, pts: contributionPoints(counters, id), fav: favoriteCharacter(counters.fighterPlayMs, null) }))
+    .sort((a, b) => Number(b.id) - Number(a.id));
   const allTimePoints = lifetimePoints(points, profile.stats?.seasons);
   return {
     name: profile.name || `Player ${profile.profileId}`,
@@ -1976,13 +1986,15 @@ function buildProfileView(profile, now = Date.now(), season = seasonAt(now)) {
     legacyPoints: points,
     season: season?.id ?? null,
     playMs,
-    seasonPlayMs,
+    seasonPlayMs: seasonCounters?.playMs ?? 0,
     kills,
     deaths,
     nemesis: describeMatchup(profile.deathsBy),
     prey: describeMatchup(profile.killsAgainst),
     fighterPlayMs: teamPlayMs,
     favoriteCharacter: favoriteCharacter(teamPlayMs),
+    seasonFavorite: seasonHistory.find(({ id }) => id === season?.id)?.fav,
+    seasonHistory,
     stats: profile.stats,
     achievements: ensureStoredAchievements(profile),
   };

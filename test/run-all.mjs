@@ -14,6 +14,7 @@ const logicTests = [
   ['hitreg', 'test/hitreg.mjs'],
   ['combat', 'test/combat.mjs'],
   ['abilities', 'test/abilities.mjs'],
+  ['harpoon-bridge', 'test/harpoon-bridge.mjs'],
   ['powerup', 'test/powerup.mjs'],
   ['platforms', 'test/platforms.mjs'],
   ['movement', 'test/movement.mjs'],

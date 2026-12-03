@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import WebSocket from 'ws';
 import { FIGHTERS, FIGHTER_IDS, GAME_MODES } from '../shared/constants.js';
+import { SESSION_IDLE_MS } from '../server/auth-crypto.js';
 import { fighterPlayTimes, favoriteCharacter } from '../server/fighter-profiles.js';
 import { PROFILE_SCHEMA_SQL } from '../server/profile-schema.js';
 import { SqliteProfileDatabase } from '../server/sqlite-profile-database.js';
@@ -105,29 +108,74 @@ try {
   let server;
   let ws;
   const dataDir = path.join(tempDir, 'live');
+  const seasonTwo = Date.parse('2027-02-28T12:00:00Z');
+  const seasonThree = Date.parse('2027-03-01T12:00:00Z');
   await (await import('node:fs/promises')).mkdir(dataDir);
   try {
     server = await startTestServer({ dataDir, authenticatedProfiles: ['Diora player'] });
     const cookie = server.authCookies[0];
     await server.stop();
-    const db = new SqliteProfileDatabase(path.join(dataDir, 'profiles.sqlite'));
+    const file = path.join(dataDir, 'profiles.sqlite');
+    const db = new SqliteProfileDatabase(file);
     const snapshot = db.load();
-    snapshot.profiles[0].teamPlayMs.diora = 1000;
+    snapshot.profiles[0].teamPlayMs.diora = 1_000_000;
+    snapshot.profiles[0].stats.seasons = { 2: { playMs: 2000 } };
     db.replaceSnapshot(snapshot);
+    db.db.prepare('UPDATE sessions SET created_at = ?, last_used_at = ?, expires_at = ?')
+      .run(seasonTwo, seasonTwo, seasonTwo + SESSION_IDLE_MS);
     db.close();
-    for (let restart = 0; restart < 2; restart++) {
-      server = await startTestServer({ dataDir });
+
+    async function connect(now) {
+      server = await startTestServer({ dataDir, env: { VVC_TEST_NOW: String(now), VVC_TEST_NOW_ADVANCES: '1' } });
       ws = new WebSocket(server.url, { headers: { Origin: server.origin, Cookie: cookie } });
-      const identity = await new Promise((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error('identify timeout')), 5000);
-        ws.once('error', reject);
-        ws.on('message', (raw) => {
-          const message = JSON.parse(raw);
-          if (message.t === 'identified') { clearTimeout(timer); resolve(message); }
-        });
-        ws.once('open', () => ws.send(JSON.stringify({ t: 'identify', name: 'Diora player', clientId: 'diora-test' })));
-      });
-      assert.equal(identity.profile.fav, 'Diora', 'server loading preserves Diora favorite');
+      await once(ws, 'open');
+    }
+
+    async function readFavorites() {
+      const identity = nextMessage(ws, 'identified');
+      const lobby = nextMessage(ws, 'lobby');
+      ws.send(JSON.stringify({ t: 'identify', name: 'Diora player' }));
+      const [{ profile }, { lb: [row] }] = await Promise.all([identity, lobby]);
+      assert.equal(profile.fav, 'Diora', 'the lifetime favorite is retained in the profile');
+      assert.equal(row.allTimeFav, 'Diora', 'the leaderboard can show the lifetime favorite in the full profile');
+      return { profile, row };
+    }
+
+    await connect(seasonTwo);
+    let views = await readFavorites();
+    assert.equal(views.row.fav, 'Diora', 'old seasonal totals fall back to the lifetime favorite');
+    assert.equal(views.profile.seasonHistory.find(({ id }) => id === '2').fav, null);
+    const joined = nextMessage(ws, 'joined');
+    ws.send(JSON.stringify({ t: 'join', name: 'Diora player', team: 'viking' }));
+    assert.equal((await joined).team, 'viking');
+    await delay(100);
+    views = await readFavorites();
+    assert.equal(views.row.fav, 'Viking', 'the active session counts before it is saved');
+    assert.equal(views.profile.seasonHistory.find(({ id }) => id === '2').fav, 'Viking');
+    ws.send(JSON.stringify({ t: 'leave' }));
+    const saved = new SqliteProfileDatabase(file, { readOnly: true });
+    try {
+      let counters;
+      for (let attempt = 0; attempt < 50; attempt++) {
+        counters = saved.load().profiles[0].stats.seasons['2'];
+        if (counters.fighterPlayMs?.viking) break;
+        await delay(20);
+      }
+      assert.ok(counters.fighterPlayMs?.viking > 0);
+      assert.equal(counters.fighterPlayMs.viking, counters.playMs - 2000,
+        'seasonal fighter time is saved once and historical playtime is preserved');
+    } finally {
+      saved.close();
+    }
+    ws.terminate();
+    await server.stop();
+
+    for (const [now, favorite] of [[seasonTwo, 'Viking'], [seasonThree, 'Diora']]) {
+      await connect(now);
+      views = await readFavorites();
+      assert.equal(views.row.fav, favorite);
+      assert.equal(views.profile.seasonHistory.find(({ id }) => id === '2').fav, 'Viking',
+        'the past season favorite survives a restart and season change');
       ws.terminate();
       await server.stop();
     }
@@ -138,4 +186,21 @@ try {
 } finally {
   await rm(tempDir, { recursive: true, force: true });
 }
-console.log('FIGHTER PROFILE TESTS OK: all fighters, both teams, v3/v4 migration, future IDs and restart');
+console.log('FIGHTER PROFILE TESTS OK: all fighters, migrations and seasonal favorites across restarts');
+
+function nextMessage(ws, type) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      ws.off('message', onMessage);
+      reject(new Error(`Timed out waiting for ${type}`));
+    }, 5000);
+    function onMessage(raw) {
+      const message = JSON.parse(raw);
+      if (message.t !== type) return;
+      clearTimeout(timer);
+      ws.off('message', onMessage);
+      resolve(message);
+    }
+    ws.on('message', onMessage);
+  });
+}

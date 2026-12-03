@@ -1252,7 +1252,7 @@ export class Renderer {
           kind: 'banner',
           // Skylten halls innanfor kanterna sa att namnet aldrig hamnar halvt
           // utanfor rutan nar combon landar i ett horn.
-          x: clamp(fx.x, COMBO_FX.edgePad, WORLD.w - COMBO_FX.edgePad),
+          x: clamp(fx.x, COMBO_FX.edgePad, this.world.w - COMBO_FX.edgePad),
           y: Math.max(COMBO_FX.topPad, fx.y - 74),
           born: t,
           life: COMBO_FX.bannerMs,

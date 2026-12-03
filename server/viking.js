@@ -157,6 +157,7 @@ export function harpoonConnect(g, target, source, pr, cfg, t) {
   g.damage(target, source, randInt(cfg.damageMin, cfg.damageMax), 0, 0, t, {
     cause: 'harpoon',
     abilityId: 'lasso',
+    noKnockback: true,
     range: round(traveled),
     longRange: traveled >= cfg.maxRange * LONG_RANGE_FRAC,
   });
@@ -183,6 +184,14 @@ export function grab(g, target, source, t) {
   });
 }
 
+export function isReeling(g, source, t) {
+  if (source.dead || t < source.stunnedUntil) return false;
+  for (const target of g.players.values()) {
+    if (!target.dead && target.pulledBy === source.id && t < target.pulledUntil) return true;
+  }
+  return false;
+}
+
 /** Pull owns horizontal movement until release, owner death or owner stun. */
 export function applyPull(g, p, t) {
   const puller = g.players.get(p.pulledBy);
@@ -196,6 +205,9 @@ export function applyPull(g, p, t) {
     p.pulledUntil = 0;
     return false;
   }
+  // Keep the hook attached while the victim is still approaching the puller's
+  // current position, even when the puller runs beyond the casting position.
+  p.pulledUntil = t + cfg.durationMs;
   p.vx = Math.sign(dx) * cfg.reelSpeed;
   p.facing = Math.sign(dx) || p.facing; // slapas med ansiktet mot fangaren
   return true;

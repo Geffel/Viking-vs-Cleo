@@ -1,3 +1,5 @@
+import { fighterAccent, fighterAsset } from '/js/fighter-presentation.js';
+
 const rowsEl = document.getElementById('leaderboard-rows');
 const summaryEl = document.getElementById('leaderboard-summary');
 const statusEl = document.getElementById('leaderboard-status');
@@ -251,7 +253,7 @@ function updateRow(node, entry, rank, topScore) {
   setText(node.querySelector('.gl-rank-num'), String(rank));
   setText(move, movementLabel(delta));
   setText(node.querySelector('.gl-name'), entry.n);
-  setText(node.querySelector('.gl-faction-tag'), sideLabel(entry.fav));
+  setText(node.querySelector('.gl-faction-tag'), entry.fav ?? 'None yet');
   setText(node.querySelector('.gl-row-gain'), gain ? `+${formatNumber(gain)} pts` : 'no recent gain');
   setText(node.querySelector('.gl-row-time'), formatPlayTime(entry.ms));
   setText(node.querySelector('.gl-num'), formatNumber(matches));
@@ -275,7 +277,8 @@ function setText(el, value) {
 }
 
 function setSrc(el, value) {
-  if (el.getAttribute('src') !== value) el.setAttribute('src', value);
+  if (value === null) el.removeAttribute('src');
+  else if (el.getAttribute('src') !== value) el.setAttribute('src', value);
 }
 
 function setVar(el, name, value) {
@@ -457,31 +460,6 @@ function rankTone(entry, rank) {
   if (rank === 2) return '#cfd6e6';
   if (rank === 3) return '#e0975a';
   return fighterAccent(entry.fav);
-}
-
-function fighterAccent(fav) {
-  const f = String(fav || '');
-  const hasCleo = f.includes('Cleo');
-  const hasViking = f.includes('Viking');
-  if (hasViking && !hasCleo) return '#4dc3ff';
-  if (hasCleo && !hasViking) return '#ff4d9d';
-  return '#ffd166';
-}
-
-function fighterAsset(fav) {
-  const f = String(fav || '');
-  if (f.includes('Viking') && !f.includes('Cleo')) return '/assets/viking/idle.png';
-  return '/assets/cleo/idle.png';
-}
-
-function sideLabel(fav) {
-  const f = String(fav || '');
-  const hasCleo = f.includes('Cleo');
-  const hasViking = f.includes('Viking');
-  if (hasCleo && hasViking) return 'Both';
-  if (hasViking) return 'Viking';
-  if (hasCleo) return 'Cleo';
-  return 'None';
 }
 
 function killDeathRatio(kills, deaths) {

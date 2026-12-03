@@ -14,9 +14,8 @@ Detta är ett designunderlag; Diora är inte implementerad genom detta dokument.
 
 ## Roll och identitet
 
-Diora hjälper laget genom sin positionering. Spelaren behöver varken klicka
-på en lagkamrat, sikta med muspekare eller använda en separat knapp för att
-välja mål. Avståndet mellan Diora och andra spelare bestämmer länken.
+Diora hjälper laget genom sin positionering. Länken väljs automatiskt utifrån
+avståndet. Spelaren kan också växla mellan giltiga mål inom räckvidd.
 
 Hon ska fylla en egen roll bredvid Vikingens tunga närstrid och kontroll,
 Cleos magiska allroundspel och Kaidas snabba duellspel. Diora är framför allt
@@ -104,9 +103,7 @@ En tunn, svag och halvtransparent grön linje dras mellan Diora och målet.
 Lagkamraten får en lätt grön outline. Den personen tar emot Dioras healing,
 buffs och sköldar.
 
-Avståndet styr valet. Någon prioritering efter lägst hälsa eller vilken
-riktning Diora tittar åt ingår inte i den valda grundidén. Spelaren påverkar
-målet genom att flytta Diora närmare den lagkamrat som ska få hjälp.
+Det automatiska valet följer avståndet till målet.
 
 ### Röd länk till fiende
 
@@ -124,6 +121,19 @@ targetinglinje visas åt gången.
 Om varken lagkamrat eller fiende är inom räckvidd försvinner länken och
 målmarkeringen. Förmågorna används då på Diora själv. Hur stora heal- och
 sköldvärden Diora får vid användning på sig själv återstår att balansera.
+
+### Manuellt länkval och självkast
+
+- Håll vänster Shift (B/Cirkel på handkontroll) och använd valfri förmåga
+  för att kasta den på Diora. Nästa kast efter att knappen släppts använder
+  den aktuella länken.
+- Tryck R (upp på styrkorset) för att växla mellan lagkamrater inom räckvidd.
+  Fiender kan väljas när ingen lagkamrat är inom räckvidd.
+- Ett manuellt valt mål behålls så länge det är giltigt och inom räckvidd.
+  Om målet försvinner går länken till närmaste giltiga mål på samma sida.
+  När hela sidan lämnar räckvidden nollställs det manuella valet för den
+  sidan. En lagkamrat inom räckvidd tar alltid över länken från en fiende.
+- Båda knapparna kan ändras under Controls → Diora.
 
 ### Förmågornas mål
 

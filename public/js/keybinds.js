@@ -6,11 +6,11 @@
 // Varje plats har tva rutor: primary ar tangenten eller musknappen, pad ar
 // knappen pa handkontrollen (dess index i Gamepad API:t, se PAD_BUTTONS).
 
-import { ABILITY_BINDS, BIND_SLOTS, GAMEPAD_BINDS, MELEE_BINDS, MOVE_BINDS, PAD_BUTTONS } from '/shared/constants.js';
+import { BIND_SLOTS, GAMEPAD_BINDS, KEYBIND_CATEGORIES, PAD_BUTTONS } from '/shared/constants.js';
 
 const STORAGE_KEY = 'vvc.keybinds';
 
-const ALL_BINDS = [...MOVE_BINDS, ...MELEE_BINDS, ...ABILITY_BINDS];
+const ALL_BINDS = KEYBIND_CATEGORIES.flatMap((category) => category.binds);
 const BIND_BY_SLOT = new Map(ALL_BINDS.map((bind) => [bind.slot, bind]));
 
 // KeyboardEvent.code ar alltid bokstaver och siffror. Musknappar sparas som

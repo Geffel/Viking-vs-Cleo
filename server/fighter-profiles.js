@@ -13,10 +13,10 @@ export function fighterPlayTimes(raw) {
   return times;
 }
 
-export function favoriteCharacter(raw) {
+export function favoriteCharacter(raw, fallback = 'None yet') {
   const times = fighterPlayTimes(raw);
   const best = Math.max(...FIGHTER_IDS.map((id) => times[id]));
-  if (best <= 0) return 'None yet';
+  if (best <= 0) return fallback;
   const leaders = FIGHTER_IDS.filter((id) => times[id] === best);
   if (leaders.length === FIGHTER_IDS.length) return 'All fighters';
   return leaders.map((id) => FIGHTERS[id].name).join(' and ');

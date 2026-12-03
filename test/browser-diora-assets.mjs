@@ -11,6 +11,17 @@ try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await context.addCookies([{ name: 'vvc_session', value: decodeURIComponent(server.authCookies[0].split('=', 2)[1]), url: server.origin }]);
   const page = await context.newPage(), errors = [], failed = [];
+  await page.addInitScript(() => {
+    const send = WebSocket.prototype.send;
+    window.dioraTestCyclePresses = 0;
+    window.dioraTestSelfCasts = [];
+    WebSocket.prototype.send = function (raw) {
+      const message = JSON.parse(raw);
+      if (message.t === 'act' && message.a === 'dioraCycleLink') window.dioraTestCyclePresses++;
+      if (message.t === 'act' && message.selfCast) window.dioraTestSelfCasts.push(message);
+      return send.call(this, raw);
+    };
+  });
   page.on('pageerror', e => errors.push(e.message));
   page.on('response', r => { if ((r.url().includes('/assets/diora/') || r.url().includes('/assets/audio/diora/')) && r.status() >= 400) failed.push(r.url()); });
   await page.goto(server.origin);
@@ -20,6 +31,17 @@ try {
   assert.equal(await page.evaluate(() => Object.keys(window.vvc.renderer.sprites.diora.fx).length), 21);
   assert.equal(await page.evaluate(() => Object.keys(window.vvc.renderer.sprites.diora.poses).length), 11);
   await fs.mkdir('tmp/previews/diora', { recursive: true });
+  await page.locator('#open-settings').click();
+  await page.locator('[data-set-nav="controls"]').click();
+  await page.locator('[data-kb-cat="diora"]').click();
+  const selfCastKey = page.locator('[data-kb-slot="dioraSelfCast"][data-kb-box="primary"]');
+  const cycleKey = page.locator('[data-kb-slot="dioraCycleLink"][data-kb-box="primary"]');
+  assert.equal(await selfCastKey.textContent(), 'L-Shift');
+  assert.equal(await cycleKey.textContent(), 'R');
+  await cycleKey.click();
+  await page.keyboard.press('t');
+  await page.locator('#settings-save').click();
+  await page.locator('#settings-back').click();
   await page.locator('#open-instructions').click();
   await page.locator('#instructions-tab-abilities').click();
   await page.locator('#instructions-fighter-diora').click();
@@ -28,6 +50,8 @@ try {
   assert.match(await linkGuide.textContent(), /Green link[\s\S]*healing, barriers and buffs/);
   assert.match(await linkGuide.textContent(), /Red link[\s\S]*Panacea damages them/);
   assert.match(await linkGuide.textContent(), /No link:[\s\S]*targets herself/);
+  assert.match(await linkGuide.textContent(), /Self-cast \(L-Shift\/B\)/);
+  assert.match(await linkGuide.textContent(), /Cycle link \(T\/Up\)/);
   await linkGuide.screenshot({ path: 'tmp/previews/diora/instructions-links.png' });
   await page.locator('#instructions-close').click();
   const audioRoutes = await page.evaluate(() => {
@@ -116,14 +140,75 @@ try {
     return { hidden: icon.hidden, src: icon.getAttribute('src') };
   });
   assert.deepEqual(storedPowerupIcon, { hidden: false, src: '/assets/pizza.png' });
+  await page.waitForFunction(() => window.vvc.net.self()?.dl === 1);
+  const allyId = await page.evaluate(() => window.vvc.net.self().dt);
+  await page.keyboard.down('r');
+  await page.keyboard.up('r');
+  assert.equal(await page.evaluate(() => window.dioraTestCyclePresses), 0);
+  await page.keyboard.down('t');
+  await page.keyboard.down('t');
+  await page.keyboard.up('t');
+  assert.equal(await page.evaluate(() => window.dioraTestCyclePresses), 1, 'holding the cycle key sends a single press');
+  await page.evaluate(() => {
+    window.dioraTestPadButtons = [12];
+    Object.defineProperty(navigator, 'getGamepads', {
+      value: () => [{
+        connected: true,
+        index: 0,
+        axes: [0, 0],
+        buttons: Array.from({ length: 17 }, (_, index) => ({ pressed: window.dioraTestPadButtons.includes(index) })),
+      }],
+    });
+  });
+  await page.waitForFunction(() => window.dioraTestCyclePresses === 2);
+  await page.evaluate(() => { window.dioraTestPadButtons = []; });
+  const abilityBar = page.locator('#hud .hud-abilities');
+  const normalGap = await abilityBar.evaluate(bar => parseFloat(getComputedStyle(bar).columnGap));
+  await page.keyboard.down('ShiftLeft');
+  await page.locator('.hud-abilities.diora-self-cast').waitFor({ state: 'visible' });
+  await page.waitForFunction(gap => {
+    const bar = document.querySelector('#hud .hud-abilities');
+    return parseFloat(getComputedStyle(bar).columnGap) > gap + 4
+      && [...bar.querySelectorAll('.ability')].every(ability =>
+        parseFloat(getComputedStyle(ability).scale) > 1.04
+        && getComputedStyle(ability, '::before').backgroundImage.startsWith('conic-gradient'));
+  }, normalGap);
+  assert.equal(await page.locator('#hud .hud-melee .ability').first().evaluate(ability => getComputedStyle(ability).scale), 'none');
+  await page.screenshot({ path: 'tmp/previews/diora/self-cast.png' });
+  await page.keyboard.up('ShiftLeft');
+  await page.locator('.hud-abilities.diora-self-cast').waitFor({ state: 'detached' });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.keyboard.down('ShiftLeft');
+  await page.locator('.hud-abilities.diora-self-cast').waitFor({ state: 'visible' });
+  assert.equal(await abilityBar.evaluate(bar => getComputedStyle(bar).animationName), 'none');
+  await page.keyboard.up('ShiftLeft');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+
   await page.screenshot({ path: 'tmp/previews/diora/idle.png' });
   await page.keyboard.down('d'); await page.waitForTimeout(220); await page.screenshot({ path: 'tmp/previews/diora/run-right.png' }); await page.keyboard.up('d');
   await page.keyboard.down('a'); await page.waitForTimeout(220); await page.screenshot({ path: 'tmp/previews/diora/run-left.png' }); await page.keyboard.up('a');
   for (const [key, slot] of [['q', 'm1'], ['e', 'm2'], ['1', 'a1'], ['2', 'a2'], ['3', 'a3'], ['4', 'a4'], ['5', 'a5']]) {
     // Waiting for shared melee cooldown makes this a real input/server/render check.
     if (slot === 'm2') await page.waitForFunction(() => !window.vvc.net.latest.players.get(window.vvc.net.selfId)?.cd?.m1);
-    await page.keyboard.press(key);
+    if (slot === 'a2') {
+      await page.keyboard.down('ShiftLeft');
+      await page.keyboard.press('Digit2');
+      await page.keyboard.up('ShiftLeft');
+    } else if (slot === 'a4') {
+      await page.evaluate(() => { window.dioraTestPadButtons = [1, 7]; });
+      await page.waitForFunction(() => window.dioraTestSelfCasts.some(message => message.a === 'a4'));
+      await page.evaluate(() => { window.dioraTestPadButtons = []; });
+    } else {
+      await page.keyboard.press(key);
+    }
     await page.waitForFunction(slot => [...window.vvc.net.latest.players.values()].some(p => p.tm === 'diora' && p.cd?.[slot] > 0), slot, { timeout: 5000 });
+    if (slot === 'a2') {
+      assert.ok(await page.evaluate(() => window.vvc.net.self().dh > 0), 'Shift + 2 shields Diora through a green link');
+      assert.equal(await page.evaluate(id => window.vvc.net.latest.players.get(id).dh, allyId), 0);
+    }
+    if (slot === 'a3') {
+      assert.ok(await page.evaluate(id => window.vvc.net.latest.players.get(id).du > 0, allyId), 'releasing Shift restores the link target');
+    }
     await page.waitForTimeout(slot === 'a5' ? 600 : 90);
     await page.screenshot({ path: `tmp/previews/diora/${slot}.png` });
     await page.waitForTimeout(300);
@@ -190,6 +275,57 @@ try {
   await page.goto(`${server.origin}/diora-preview.html`);
   await page.waitForFunction(() => [...document.images].every(img => img.complete && img.naturalWidth));
   await page.screenshot({ path: 'tmp/previews/diora/gallery.png', fullPage: true });
+
+  await page.goto(server.origin);
+  await page.waitForFunction(() => window.vvc?.net.connected && window.vvc.net.sessionId);
+  await page.locator('#create-match').click();
+  await page.locator('#shared-screen-toggle').click({ timeout: 10_000 });
+  await page.locator('#shared-screen-toggle.on').waitFor({ state: 'visible' });
+  await page.evaluate(() => {
+    const net = window.vvc.net;
+    net.wakeLocalSeat({ type: 'gamepad', index: 0 });
+    for (const seat of ['P1', 'P2']) {
+      net.setLocalSeatCharacter(seat, 'diora');
+      net.setLocalSeatReady(seat, true);
+    }
+    net.startMatch();
+  });
+  await page.locator('[data-map-id]').first().waitFor({ state: 'visible' });
+  await page.evaluate((mapId) => {
+    window.vvc.net.voteLocalSeatMap('P1', mapId);
+    window.vvc.net.voteLocalSeatMap('P2', mapId);
+  }, await page.locator('[data-map-id]').first().getAttribute('data-map-id'));
+  await page.waitForFunction(() => window.vvc.net.match?.phase === 'playing' && window.vvc.net.localPlayerForSeat('P2'));
+  await page.evaluate(() => {
+    window.dioraTestPadButtons = [1, 4];
+    Object.defineProperty(navigator, 'getGamepads', {
+      value: () => [{
+        connected: true,
+        index: 0,
+        axes: [0, 0],
+        buttons: Array.from({ length: 17 }, (_, index) => ({ pressed: window.dioraTestPadButtons.includes(index) })),
+      }],
+    });
+  });
+  await page.waitForFunction(() => window.dioraTestSelfCasts.some(message => message.seatId === 'P2' && message.a === 'a2'));
+  await page.waitForFunction(() => {
+    const net = window.vvc.net;
+    return net.latest?.players.get(net.localPlayerForSeat('P2').playerId)?.dh > 0;
+  });
+  const activeStrip = page.locator('.shared-seat-strip.diora-self-cast');
+  assert.equal(await activeStrip.locator('.shared-seat-id').textContent(), 'P2');
+  const sharedBar = page.locator('.shared-hud.diora-self-cast');
+  const initialAngle = await sharedBar.evaluate(bar => getComputedStyle(bar).getPropertyValue('--diora-self-cast-angle'));
+  await page.waitForFunction(angle => {
+    const bar = document.querySelector('.shared-hud.diora-self-cast');
+    return bar && getComputedStyle(bar).getPropertyValue('--diora-self-cast-angle') !== angle;
+  }, initialAngle);
+  await page.keyboard.press('2');
+  await page.waitForFunction(() => window.vvc.net.self()?.cd?.a2 > 0);
+  assert.equal(await page.evaluate(() => window.dioraTestSelfCasts.some(message => message.seatId === 'P1')), false,
+    'holding self-cast on the P2 controller does not change P1 keyboard casts');
+  await page.evaluate(() => { window.dioraTestPadButtons = []; });
+  await activeStrip.waitFor({ state: 'detached' });
   assert.deepEqual(failed, []); assert.deepEqual(errors, []);
   console.log('BROWSER DIORA ASSETS OK: own sprites, 7 HUD icons, movement, 7 actions, channel pose, preview gallery, no image or JS errors.');
 } finally { await browser?.close(); await server?.stop(); }
