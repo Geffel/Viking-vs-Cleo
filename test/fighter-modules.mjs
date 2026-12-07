@@ -48,24 +48,24 @@ for (const fighter of FIGHTER_IDS) {
 // this fails if a future edit puts the numbers back into implementation code.
 withTuning('crescentCut', { damageMin: 37, damageMax: 37 }, () => {
   const { g, actor, enemy, advance } = scenario();
-  assert.match(ABILITIES.kaida.a1.desc, /37–37 damage/);
+  assert.match(ABILITIES.kaida.a1.desc, /44–44 damage/);
   g.action(actor, 'a1'); advance(200);
-  assert.equal(enemy.hp, PLAYER.maxHp - 37);
+  assert.equal(enemy.hp, PLAYER.maxHp - 44);
 });
 
 withTuning('windStep', { range: 60, speed: 5, damageMin: 23, damageMax: 23 }, () => {
   const { g, actor, enemy, advance } = scenario();
-  assert.match(ABILITIES.kaida.a3.desc, /23–23 damage/);
+  assert.match(ABILITIES.kaida.a3.desc, /28–28 damage/);
   g.action(actor, 'a3'); advance(500);
   assert.equal(actor.x, 460, 'dash distance follows tuning');
-  assert.equal(enemy.hp, PLAYER.maxHp - 23);
+  assert.equal(enemy.hp, PLAYER.maxHp - 28);
 });
 
 withTuning('deflect', { counterRange: 60, stunMs: 360, damageMin: 17, damageMax: 17 }, () => {
   const { g, actor, enemy, advance } = scenario();
   g.action(actor, 'a2'); g.action(enemy, 'm1'); advance(100);
   assert.equal(actor.hp, PLAYER.maxHp);
-  assert.equal(enemy.hp, PLAYER.maxHp - 17);
+  assert.equal(enemy.hp, PLAYER.maxHp - 20);
   assert.ok(enemy.stunnedUntil > g.now() + 300, 'counter stun duration follows tuning');
 });
 
@@ -77,7 +77,7 @@ withTuning('silentHorizon', { prepareMs: 200, range: 80, speed: 10, damageMin: 3
   assert.equal(g.snapshot().players.find(p => p.i === actor.id).ka.preparing, false, 'network pose uses the same preparation time');
   advance(500);
   assert.equal(actor.x, 480);
-  assert.equal(enemy.hp, PLAYER.maxHp - 33);
+  assert.equal(enemy.hp, PLAYER.maxHp - 40);
 
   const interrupted = scenario();
   interrupted.g.action(interrupted.actor, 'a5'); interrupted.advance(100);

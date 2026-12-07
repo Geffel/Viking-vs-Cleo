@@ -1,6 +1,14 @@
 // Delas av server och klient. Servern importerar filen direkt,
 // klienten hamtar den via /shared/constants.js som ES-modul.
 
+import { FROZEN_FJORD_MAP } from './maps/frozen-fjord.js';
+import { DEEP_FOREST_MAP, DEEP_FOREST_POWERUP_SPAWNS } from './maps/deep-forest.js';
+import { IVORY_CITY_MAP, IVORY_CITY_POWERUP_SPAWNS } from './maps/ivory-city.js';
+import { NILE_DELTA_MAP } from './maps/nile-delta.js';
+import { SAKURA_BRIDGE_MAP } from './maps/sakura-bridge.js';
+export { FROZEN_FJORD_MAP, DEEP_FOREST_MAP, DEEP_FOREST_POWERUP_SPAWNS,
+  IVORY_CITY_MAP, IVORY_CITY_POWERUP_SPAWNS, NILE_DELTA_MAP, SAKURA_BRIDGE_MAP };
+
 export const TICK_RATE = 60;
 export const TICK_MS = 1000 / TICK_RATE;
 
@@ -49,6 +57,7 @@ export const FIGHTERS = {
   viking: { ...TEAMS.viking, name: 'Viking' },
   kaida: { id: 'kaida', name: 'Kaida', color: '#7de3df', dark: '#24304a', accent: '#d64a4a' },
   diora: { id: 'diora', name: 'Diora', color: '#8ee69a', dark: '#244a31', accent: '#ffe27a' },
+  corvin: { id: 'corvin', name: 'Corvin', color: '#6ff4e8', dark: '#2b6f70', accent: '#c99b45' },
 };
 export const FIGHTER_IDS = Object.keys(FIGHTERS);
 // Legacy presentation consumers still read fighter colors from TEAMS.
@@ -83,11 +92,12 @@ export const GAME_MODES = {
 };
 export const GAME_MODE_IDS = Object.values(GAME_MODES);
 
-// Traningslage: en ensam spelare mot en NPC som bara gar fram och tillbaka.
+// Traningslage: en ensam spelare mot en passiv docka eller valbara stridsbottar.
 // Cooldownen kapas sa att formagorna gar att ova pa utan langa pauser - taket
 // sanker bara det som ar langre an taket, korta formagor ar redan snabba nog.
 export const TRAINING = {
   abilityCooldownMs: 5000,
+  maxBots: 50,
   // Hur stor del av kartans bredd NPC:n patrullerar, centrerat i mitten.
   patrolWidthFrac: 0.5,
   // NPC:n gar i halv fart mot en riktig spelare - lattare att ova traffar pa.
@@ -100,16 +110,15 @@ export const PERFORMANCE_TEST = {
   minBots: 2,
   defaultBots: 10,
   maxBots: 50,
-  // Kapa de langsta cooldownerna sa att tunga effekter faktiskt aterkommer
-  // under ett kort lasttest. Kortare cooldowns behaller sina riktiga varden.
-  abilityCooldownMs: 4000,
-  attackDelayMinMs: 550,
-  attackDelayMaxMs: 1500,
-  abilityDelayMinMs: 900,
-  abilityDelayMaxMs: 2200,
+  // 0 = inget tak: samma cooldowns som i det vanliga spelet.
+  abilityCooldownMs: 0,
+  attackDelayMinMs: 280,
+  attackDelayMaxMs: 430,
+  abilityDelayMinMs: 220,
+  abilityDelayMaxMs: 450,
   sunFireChargeMinMs: 650,
   sunFireChargeMaxMs: 2200,
-  engageDistance: 72,
+  engageDistance: 48,
 };
 export const LOCAL_SEAT_IDS = ['P1', 'P2', 'P3', 'P4'];
 export const SHARED_SCREEN_MAX_SEATS = LOCAL_SEAT_IDS.length;
@@ -135,7 +144,7 @@ export const LAGCOMP = {
   viewJitterMs: 100,
 };
 
-// Alla narstridsattacker delar samma tuning och cooldowngrupp. Q och E ar alltsa
+// Alla narstridsattacker delar grundtuning och cooldowngrupp. Q och E ar alltsa
 // tva olika moves, men de dubblar inte attacktakten.
 export const MELEE = {
   cooldown: 250,
@@ -202,6 +211,10 @@ MELEE_ATTACKS.kaida = {
 MELEE_ATTACKS.diora = {
   m1: { id: 'staffSweep', name: 'Staff sweep', icon: 'ST', iconImage: '/assets/diora/icons/staff_sweep.png', cooldown: MELEE.cooldown, desc: 'A broad sweep with the long staff.' },
   m2: { id: 'scepterJab', name: 'Scepter jab', icon: 'SJ', iconImage: '/assets/diora/icons/scepter_thrust.png', cooldown: MELEE.cooldown, desc: 'A quick close-range jab with the scepter.' },
+};
+MELEE_ATTACKS.corvin = {
+  m1: { id: 'basicBolt', name: 'Quick Shot', icon: 'QS', iconImage: '/assets/corvin/icons/quickBolt.png', cooldown: MELEE.cooldown, desc: 'Fire a quick rune bolt. A hit from melee range chains into standard combos.' },
+  m2: { id: 'leverHook', name: 'Lever Hook', icon: 'LH', iconImage: '/assets/corvin/icons/leverHook.png', cooldown: MELEE.cooldown, desc: 'Sweep upward with the hooked loading lever. Chains into standard melee combos.' },
 };
 
 // Kritisk traff: rak sannolikhet pa allt som gor skada - narstrid, formagor och
@@ -365,40 +378,45 @@ export const ABILITIES = {
 
 // Getters read tuning when descriptions are displayed, after module setup.
 // Damage/charge changes therefore reach both the HUD and lobby descriptions.
+function kaidaAbilityDamageRange(min, max) {
+  const mul = ABILITY_TUNING.kaida.abilityDamageMul;
+  return `${Math.round(min * mul)}–${Math.round(max * mul)}`;
+}
+
 ABILITIES.kaida = {
   a1: {
     id: 'crescentCut', name: 'Crescent cut', icon: 'CC', iconImage: '/assets/kaida/ui-v2/crescent-cut.png', cooldown: 6000,
     get desc() {
       const cfg = ABILITY_TUNING.kaida.crescentCut;
-      return `Launch a swift blade of wind that deals ${cfg.damageMin}–${cfg.damageMax} damage to the first enemy it hits.`;
+      return `Launch a swift blade of wind that deals ${kaidaAbilityDamageRange(cfg.damageMin, cfg.damageMax)} damage to the first enemy it hits.`;
     },
   },
   a2: {
     id: 'deflect', name: 'Deflect', icon: 'DF', iconImage: '/assets/kaida/ui-v2/deflect.png', cooldown: 9000,
     get desc() {
       const cfg = ABILITY_TUNING.kaida.deflect;
-      return `Deflect an incoming attack and counter nearby enemies for ${cfg.damageMin}–${cfg.damageMax} damage. Area attacks cannot be deflected.`;
+      return `Reflect an incoming projectile back at its attacker, or parry a melee attack. Counter nearby enemies for ${kaidaAbilityDamageRange(cfg.damageMin, cfg.damageMax)} damage. Area attacks cannot be deflected.`;
     },
   },
   a3: {
     id: 'windStep', name: 'Wind step', icon: 'WS', iconImage: '/assets/kaida/ui-v2/wind-step.png', cooldown: 30000, charges: 3,
     get desc() {
       const cfg = ABILITY_TUNING.kaida.windStep;
-      return `Dash forward, dealing ${cfg.damageMin}–${cfg.damageMax} damage to the first enemy in your path. Holds ${this.charges} charges that recharge over time.`;
+      return `Dash forward, dealing ${kaidaAbilityDamageRange(cfg.damageMin, cfg.damageMax)} damage to the first enemy in your path. Holds ${this.charges} charges that recharge over time.`;
     },
   },
   a4: {
     id: 'fallingStar', name: 'Falling star', icon: 'FS', iconImage: '/assets/kaida/ui-v2/falling-star.png', cooldown: 13000,
     get desc() {
       const cfg = ABILITY_TUNING.kaida.fallingStar;
-      return `Leap forward and dive into your enemies. Direct hits deal ${cfg.damageMin}–${cfg.damageMax} damage, and the landing deals ${cfg.landingDamageMin}–${cfg.landingDamageMax} damage. Longer falls deal more damage.`;
+      return `Leap forward and dive into your enemies. Direct hits deal ${kaidaAbilityDamageRange(cfg.damageMin, cfg.damageMax)} damage, and the landing deals ${kaidaAbilityDamageRange(cfg.landingDamageMin, cfg.landingDamageMax)} damage. Longer falls deal more damage.`;
     },
   },
   a5: {
     id: 'silentHorizon', name: 'Silent horizon', icon: 'SH', iconImage: '/assets/kaida/ui-v2/silent-horizon.png', cooldown: 30000,
     get desc() {
       const cfg = ABILITY_TUNING.kaida.silentHorizon;
-      return `Focus briefly, then slash through enemies ahead for ${cfg.damageMin}–${cfg.damageMax} damage. Being stunned interrupts the attack.`;
+      return `Focus briefly, then slash through enemies ahead for ${kaidaAbilityDamageRange(cfg.damageMin, cfg.damageMax)} damage. Being stunned interrupts the attack.`;
     },
   },
 };
@@ -635,6 +653,8 @@ export const ABILITY_TUNING = {
     maxHeight: 86,
   },
   kaida: {
+    meleeDamageMul: 1.15,
+    abilityDamageMul: 1.2,
     actionLockMs: 20,
     sweepPadding: 8,
     dashRecoveryMs: 140,
@@ -648,7 +668,7 @@ export const ABILITY_TUNING = {
       durationMs: 770, windupMs: 80, parryMs: 420, recoveryMs: 160,
       counterRange: 90, stunMs: 180, damageMin: 10, damageMax: 16,
       knockbackX: 3, knockbackY: -1,
-      blockableCauses: ['melee', 'axeThrow', 'lasso', 'harpoon', 'shieldCharge', 'sunFire', 'crescentCut', 'katanaCut', 'scabbardStrike'],
+      blockableCauses: ['melee', 'axeThrow', 'lasso', 'harpoon', 'shieldCharge', 'sunFire', 'crescentCut', 'katanaCut', 'scabbardStrike', 'basicBolt', 'quickBolt', 'threadingShot', 'runeRecall', 'boltstep', 'constellationBreak'],
     },
     windStep: {
       durationMs: 300, range: 190, speed: 14, windupMs: 50,
@@ -689,6 +709,44 @@ export const ABILITY_TUNING = {
     panaceaStaffTipForward: 32,
     panaceaStaffTipAboveFeet: 42,
   },
+  corvin: {
+    physicalBolts: 5, autoReturnMs: 7500, returnSpeed: 1100,
+    interruptedCooldownFrac: 0.35, cooldownQuantumMs: 50,
+    basicBolt: { range: 868, travelMs: 450, damageMin: 5, damageMax: 9, knockbackX: 2, knockbackY: -1 },
+    quickBolt: {
+      cooldown: 1250, windupMs: 0, range: 868, travelMs: 630, damageMin: 14, damageMax: 18,
+      // Ease the horizontal impulse to a stop over 250 ms: about 120 px (3 m).
+      speedMul: 0.6, slowMs: 5000, knockbackX: 16, knockbackY: -1, knockbackMs: 250,
+    },
+    threadingShot: { cooldown: 7000, windupMs: 0, range: 1064, travelMs: 840, damageMin: 11, damageMax: 15, maxTargets: 2 },
+    runeRecall: { cooldown: 4500, windupMs: 180, damageMin: 8, damageMax: 11, detachDamage: 5 },
+    boltstep: { cooldown: 11000, windupMs: 220, range: 1560, safeRadius: 48, detachDamage: 6 },
+    constellationBreak: {
+      cooldown: 60000, activationMs: 350, durationMs: 7000, recastMs: 800, warningMs: 250,
+      spectralBolts: 3, speedMul: 1.3, pierceMul: 0.7, damageMin: 10, damageMax: 14,
+    },
+  },
+};
+
+function corvinAbility(id, name, icon, describe, iconFile = id) {
+  return {
+    id, name, icon, iconImage: `/assets/corvin/icons/${iconFile}.png`,
+    get cooldown() { return ABILITY_TUNING.corvin[id].cooldown; },
+    get desc() { return describe(ABILITY_TUNING.corvin[id]); },
+  };
+}
+
+ABILITIES.corvin = {
+  a1: corvinAbility('quickBolt', 'Viper Bolt', 'VB', c =>
+    `${c.windupMs > 0 ? `After ${c.windupMs / 1000}s, fire` : 'Instantly fire'} a bolt that lodges in the first enemy within ${c.range} px for ${c.damageMin}–${c.damageMax} damage. Knocks the target back about ${Math.round(c.knockbackX * c.knockbackMs / (2 * TICK_MS))} px. Slows movement by ${Math.round((1 - c.speedMul) * 100)}% for ${c.slowMs / 1000}s.`, 'viperBolt'),
+  a2: corvinAbility('threadingShot', 'Threading Shot', 'TS', c =>
+    `${c.windupMs > 0 ? `After ${c.windupMs / 1000}s, fire` : 'Instantly fire'} through up to ${c.maxTargets} enemies over ${c.range} px, dealing ${c.damageMin}–${c.damageMax} damage to each. Shields and terrain stop the bolt.`),
+  a3: corvinAbility('runeRecall', 'Rune Recall', 'RR', c =>
+    `Recall lodged bolts from any distance through enemies for ${c.damageMin}–${c.damageMax} damage each. A carrier takes ${c.detachDamage} damage on detachment.`),
+  a4: corvinAbility('boltstep', 'Boltstep', 'BS', c =>
+    `Move to a free standing position beside your most recently lodged bolt within ${c.range} px. Reload it and deal ${c.detachDamage} damage to its carrier.`),
+  a5: corvinAbility('constellationBreak', 'Constellation Break', 'CB', c =>
+    `Refill the chamber, gain ${c.spectralBolts} spectral bolts and move ${Math.round((c.speedMul - 1) * 100)}% faster for ${c.durationMs / 1000}s. Press again after ${c.recastMs / 1000}s to return every bolt through all enemies for ${c.damageMin}–${c.damageMax} damage, losing ${Math.round((1 - c.pierceMul) * 100)}% damage per enemy passed.`),
 };
 
 export const MAP = {
@@ -733,16 +791,16 @@ export const MAPS = [
   {
     id: 'fjord',
     name: 'Frozen Fjord',
-    asset: '/assets/arena_nordic.png',
-    thumb: '/assets/thumbs/fjord.jpg?v=2',
+    asset: '/assets/frozen_fjord_background_wide_v1.png',
+    thumb: '/assets/thumbs/fjord.jpg?v=7',
     theme: 'nordic',
-    layout: 'classic',
+    layout: 'frozenFjord',
   },
   {
     id: 'deep_forest',
     name: 'Deep Forest',
-    asset: '/assets/arena_deep_forest.png',
-    thumb: '/assets/thumbs/deep_forest.jpg?v=2',
+    asset: '/assets/arenas/deep-forest/v1/background.webp',
+    thumb: '/assets/thumbs/deep_forest.jpg?v=4',
     theme: 'forest',
     layout: 'deepForest',
     soundtrack: {
@@ -757,16 +815,16 @@ export const MAPS = [
   {
     id: 'ivory_city',
     name: 'Ivory city',
-    asset: '/assets/arena_ivory_city.png',
-    thumb: '/assets/thumbs/ivory_city.jpg?v=2',
+    asset: '/assets/arenas/ivory-city/v1/background.webp',
+    thumb: '/assets/thumbs/ivory_city.jpg?v=5',
     theme: 'ivoryCity',
     layout: 'ivoryCity',
   },
   {
     id: 'arena_01',
     name: 'Nile Delta',
-    asset: '/assets/arena_01.png',
-    thumb: '/assets/thumbs/arena_01.jpg?v=2',
+    asset: '/assets/arenas/nile-delta/v1/background.webp',
+    thumb: '/assets/thumbs/arena_01.jpg?v=4',
     theme: 'plain',
     layout: 'classic',
   },
@@ -774,7 +832,7 @@ export const MAPS = [
     id: 'sakura_bridge',
     name: 'Sakura Bridge',
     asset: '/assets/japan_sakura_background.png',
-    thumb: '/assets/thumbs/sakura_bridge.jpg?v=2',
+    thumb: '/assets/thumbs/sakura_bridge.jpg?v=6',
     theme: 'sakura',
     layout: 'sakuraBridge',
   },
@@ -859,164 +917,6 @@ export const POWERUP_SPAWNS = [
   { x: 814, y: 110 },
 ];
 
-export const DEEP_FOREST_MAP = {
-  platforms: [
-    { x: 0, y: 780, w: 1600, h: 120, ground: true },
-    { x: 0, y: 684, w: 435, h: 22 },
-    { x: 1160, y: 684, w: 440, h: 22 },
-    { x: 350, y: 560, w: 860, h: 24 },
-    { x: 500, y: 465, w: 122, h: 18 },
-    { x: 990, y: 465, w: 122, h: 18 },
-    { x: 670, y: 394, w: 265, h: 18 },
-    { x: 120, y: 272, w: 350, h: 22 },
-    { x: 1135, y: 280, w: 360, h: 22 },
-    { x: 548, y: 154, w: 505, h: 20 },
-  ],
-  spawns: {
-    cleo: [
-      { x: 90, y: 736 },
-      { x: 120, y: 640 },
-      { x: 245, y: 228 },
-      { x: 645, y: 110 },
-    ],
-    viking: [
-      { x: 1460, y: 736 },
-      { x: 1360, y: 640 },
-      { x: 1250, y: 236 },
-      { x: 905, y: 110 },
-    ],
-  },
-};
-
-export const DEEP_FOREST_POWERUP_SPAWNS = [
-  { x: 800, y: 738 },
-  { x: 220, y: 642 },
-  { x: 1375, y: 642 },
-  { x: 800, y: 518 },
-  { x: 560, y: 423 },
-  { x: 1050, y: 423 },
-  { x: 800, y: 352 },
-  { x: 300, y: 230 },
-  { x: 1320, y: 238 },
-  { x: 800, y: 112 },
-];
-
-// Ivory city: stadens nedersta ringar, byggda som en trappa fran bada sidor
-// upp mot citadellet i mitten. Till skillnad fran de andra kartorna ar den helt
-// SPEGELSYMMETRISK kring x = 800 - staden ar en belagringsplats, ingen sida ska
-// ha battre lage. Lagg till en plattform pa ena sidan och du maste lagga
-// spegelbilden pa den andra (x_spegel = 1600 - x - w).
-//
-// Hojderna ar satta mot hoppet: jumpVel 16.5 och gravity 0.68 ger ~200 px, sa
-// varje steg ligger pa 80-170 px. Vagen upp gar via flankerna, och den sista
-// avsatsen (tornet, y 234) nas BARA fran citadellterrassen rakt under - den ar
-// menad som en omstridd hojd, inte ett gomstalle.
-export const IVORY_CITY_MAP = {
-  platforms: [
-    { x: 0, y: 786, w: 1600, h: 114, ground: true }, // Pelennor-slatten
-    { x: 352, y: 700, w: 150, h: 18 }, // laga steg in mot porten
-    { x: 1098, y: 700, w: 150, h: 18 },
-    { x: 0, y: 672, w: 250, h: 20 }, // yttre bastioner vid spawnarna
-    { x: 1350, y: 672, w: 250, h: 20 },
-    { x: 660, y: 620, w: 280, h: 18 }, // bron over Stora porten
-    { x: 250, y: 576, w: 330, h: 22 }, // ringmurarna
-    { x: 1020, y: 576, w: 330, h: 22 },
-    { x: 0, y: 466, w: 210, h: 20 }, // ovre flanker
-    { x: 1390, y: 466, w: 210, h: 20 },
-    { x: 430, y: 452, w: 150, h: 18 }, // trappsteg upp mot citadellet
-    { x: 1020, y: 452, w: 150, h: 18 },
-    { x: 620, y: 400, w: 360, h: 22 }, // citadellterrassen
-    { x: 236, y: 318, w: 180, h: 18 }, // hoga utkiksposter
-    { x: 1184, y: 318, w: 180, h: 18 },
-    { x: 700, y: 234, w: 200, h: 18 }, // toppen av Vita tornet
-  ],
-  spawns: {
-    cleo: [
-      { x: 96, y: 742 },
-      { x: 60, y: 628 },
-      { x: 320, y: 532 },
-      { x: 70, y: 422 },
-    ],
-    viking: [
-      { x: 1474, y: 742 },
-      { x: 1510, y: 628 },
-      { x: 1250, y: 532 },
-      { x: 1500, y: 422 },
-    ],
-  },
-};
-
-export const IVORY_CITY_POWERUP_SPAWNS = [
-  { x: 800, y: 744 },
-  { x: 125, y: 630 },
-  { x: 1475, y: 630 },
-  { x: 800, y: 578 },
-  { x: 330, y: 534 },
-  { x: 1270, y: 534 },
-  { x: 505, y: 410 },
-  { x: 1095, y: 410 },
-  { x: 800, y: 358 },
-  { x: 326, y: 276 },
-  { x: 1274, y: 276 },
-  { x: 800, y: 192 }, // toppen - vard att slass om
-];
-
-// En bred arena med en enda passage mellan halvorna. Sidoplattformarna slutar
-// fore ravinen; bron ar den enda kollisionsytan som korsar mitten.
-export const SAKURA_BRIDGE_MAP = {
-  world: { w: 3200, h: 1100 },
-  camera: true,
-  platforms: [
-    { x: 0, y: 820, w: 1350, h: 280, ground: true },
-    { x: 1350, y: 820, w: 500, h: 20, ground: true, bridge: true, archRise: 25 },
-    { x: 1850, y: 820, w: 1350, h: 280, ground: true },
-    { x: 160, y: 680, w: 260, h: 18 },
-    { x: 485, y: 560, w: 270, h: 18 },
-    { x: 820, y: 670, w: 280, h: 18 },
-    { x: 1050, y: 545, w: 260, h: 18 },
-    { x: 2780, y: 680, w: 260, h: 18 },
-    { x: 2445, y: 560, w: 270, h: 18 },
-    { x: 2100, y: 670, w: 280, h: 18 },
-    { x: 1890, y: 545, w: 260, h: 18 },
-  ],
-  spawns: {
-    cleo: [
-      { x: 130, y: 776 },
-      { x: 640, y: 776 },
-      { x: 225, y: 636 },
-      { x: 550, y: 516 },
-    ],
-    viking: [
-      { x: 3040, y: 776 },
-      { x: 2530, y: 776 },
-      { x: 2945, y: 636 },
-      { x: 2620, y: 516 },
-    ],
-  },
-  powerupSpawns: [
-    { x: 250, y: 638 },
-    { x: 620, y: 518 },
-    { x: 960, y: 628 },
-    { x: 1600, y: 754 },
-    { x: 2240, y: 628 },
-    { x: 2580, y: 518 },
-    { x: 2950, y: 638 },
-  ],
-  terrain: [
-    { asset: '/assets/japan/ground.png', x: -40, y: 665, w: 1420, h: 330 },
-    { asset: '/assets/japan/ground.png', x: 1820, y: 665, w: 1420, h: 330, flipX: true },
-    { asset: '/assets/japan/bridge.png', x: 1295, y: 795, w: 610, h: 55 },
-    { asset: '/assets/japan/platform.png', x: 160, y: 672, w: 260, h: 38 },
-    { asset: '/assets/japan/platform.png', x: 485, y: 552, w: 270, h: 39 },
-    { asset: '/assets/japan/platform.png', x: 820, y: 662, w: 280, h: 40 },
-    { asset: '/assets/japan/platform.png', x: 1050, y: 537, w: 260, h: 38 },
-    { asset: '/assets/japan/platform.png', x: 2780, y: 672, w: 260, h: 38, flipX: true },
-    { asset: '/assets/japan/platform.png', x: 2445, y: 552, w: 270, h: 39, flipX: true },
-    { asset: '/assets/japan/platform.png', x: 2100, y: 662, w: 280, h: 40, flipX: true },
-    { asset: '/assets/japan/platform.png', x: 1890, y: 537, w: 260, h: 38, flipX: true },
-  ],
-};
-
 export function platformSurfaceY(platform, centerX) {
   if (!platform.archRise) return platform.y;
   const t = Math.max(0, Math.min(1, (centerX - platform.x) / platform.w));
@@ -1024,21 +924,10 @@ export function platformSurfaceY(platform, centerX) {
 }
 
 export const MAP_LAYOUTS = {
-  classic: {
-    platforms: MAP.platforms,
-    spawns: MAP.spawns,
-    powerupSpawns: POWERUP_SPAWNS,
-  },
-  deepForest: {
-    platforms: DEEP_FOREST_MAP.platforms,
-    spawns: DEEP_FOREST_MAP.spawns,
-    powerupSpawns: DEEP_FOREST_POWERUP_SPAWNS,
-  },
-  ivoryCity: {
-    platforms: IVORY_CITY_MAP.platforms,
-    spawns: IVORY_CITY_MAP.spawns,
-    powerupSpawns: IVORY_CITY_POWERUP_SPAWNS,
-  },
+  frozenFjord: FROZEN_FJORD_MAP,
+  classic: NILE_DELTA_MAP,
+  deepForest: DEEP_FOREST_MAP,
+  ivoryCity: IVORY_CITY_MAP,
   sakuraBridge: SAKURA_BRIDGE_MAP,
 };
 

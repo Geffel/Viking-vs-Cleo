@@ -7,6 +7,19 @@ import * as sampling from '../shared/netcode.js';
 import { parseClientMessage, MAX_MESSAGE_BYTES } from '../server/protocol.js';
 
 const { PLAYER, MELEE, INTERP_MS, TICK_MS, LAGCOMP } = constants;
+
+{
+  const before = { x: 100, y: 200, life: 1, cv: { stepSeq: 0 } };
+  const after = { ...before, x: 180, cv: { stepSeq: 1 } };
+  for (const alpha of [0, 0.25, 0.5, 1]) {
+    assert.equal(sampling.samplePlayer(before, after, alpha), after,
+      'a short Boltstep snaps immediately instead of drawing a path through terrain');
+  }
+  assert.equal(sampling.samplePlayer(before, { ...after, cv: { stepSeq: 0 } }, 0.5).x, 140,
+    'ordinary Corvin movement still interpolates between snapshots');
+  assert.equal(sampling.samplePlayer({ ...before, cv: undefined }, before, 0.5).x, 100,
+    'missing Corvin metadata defaults to the initial step sequence');
+}
 const netSource = fs.readFileSync(new URL('../public/js/net.js', import.meta.url), 'utf8')
   .replace(/^import .*;\r?\n/gm, '').replace(/^export \{.*\};\r?\n/gm, '')
   .replace('export class Net', 'class Net');
@@ -187,4 +200,62 @@ for (const change of [
   for (let i = 0; i < 120; i++) { f.advance(TICK_MS); f.game.snapshot(); }
   assert.ok(f.game.viewHistory.size <= Math.ceil(LAGCOMP.historyMs / TICK_MS) + 1, 'snapshot history stays bounded');
 }
-console.log('NETCODE TESTS OK: 0-150 ms RTT, jitter, hit/miss geometry, stale/forged views, respawns and shared screen');
+{
+  let now = 1000;
+  const net = client(() => now);
+  const frame = (seq, simTime, x, stepSeq, chamber) => ({
+    t: 'state', gameId: 1, seq, simTime, tick: seq * 2,
+    players: [{ i: 1, x, y: 200, f: 1, life: 1, tm: 'corvin', cv: { stepSeq, chamber } }],
+    pr: [], pu: [], fx: [], feed: [], score: {},
+  });
+  net.onState(frame(1, 100, 100, 0, ['loaded', 'loaded', 'loaded', 'loaded', 'loaded']));
+  now = 1040;
+  net.onState(frame(2, 133.333, 180, 1, ['loaded', 'lodged', 'loaded', 'loaded', 'loaded']));
+  now = 1070;
+  net.onState(frame(3, 166.666, 190, 1, ['loaded', 'lodged', 'loaded', 'loaded', 'loaded']));
+  now = 1075;
+  const sampled = net.sample()[0];
+  assert.equal(sampled.x, 180, 'jittered client snapshots snap a short Boltstep across the interpolation interval');
+  assert.equal(sampled.cv.stepSeq, 1);
+  now += 1000;
+  const stalled = net.sample()[0];
+  assert.equal(stalled.cv.chamber[1], 'lodged', 'packet stalls do not locally replenish server-owned ammo');
+}
+// Reflection changes damage ownership between snapshots. Each viewer must see
+// exactly one projectile, travelling with its new direction and ownership.
+for (const local of [[], [1], [2], [1, 2]]) {
+  let now = 1000;
+  const net = client(() => now);
+  net.localPlayerIds = () => local;
+  const outgoing = { i: 10, o: 1, tm: 'viking', x: 400, y: 200, vx: 10, vy: 0, f: 1, a: 0 };
+  const reflected = { ...outgoing, o: 2, tm: 'kaida', x: 410, vx: -10, f: -1 };
+  const frame = (seq, pr) => ({ t: 'state', gameId: 1, seq, simTime: seq * 100,
+    tick: seq, players: [], pr: [pr], pu: [], fx: [], feed: [], score: {} });
+  net.onState(frame(1, outgoing));
+  const before = net.latest;
+  now += 100; net.onState(frame(2, reflected));
+  net.renderFrame = () => ({ a: before, b: net.latest, alpha: 0.5 });
+  const visible = net.sampleProjectiles();
+  assert.equal(visible.length, 1, `reflection has no ghost or missing projectile for local IDs ${local}`);
+  assert.equal(visible[0].o, 2);
+  assert.equal(visible[0].vx, -10);
+  assert.equal(visible[0].f, -1);
+  net.renderFrame = () => ({ a: { ...before, simTime: 0, projectiles: [] }, b: before, alpha: 0.5 });
+  assert.equal(net.sampleProjectiles().length, local.length ? 1 : 0,
+    'a fast reflection stays visible to either local participant before delayed playback reaches the shot spawn');
+  net.renderFrame = () => ({ a: before, b: net.latest, alpha: 0.5 });
+  // Late join/reconnect starts with the reflected state alone.
+  const late = client(() => now);
+  late.localPlayerIds = () => local;
+  late.onState(frame(2, reflected));
+  assert.equal(late.sampleProjectiles().length, 1);
+  assert.equal(late.sampleProjectiles()[0].o, 2);
+  const bolt = { id: 20, ownerId: 1, state: 'returning', returnKind: 'runeRecall', x: 400, y: 200, f: -1 };
+  before.bolts = [bolt];
+  net.latest.bolts = [{ ...bolt, x: 410, returnKind: 'deflect', deflectedById: 2, f: 1 }];
+  const sampled = net.sampleCorvinBolts();
+  assert.equal(sampled.length, 1);
+  assert.equal(sampled[0].deflectedById, 2);
+  assert.equal(sampled[0].f, 1);
+}
+console.log('NETCODE TESTS OK: 0-150 ms RTT, jitter, hit/miss geometry, stale/forged views, respawns, reflection and shared screen');

@@ -44,7 +44,7 @@ function scenario({ ax = 400, facing = 1, enemies = [], allies = [], gameMode = 
   // ar crit-tarningen - har alltid 1, sa rng() < CRIT.chance aldrig slar till.
   // Siffrorna blir darmed exakta; crits och combos testas i test/combat.mjs.
   let rngCall = 0;
-  const g = new Game({ clock: () => clock, rng: () => (rngCall++ % 2 === 0 ? MELEE_ROLL_R : 1), gameMode });
+  const g = new Game({ clock: () => clock, rng: () => (rngCall++ % 2 === 0 ? MELEE_ROLL_R : 1), gameMode, layout: MAP });
 
   const a = place(g.addPlayer('Angripare', 'cleo'), ax);
   a.facing = facing;

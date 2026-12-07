@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import WebSocket from 'ws';
 import { startTestServer } from './test-server.mjs';
 import { MAX_MESSAGE_BYTES, parseClientMessage } from '../server/protocol.js';
-import { FIGHTER_IDS, MAPS, MATCH_MODES, MATCH_PHASES } from '../shared/constants.js';
+import { FIGHTER_IDS, MAPS, MATCH_MODES, MATCH_PHASES, PERFORMANCE_TEST, TEAM_IDS } from '../shared/constants.js';
 
 const server = await startTestServer({
   authenticatedProfiles: ['Protocol test'],
@@ -63,26 +63,46 @@ try {
   performance.send(JSON.stringify({ t: 'createMatch', mode: MATCH_MODES.online }));
   await blockedOnline;
 
-  const performanceCreated = message(performance, (m) => m.t === 'match' && m.match?.mode === MATCH_MODES.performance);
-  performance.send(JSON.stringify({ t: 'createMatch', mode: MATCH_MODES.performance, maxBots: 4 }));
-  const performanceMatch = await performanceCreated;
-  assert.equal(performanceMatch.match.maxBots, 4);
+  const botCounts = Array.from({ length: PERFORMANCE_TEST.maxBots - PERFORMANCE_TEST.minBots + 1 },
+    (_, index) => PERFORMANCE_TEST.minBots + index);
+  const rosters = new Map();
+  // Repeat the default count after checking every supported load to verify stable teams.
+  for (const maxBots of [...botCounts, PERFORMANCE_TEST.defaultBots]) {
+    const performanceCreated = message(performance, (m) => m.t === 'match'
+      && m.match?.mode === MATCH_MODES.performance && m.match.phase === MATCH_PHASES.matchLobby
+      && m.match.maxBots === maxBots);
+    performance.send(JSON.stringify({ t: 'createMatch', mode: MATCH_MODES.performance, maxBots }));
+    const performanceMatch = await performanceCreated;
+    assert.equal(performanceMatch.match.maxBots, maxBots);
 
-  const performanceMapVote = message(performance, (m) => m.t === 'match' && m.match?.phase === MATCH_PHASES.mapVote);
-  performance.send(JSON.stringify({ t: 'setCharacter', character: 'cleo' }));
-  await performanceMapVote;
+    const performanceMapVote = message(performance, (m) => m.t === 'match'
+      && m.match?.id === performanceMatch.match.id && m.match.phase === MATCH_PHASES.mapVote);
+    performance.send(JSON.stringify({ t: 'setCharacter', character: 'cleo' }));
+    await performanceMapVote;
 
-  const performanceReady = message(performance, (m) => m.t === 'gameReady');
-  performance.send(JSON.stringify({ t: 'voteMap', mapId: MAPS[0].id }));
-  await performanceReady;
-  const performanceState = await message(performance, (m) => m.t === 'state' && m.players.length === 5);
-  const performanceBots = performanceState.players.filter((player) => player.n.startsWith('Perf Bot '));
-  assert.equal(performanceBots.length, 4,
-    'visual performance state contains the selected bot count plus its observer');
-  assert.deepEqual(performanceBots.map((bot) => bot.tm), FIGHTER_IDS,
-    'performance bots include every available fighter');
-  assert.deepEqual(performanceBots.map((bot) => bot.bt), ['cleo', 'viking', 'cleo', 'viking'],
-    'performance fighters alternate battle teams');
+    const performanceReady = message(performance, (m) => m.t === 'gameReady' && m.match?.id === performanceMatch.match.id);
+    const performanceState = message(performance, (m) => m.t === 'state' && m.players.length === maxBots + 1);
+    performance.send(JSON.stringify({ t: 'voteMap', mapId: MAPS[0].id }));
+    await performanceReady;
+    const performanceBots = (await performanceState).players.filter((player) => player.n.startsWith('Perf Bot '));
+    assert.equal(performanceBots.length, maxBots,
+      'visual performance state contains the selected bot count plus its observer');
+    assert.ok(performanceBots.every((bot) => FIGHTER_IDS.includes(bot.tm)), 'all bots use registered fighters');
+    assert.deepEqual(performanceBots.map((bot) => bot.bt),
+      Array.from({ length: maxBots }, (_, index) => TEAM_IDS[index % TEAM_IDS.length]),
+      'performance fighters alternate battle teams');
+    for (const battleTeam of TEAM_IDS) {
+      assert.ok(performanceBots.some((bot) => bot.bt === battleTeam && bot.tm === 'diora'),
+        `${maxBots} bots: ${battleTeam} has at least one Diora bot, independent of the observer`);
+    }
+    if (maxBots >= FIGHTER_IDS.length * TEAM_IDS.length) {
+      assert.deepEqual([...new Set(performanceBots.map((bot) => bot.tm))].sort(), [...FIGHTER_IDS].sort(),
+        'larger performance tests still include every available fighter');
+    }
+    const roster = performanceBots.map((bot) => ({ character: bot.tm, battleTeam: bot.bt }));
+    if (rosters.has(maxBots)) assert.deepEqual(roster, rosters.get(maxBots), 'repeated loads have identical teams');
+    rosters.set(maxBots, roster);
+  }
 
   const ws = await connect();
   for (const raw of ['null', '[]', 'true', '42', '"text"', '{}', '{',

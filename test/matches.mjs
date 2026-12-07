@@ -216,6 +216,21 @@ check('shared screen start vantar pa alla aktiva seats', !!registry.start(shared
 registry.setLocalSeatCharacter(sharedStartRules.id, 31, 'P2', 'viking');
 const sharedStartSnap = registry.snapshot(sharedStartRules.id);
 check('shared screen snapshot raknar local seat-val', sharedStartSnap.allCharactersChosen === true && sharedStartSnap.hasMinimumLocalSeats === true);
+check('shared screen kraver lock in efter fighterval', !!registry.start(sharedStartRules.id, 31).error);
+registry.setLocalSeatReady(sharedStartRules.id, 31, 'P1', true);
+check('shared screen vantar pa sista lock in', !!registry.start(sharedStartRules.id, 31).error);
+registry.setLocalSeatReady(sharedStartRules.id, 31, 'P2', true);
+registry.setLocalSeatBattleTeam(sharedStartRules.id, 31, 'P2', 'viking');
+check('lagbyte nollstaller lock in', !sharedStartRules.localSeats.get('P2').ready && !!registry.start(sharedStartRules.id, 31).error);
+registry.setLocalSeatReady(sharedStartRules.id, 31, 'P2', true);
+registry.setLocalSeatCharacter(sharedStartRules.id, 31, 'P2', 'cleo');
+check('fighterbyte nollstaller lock in', !sharedStartRules.localSeats.get('P2').ready && !!registry.start(sharedStartRules.id, 31).error);
+registry.setLocalSeatReady(sharedStartRules.id, 31, 'P2', true);
+registry.setLocalSeatConnected(sharedStartRules.id, 31, { type: 'gamepad', index: 0 }, false);
+check('disconnect nollstaller lock in och blockerar start', !sharedStartRules.localSeats.get('P2').ready && !!registry.start(sharedStartRules.id, 31).error);
+check('offline spelare kan inte lock in', !!registry.setLocalSeatReady(sharedStartRules.id, 31, 'P2', true).error);
+registry.setLocalSeatConnected(sharedStartRules.id, 31, { type: 'gamepad', index: 0 }, true);
+registry.setLocalSeatReady(sharedStartRules.id, 31, 'P2', true);
 const sharedStarted = registry.start(sharedStartRules.id, 31).match;
 check('shared screen kan starta nar local seats valt', sharedStarted.phase === MATCH_PHASES.mapVote && sharedStarted.localSeats.size === 2);
 const firstMapId = MAPS[0].id;
@@ -244,7 +259,7 @@ check(
   'shared screen ny runda behaller seats och fighterval',
   sharedResetSnap.phase === MATCH_PHASES.matchLobby &&
     sharedResetSnap.localSeatCount === 2 &&
-    sharedResetSnap.localSeats.every((seat) => seat.character && !seat.mapVote && !seat.playerId),
+    sharedResetSnap.localSeats.every((seat) => seat.character && !seat.ready && !seat.mapVote && !seat.playerId),
 );
 
 const phaseLocked = registry.create({ sessionId: 30, name: 'Phase Host', profileId: 300 });
@@ -252,6 +267,8 @@ registry.setSharedScreenMode(phaseLocked.id, 30, true);
 registry.setLocalSeatCharacter(phaseLocked.id, 30, 'P1', 'viking');
 registry.addLocalSeat(phaseLocked.id, 30, { type: 'gamepad', index: 0 });
 registry.setLocalSeatCharacter(phaseLocked.id, 30, 'P2', 'cleo');
+registry.setLocalSeatReady(phaseLocked.id, 30, 'P1', true);
+registry.setLocalSeatReady(phaseLocked.id, 30, 'P2', true);
 registry.start(phaseLocked.id, 30);
 check('shared screen kan inte togglas efter matchlobbyn', !!registry.setSharedScreenMode(phaseLocked.id, 30, false).error);
 

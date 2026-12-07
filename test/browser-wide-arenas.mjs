@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { mkdir } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
+import path from 'node:path';
+import { chromium } from 'playwright-core';
+import { MAPS, mapLayoutFor, PLAYER } from '../shared/constants.js';
+import { startTestServer } from './test-server.mjs';
+
+const executablePath = process.env.VVC_BROWSER_PATH || [
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+].find(existsSync);
+assert.ok(executablePath, 'Set VVC_BROWSER_PATH to a Chromium browser executable');
+const output = 'tmp/previews/wide-arenas';
+const selectedMaps = process.env.MAP_ID ? MAPS.filter(map => map.id === process.env.MAP_ID) : MAPS;
+assert.ok(selectedMaps.length, `Unknown MAP_ID: ${process.env.MAP_ID}`);
+let server, browser, currentPage;
+try {
+  await mkdir(output, { recursive: true });
+  server = await startTestServer({ authenticatedProfiles: ['Wide arenas'] });
+  browser = await chromium.launch({ executablePath, headless: true });
+  for (const map of selectedMaps) {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await context.addCookies([{
+      name: 'vvc_session', value: decodeURIComponent(server.authCookies[0].split('=', 2)[1]), url: server.origin,
+    }]);
+    const page = await context.newPage();
+    currentPage = page;
+    page.setDefaultTimeout(15000);
+    const errors = [], failures = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('response', response => {
+      if (response.status() >= 400 && /\/assets\//.test(response.url())) failures.push(response.url());
+    });
+    await page.goto(server.origin);
+    await page.locator('#training-mode').click();
+    await page.locator('[data-character="cleo"]').click();
+    await page.locator(`[data-map-id="${map.id}"]`).click();
+    await page.waitForFunction(() => window.vvc?.net.self()?.g && window.vvc.renderer.world.w === 3200);
+    await page.locator('#fight-overlay').waitFor({ state: 'hidden' });
+    await page.locator('#hud').waitFor({ state: 'visible' });
+    // The view transition activates gameplay input after showing the HUD.
+    await page.waitForTimeout(1500);
+    await page.waitForFunction(() => {
+      const r = window.vvc.renderer;
+      return r.arena && r.terrain.every(p => r.terrainImages.get(p.asset));
+    });
+    const layout = mapLayoutFor(map.id);
+    const [first, second] = layout.platforms.filter(p => !p.ground);
+    const startX = Math.max(first.x + 45, Math.min(second.x + 35, first.x + first.w - PLAYER.w - 25));
+    await page.keyboard.down('ArrowRight');
+    await page.waitForFunction(x => window.vvc.net.self()?.x >= x, startX);
+    await page.keyboard.up('ArrowRight');
+    await page.waitForFunction(() => Math.abs(window.vvc.net.self()?.vx ?? 1) < 0.1);
+    const initialCamera = await page.evaluate(() => window.vvc.renderer.camera.x);
+    await page.keyboard.press('Space');
+    await page.waitForFunction(y => {
+      const p = window.vvc.net.self();
+      return p?.g && Math.abs(p.y + 44 - y) < 1;
+    }, first.y);
+    await page.waitForTimeout(120);
+    const jumpStart = await page.evaluate(() => window.vvc.net.self());
+    const needsRight = jumpStart.x + PLAYER.w <= second.x;
+    if (needsRight) await page.keyboard.down('ArrowRight');
+    await page.keyboard.press('Space');
+    await page.waitForFunction(y => {
+      const p = window.vvc.net.self();
+      return p?.g && Math.abs(p.y + 44 - y) < 1;
+    }, second.y);
+    await page.keyboard.up('ArrowRight');
+    await page.waitForFunction(() => Math.abs(window.vvc.net.self()?.vx ?? 1) < 0.1);
+    await page.screenshot({ path: `${output}/${map.id}-playing-west.png` });
+    // Drop to the ground, then cross the full width using real keyboard input.
+    for (let i = 0; i < 3; i++) {
+      await page.keyboard.press('ArrowDown');
+      await page.waitForTimeout(300);
+    }
+    await page.keyboard.down('ArrowRight');
+    await page.waitForFunction(() => window.vvc.net.self()?.x > 2970, null, { timeout: 20000 });
+    await page.keyboard.up('ArrowRight');
+    await page.waitForFunction(x => window.vvc.renderer.camera.x > x + 1200, initialCamera);
+    await page.screenshot({ path: `${output}/${map.id}-playing-east.png` });
+
+    const shared = await page.evaluate(() => {
+      const r = window.vvc.renderer;
+      r.camera = null;
+      r.localPlayerIds = new Set([1, 2]);
+      r.updateCamera([{ i: 1, x: 30, y: 856 }, { i: 2, x: 3130, y: 856 }], 16.67);
+      return { ...r.camera };
+    });
+    assert.ok(shared.zoom >= 0.5 && shared.zoom < 0.55, `${map.id}: shared screen must fit both edges`);
+    assert.ok(Math.abs(shared.x - 1600) < 100);
+    assert.deepEqual(errors, [], `${map.id}: browser errors`);
+    assert.deepEqual(failures, [], `${map.id}: missing assets`);
+    await context.close();
+    console.log(`BROWSER WIDE ARENA OK ${map.name}: training selection, terrain loading, two keyboard jumps, full crossing, camera follow and shared-screen zoom`);
+  }
+  const preview = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  currentPage = preview;
+  const previewErrors = [];
+  preview.on('pageerror', error => previewErrors.push(error.message));
+  await preview.goto(pathToFileURL(path.resolve('public/wide-arenas-preview.html')).href);
+  for (const map of selectedMaps) {
+    await preview.getByRole('button', { name: map.name, exact: true }).click();
+    await preview.waitForFunction(name => document.querySelector('#caption').textContent.startsWith(name), map.name);
+    assert.equal(await preview.locator('#arena').evaluate(c => c.width), 3200);
+    await preview.screenshot({ path: `${output}/${map.id}-overview.png` });
+  }
+  await preview.locator('#overview').uncheck();
+  await preview.waitForFunction(() => document.querySelector('#arena').width === 1600);
+  await preview.locator('#surfaces').check();
+  await preview.locator('#position').evaluate(input => {
+    input.value = '2400';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await preview.setViewportSize({ width: 390, height: 844 });
+  assert.ok(await preview.locator('#arena').evaluate(c => c.getBoundingClientRect().right <= innerWidth));
+  assert.deepEqual(previewErrors, []);
+  console.log('WIDE ARENA PREVIEW OK: all panoramas, camera crop, collision overlay, file:// loading and mobile layout');
+} catch (error) {
+  if (currentPage && !currentPage.isClosed()) {
+    console.error(await currentPage.evaluate(() => ({ player: window.vvc?.net.self(), camera: window.vvc?.renderer.camera })));
+    await currentPage.screenshot({ path: `${output}/failure.png` });
+  }
+  throw error;
+} finally {
+  await browser?.close();
+  await server?.stop();
+}

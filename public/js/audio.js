@@ -1143,18 +1143,16 @@ export class AudioManager {
     }
 
     for (const loop of [...this.activeLoops.values()]) {
-      const playersById = loop.name === 'sunFireChannel'
-        ? sunFireChanneling
-        : loop.name === 'dioraPanaceaChannel'
-          ? panaceaChanneling
-          : null;
+      const state = loop.name === 'sunFireChannel' ? [sunFireChanneling, fxFromChannelPlayer]
+        : loop.name === 'dioraPanaceaChannel' ? [panaceaChanneling, fxFromDioraChannelPlayer] : null;
+      const [playersById, playerFx] = state ?? [];
       if (!playersById) continue;
       const p = playersById.get(loop.id);
       if (!p) {
         this.stopLoop(loop.name, loop.id);
         continue;
       }
-      this.updateLoop(loop, loop.name === 'sunFireChannel' ? fxFromChannelPlayer(p) : fxFromDioraChannelPlayer(p));
+      this.updateLoop(loop, playerFx(p));
     }
 
     for (const p of sunFireChanneling.values()) {

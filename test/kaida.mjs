@@ -2,19 +2,178 @@ import assert from 'node:assert/strict';
 import { Game } from '../server/game.js';
 import { MatchRegistry } from '../server/matches.js';
 import { parseClientMessage } from '../server/protocol.js';
-import { GAME_MODES, PLAYER, TICK_MS, ABILITIES } from '../shared/constants.js';
+import { GAME_MODES, PLAYER, TICK_MS, ABILITIES, ABILITY_TUNING, COMBO, FIGHTER_IDS } from '../shared/constants.js';
 
 let clock;
-function scenario() {
+function scenario(enemyFighter='viking',actorFighter='kaida') {
   clock=100000;
   const layout={platforms:[{x:0,y:700,w:1600,h:200,ground:true}],spawns:{cleo:[{x:200,y:656}],viking:[{x:600,y:656}]}};
   const g=new Game({clock:()=>clock,rng:()=>.5,layout,gameMode:GAME_MODES.freeForAll});
-  const k=g.addPlayer('Kaida','kaida'), enemy=g.addPlayer('Enemy','viking');
+  const k=g.addPlayer('Kaida',actorFighter), enemy=g.addPlayer('Enemy',enemyFighter);
   for(const p of [k,enemy]) { p.invulnUntil=0; p.onGround=true; }
   k.x=200;k.facing=1;enemy.x=300;enemy.facing=-1;
   return {g,k,enemy};
 }
 function advance(g,ms) { const end=clock+ms;while(clock<end){clock+=TICK_MS;g.update();} }
+
+// Compare real hit paths with the pre-buff scales under identical damage rolls.
+// Scaling the final base roll includes combo finishers and the full fall bonus.
+{
+  const cfg=ABILITY_TUNING.kaida;
+  assert.equal(cfg.meleeDamageMul,1.15);
+  assert.equal(cfg.abilityDamageMul,1.2);
+  const previousRandom=Math.random;
+  Math.random=()=>.5;
+  try {
+    const cases=[
+      ['katana','m1',240,656,12],
+      ['scabbard','m2',240,656,12],
+      ['crescent','a1',300,656,16],
+      ['counter','a2',240,656,13],
+      ['dash','a3',300,656,10],
+      ['dive','a4',250,656,23],
+      ['landing','a4',300,656,8],
+      ['high dive','a4',330,350,45],
+      ['high landing','a4',390,350,33],
+      ['horizon','a5',300,656,53],
+    ];
+    for(const [label,slot,x,y,baseDamage] of cases) {
+      const measure=boosted=>{
+        const {g,k,enemy}=scenario();enemy.x=x;k.y=y;k.onGround=y===656;
+        cfg.meleeDamageMul=boosted?1.15:1;
+        cfg.abilityDamageMul=boosted?1.2:1;
+        g.action(k,slot);
+        if(slot==='a2') g.action(enemy,'m1');
+        advance(g,1600);
+        const hit=g.events.find(e=>e.k==='hit' && e.player.playerId===k.id);
+        assert.ok(hit,`${label}: authoritative hit event`);
+        assert.equal(hit.amount,enemy.stats.damageTaken,`${label}: damage statistics match`);
+        return {damage:PLAYER.maxHp-enemy.hp,cooldown:k.cd[slot]};
+      };
+      const before=measure(false),after=measure(true);
+      assert.equal(before.damage,baseDamage,`${label}: pre-buff damage`);
+      assert.equal(after.damage,Math.round(baseDamage*(slot.startsWith('m')?1.15:1.2)),`${label}: buff applied once to the whole roll`);
+      assert.equal(after.cooldown,before.cooldown,`${label}: cooldown unchanged`);
+    }
+    for(const fighter of FIGHTER_IDS.filter(id=>id!=='kaida')) {
+      const {g,k,enemy}=scenario('viking',fighter);enemy.x=240;
+      g.action(k,'m2');advance(g,100);
+      assert.equal(PLAYER.maxHp-enemy.hp,12,`${fighter}: melee is unchanged`);
+    }
+    for(const fighter of ['viking','kaida']) {
+      const {g,k,enemy}=scenario(fighter);enemy.x=450;
+      g.action(enemy,'a1');
+      const projectile=g.projectiles[0];
+      const scale=projectile.damageMul??1;
+      g.action(k,'a2');
+      for(let ticks=0;!projectile.deflected && ticks<20;ticks++) advance(g,TICK_MS);
+      assert.equal(projectile.deflected,true);
+      assert.equal(projectile.damageMul??1,scale,'reflection preserves the original damage scale');
+      advance(g,650);
+      assert.equal(PLAYER.maxHp-enemy.hp,fighter==='kaida'?19:30,`${fighter}: reflected damage gains no extra scale`);
+    }
+    for(const combo of COMBO.list) {
+      const measure=boosted=>{
+        const {g,k,enemy}=scenario();cfg.meleeDamageMul=boosted?1.15:1;
+        let lastDamage;
+        for(const slot of combo.seq) {
+          Object.assign(k,{x:200,y:656,vx:0,vy:0,onGround:true});
+          Object.assign(enemy,{x:240,y:656,vx:0,vy:0,onGround:true,hp:PLAYER.maxHp,stunnedUntil:0,uppercutLaunchUntil:0});
+          enemy.history=[{t:clock-300,x:240,y:656},{t:clock,x:240,y:656}];
+          g.action(k,slot);advance(g,100);
+          lastDamage=PLAYER.maxHp-enemy.hp;
+          advance(g,250);
+        }
+        assert.ok(g.events.some(e=>e.k==='combo' && e.comboId===combo.id),`${combo.id}: finisher exercised`);
+        return lastDamage;
+      };
+      assert.equal(measure(true),Math.round(measure(false)*1.15),`${combo.id}: full finisher damage gains 15%`);
+    }
+    cfg.meleeDamageMul=1.15;
+    const {g,k,enemy}=scenario();enemy.x=240;enemy.facing=1;k.dmgBuffUntil=clock+5000;
+    let rolls=0;g.rng=()=>rolls++%2===0?.5:0;
+    g.action(k,'m1');advance(g,100);
+    assert.equal(PLAYER.maxHp-enemy.hp,36,'buffed melee still stacks with kebab, backstab and crit');
+  } finally {
+    cfg.meleeDamageMul=1.15;cfg.abilityDamageMul=1.2;
+    Math.random=previousRandom;
+  }
+}
+// Exercise the real casts and collision path in both directions and modes.
+for (const mode of [GAME_MODES.teamBattle, GAME_MODES.freeForAll]) {
+  for (const facing of [-1, 1]) {
+    for (const [fighter,slot,kind] of [['viking','a1',undefined],['viking','a4','harpoon'],['cleo','a4','sun_fire'],['kaida','a1','crescent']]) {
+      const {g,k,enemy}=scenario(fighter);
+      g.gameMode=mode;
+      k.battleTeam='cleo';enemy.battleTeam='viking';
+      k.x=facing===1?200:600;k.facing=facing;
+      enemy.x=k.x+facing*250;enemy.facing=-facing;
+      const ally=g.addPlayer('Ally','diora',{battleTeam:'cleo'});
+      Object.assign(ally,{x:1100,y:k.y,onGround:true,invulnUntil:0});
+      g.action(enemy,slot);
+      if(kind==='sun_fire') { advance(g,2200);g.releaseAction(enemy,slot); }
+      const projectile=g.projectiles[0];
+      assert.equal(projectile.kind,kind);
+      const speed=Math.hypot(projectile.vx,projectile.vy);
+      const strength=projectile.strength;
+      const damage=projectile.damageMax;
+      g.action(k,'a2');
+      for(let ticks=0;!projectile.deflected && ticks<20;ticks++) advance(g,TICK_MS);
+      assert.equal(projectile.deflected,true,`${fighter}/${slot}/${mode}/${facing}: projectile reflects`);
+      assert.equal(g.projectiles[0],projectile,'the original projectile stays in flight');
+      assert.equal(projectile.ownerId,k.id);
+      assert.equal(projectile.team,'kaida');
+      assert.equal(Math.sign(projectile.vx),facing);
+      assert.ok(Math.abs(Math.hypot(projectile.vx,projectile.vy)-speed)<1e-8,'speed is preserved');
+      assert.equal(projectile.strength,strength);
+      assert.equal(projectile.damageMax,damage,'charge damage is preserved');
+      const snapshot=g.snapshot().pr.find(pr=>pr.i===projectile.id);
+      assert.equal(snapshot.o,k.id);assert.equal(snapshot.f,facing);
+      if(mode===GAME_MODES.teamBattle) ally.x=k.x+facing*120;
+      advance(g,650);
+      assert.equal(k.hp,300);
+      assert.equal(ally.hp,300,'reflection ignores allies in Team Battle');
+      assert.ok(enemy.hp<300,`${kind ?? 'axe'} returns and damages its attacker`);
+      assert.equal(g.projectiles.length,0);
+      const hit=g.events.find(e=>e.k==='hit' && e.abilityId==='deflect' && e.target.playerId===enemy.id);
+      assert.equal(hit?.player.playerId,k.id,'reflected damage is credited to Kaida and Deflect');
+      if(kind==='harpoon') assert.equal(enemy.pulledBy,k.id,'reflected harpoon pulls the attacker toward Kaida');
+    }
+  }
+}
+{
+  const {g,k,enemy}=scenario();
+  k.facing=-1;enemy.x=450;enemy.facing=-1;
+  g.action(k,'a2');g.action(enemy,'a1');advance(g,350);
+  assert.ok(k.hp<300,'projectiles from behind bypass Deflect');
+  assert.equal(enemy.hp,300);
+}
+{
+  const {g,k,enemy}=scenario('kaida');enemy.x=450;enemy.facing=-1;
+  g.action(enemy,'a1');g.action(k,'a2');
+  for(let ticks=0;!g.projectiles[0]?.deflected && ticks<20;ticks++) advance(g,TICK_MS);
+  assert.equal(g.projectiles[0]?.deflected,true);
+  // The original attacker can parry the returned projectile after her cast.
+  advance(g,100);enemy.kaida=null;g.action(enemy,'a2');advance(g,600);
+  assert.equal(enemy.hp,300,'a reflected projectile can be deflected again');
+  assert.ok(k.hp<300);
+  assert.ok(g.events.some(e=>e.k==='hit' && e.player.playerId===enemy.id && e.abilityId==='deflect'));
+}
+{
+  const {g,k,enemy}=scenario('cleo');enemy.x=450;enemy.facing=-1;
+  g.action(enemy,'a4');g.releaseAction(enemy,'a4');g.action(k,'a2');
+  for(let ticks=0;!g.projectiles[0]?.deflected && ticks<20;ticks++) advance(g,TICK_MS);
+  assert.equal(g.projectiles[0]?.deflected,true);
+  g.action(enemy,'a3');advance(g,650);
+  assert.equal(enemy.hp,300,'Power Shield blocks a reflected projectile');
+  assert.equal(enemy.shieldCharges,2);
+}
+{
+  const {g,k,enemy}=scenario();enemy.x=450;enemy.facing=-1;enemy.hp=1;
+  g.action(enemy,'a1');g.action(k,'a2');advance(g,650);
+  assert.equal(k.kills,1);
+  assert.ok(g.events.some(e=>e.k==='kill' && e.player.playerId===k.id && e.abilityId==='deflect'));
+}
 {
   const {g,k,enemy}=scenario();g.action(k,'a1');assert.equal(k.cd.a1,clock+6000);
   advance(g,150);assert.ok(enemy.hp<300);assert.equal(g.projectiles.length,0);

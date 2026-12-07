@@ -1,0 +1,120 @@
+{
+  "version": 2,
+  "source": "source-images/environments/terrain-v2/nile-delta.png",
+  "sprites": {
+    "ground": {
+      "width": 768,
+      "height": 224,
+      "walkX": 0,
+      "walkY": 4,
+      "walkW": 768,
+      "ground": true,
+      "crop": {
+        "left": 43,
+        "top": 100,
+        "width": 540,
+        "height": 144
+      },
+      "asset": "/assets/arenas/nile-delta/v2/ground.png"
+    },
+    "quay-ground": {
+      "width": 768,
+      "height": 224,
+      "walkX": 0,
+      "walkY": 4,
+      "walkW": 768,
+      "ground": true,
+      "crop": {
+        "left": 670,
+        "top": 98,
+        "width": 541,
+        "height": 147
+      },
+      "asset": "/assets/arenas/nile-delta/v2/quay-ground.png"
+    },
+    "lintel": {
+      "width": 593,
+      "height": 141,
+      "walkX": 8,
+      "walkY": 3,
+      "walkW": 579,
+      "crop": {
+        "left": 16,
+        "top": 412,
+        "width": 593,
+        "height": 141
+      },
+      "asset": "/assets/arenas/nile-delta/v2/lintel.png"
+    },
+    "raft": {
+      "width": 600,
+      "height": 80,
+      "walkX": 22,
+      "walkY": 3,
+      "walkW": 552,
+      "crop": {
+        "left": 638,
+        "top": 438,
+        "width": 600,
+        "height": 80
+      },
+      "asset": "/assets/arenas/nile-delta/v2/raft.png"
+    },
+    "column": {
+      "width": 212,
+      "height": 285,
+      "walkX": 7,
+      "walkY": 3,
+      "walkW": 198,
+      "crop": {
+        "left": 207,
+        "top": 643,
+        "width": 212,
+        "height": 285
+      },
+      "asset": "/assets/arenas/nile-delta/v2/column.png"
+    },
+    "gate": {
+      "width": 584,
+      "height": 275,
+      "walkX": 38,
+      "walkY": 3,
+      "walkW": 511,
+      "crop": {
+        "left": 649,
+        "top": 647,
+        "width": 584,
+        "height": 275
+      },
+      "asset": "/assets/arenas/nile-delta/v2/gate.png"
+    },
+    "obelisk": {
+      "width": 588,
+      "height": 156,
+      "walkX": 27,
+      "walkY": 3,
+      "walkW": 498,
+      "crop": {
+        "left": 19,
+        "top": 1033,
+        "width": 588,
+        "height": 156
+      },
+      "asset": "/assets/arenas/nile-delta/v2/obelisk.png"
+    },
+    "deck": {
+      "width": 594,
+      "height": 234,
+      "walkX": 12,
+      "walkY": 3,
+      "walkW": 570,
+      "crop": {
+        "left": 644,
+        "top": 991,
+        "width": 594,
+        "height": 234
+      },
+      "asset": "/assets/arenas/nile-delta/v2/deck.png"
+    }
+  }
+}

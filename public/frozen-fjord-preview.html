@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Frozen Fjord – vikingafästning</title>
+    <style>
+      :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #080f20; color: #e6f1ff; }
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: clamp(16px, 3vw, 40px); }
+      main { max-width: 1280px; margin: auto; }
+      header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+      .eyebrow { color: #7de6d1; font-size: 12px; font-weight: 650; letter-spacing: .14em; text-transform: uppercase; }
+      h1 { font-size: clamp(28px, 4vw, 40px); margin: 6px 0 8px; letter-spacing: -.03em; }
+      p { margin: 0; color: #a7bdd6; line-height: 1.6; }
+      nav { display: flex; flex-wrap: wrap; gap: 8px; }
+      button, a { border: 1px solid #334964; border-radius: 8px; padding: 10px 14px; color: inherit; background: #14243a; font: inherit; font-size: 14px; text-decoration: none; cursor: pointer; }
+      button:hover, a:hover { background: #203650; }
+      button[aria-pressed="true"] { background: #173d43; color: #acffea; border-color: #57aa9d; }
+      button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid #91f4df; outline-offset: 4px; }
+      figure { margin: 0; }
+      .viewer { position: relative; overflow: hidden; aspect-ratio: 32 / 11; border: 1px solid #334964; border-radius: 12px; background: #132d4f; }
+      .viewer img { display: block; width: 100%; height: 100%; }
+      .viewer[data-mode="camera"] { aspect-ratio: 16 / 9; }
+      .viewer[data-mode="camera"] img { position: absolute; width: 200%; height: 122.222222%; top: -11.111111%; max-width: none; }
+      figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 12px 0; color: #a7bdd6; font-size: 13px; }
+      .camera-controls { padding: 16px 0; }
+      .camera-controls[hidden] { display: none; }
+      .camera-label { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 12px; font-size: 14px; }
+      output { color: #8fe6d7; font-variant-numeric: tabular-nums; }
+      input { display: block; width: 100%; accent-color: #75dac3; }
+      .range-labels { display: flex; justify-content: space-between; margin-top: 8px; color: #a7bdd6; font-size: 12px; }
+      footer { margin-top: 20px; border-top: 1px solid #243952; padding-top: 16px; }
+      footer p { font-size: 14px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <div class="eyebrow">Vikingafästning · version 1</div>
+          <h1>Frozen Fjord</h1>
+          <p>Snötäckt stenmark och ett långhus med vägar upp till taket.</p>
+        </div>
+        <nav aria-label="Förhandsvy">
+          <button id="overview" type="button" aria-pressed="true">Hela panoramat</button>
+          <button id="camera" type="button" aria-pressed="false">Kameravy</button>
+          <button id="terrain" type="button" aria-pressed="true">Visa fästningen</button>
+        </nav>
+      </header>
+
+      <figure>
+        <div class="viewer" id="viewer" data-mode="overview">
+          <img id="background" src="assets/arenas/fjord/v2/fortress-preview.webp" width="3200" height="1100" draggable="false" alt="Vikingafästning framför fjorden: en snötäckt stengård, ett långhus och hoppavsatser på båda sidor om taket." />
+        </div>
+        <figcaption>
+          <span id="view-label">Hela panoramat · 3200 × 1100</span>
+          <span id="layer-label">Mark, långhus och plattformar</span>
+        </figcaption>
+      </figure>
+
+      <div id="camera-controls" class="camera-controls" hidden>
+        <div class="camera-label">
+          <label for="camera-position">Kamerans position</label>
+          <output id="camera-readout" for="camera-position">x 800–2400</output>
+        </div>
+        <input id="camera-position" type="range" min="0" max="1600" step="10" value="800" />
+        <div class="range-labels"><span>Västra fjorden</span><span>Vikingahamnen</span><span>Isfallet</span></div>
+      </div>
+
+      <footer>
+        <p>3200 × 1100 med samma kamerasystem som Sakura Bridge. Avsatserna på båda sidor leder upp till långhusets tak. Växla ”Visa fästningen” för att granska bakgrunden separat.</p>
+      </footer>
+    </main>
+    <script>
+      const viewer = document.getElementById('viewer');
+      const background = document.getElementById('background');
+      const overviewButton = document.getElementById('overview');
+      const cameraButton = document.getElementById('camera');
+      const controls = document.getElementById('camera-controls');
+      const position = document.getElementById('camera-position');
+      const readout = document.getElementById('camera-readout');
+      const viewLabel = document.getElementById('view-label');
+      const terrainButton = document.getElementById('terrain');
+      const layerLabel = document.getElementById('layer-label');
+
+      terrainButton.addEventListener('click', () => {
+        const showTerrain = terrainButton.getAttribute('aria-pressed') !== 'true';
+        terrainButton.setAttribute('aria-pressed', String(showTerrain));
+        background.src = showTerrain ? 'assets/arenas/fjord/v2/fortress-preview.webp' : 'assets/frozen_fjord_background_wide_v1.png';
+        background.alt = showTerrain
+          ? 'Vikingafästning med snötäckt stengård, långhus och avsatser som leder upp till taket.'
+          : 'Snötäckt fjord med norrsken, vikingahamn, långskepp, runstenar och isfall.';
+        layerLabel.textContent = showTerrain ? 'Mark, långhus och plattformar' : 'Enbart bakgrund';
+      });
+
+      function updatePosition() {
+        const x = Number(position.value);
+        background.style.left = viewer.dataset.mode === 'camera' ? `${-x / 1600 * 100}%` : '';
+        readout.value = `x ${x}–${x + 1600}`;
+        position.setAttribute('aria-valuetext', `x ${x} till ${x + 1600}`);
+      }
+
+      function setMode(camera) {
+        viewer.dataset.mode = camera ? 'camera' : 'overview';
+        overviewButton.setAttribute('aria-pressed', String(!camera));
+        cameraButton.setAttribute('aria-pressed', String(camera));
+        controls.hidden = !camera;
+        viewLabel.textContent = camera ? 'Kameravy · 1600 × 900 · y 100–1000' : 'Hela panoramat · 3200 × 1100';
+        updatePosition();
+      }
+
+      overviewButton.addEventListener('click', () => setMode(false));
+      cameraButton.addEventListener('click', () => setMode(true));
+      position.addEventListener('input', updatePosition);
+      updatePosition();
+    </script>
+  </body>
+</html>

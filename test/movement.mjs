@@ -21,7 +21,7 @@ function standOn(player, platform = ground) {
   player.nextJumpAt = 0;
 }
 
-const game = new Game({ clock: () => clock, rng: () => 1 });
+const game = new Game({ clock: () => clock, rng: () => 1, layout: MAP });
 const player = game.addPlayer('Mover', 'cleo');
 
 standOn(player);

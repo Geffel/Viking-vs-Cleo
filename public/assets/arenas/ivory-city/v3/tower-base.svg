@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="180" viewBox="0 0 200 180" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="wall" x2="1" y2="0"><stop stop-color="#a89a84"/><stop offset=".15" stop-color="#dfceb0"/><stop offset=".5" stop-color="#c6b599"/><stop offset="1" stop-color="#9e937e"/></linearGradient>
+    <clipPath id="body"><path d="M5 0H195V180H142V113Q100 43 58 113V180H5Z"/></clipPath>
+    <filter id="weathered" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".18 .24" numOctaves="3" seed="32"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer result="grain"><feFuncR type="linear" slope=".35" intercept=".8"/><feFuncG type="linear" slope=".35" intercept=".8"/><feFuncB type="linear" slope=".35" intercept=".8"/><feFuncA type="linear" slope="0" intercept="1"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" in2="grain" mode="multiply"/>
+      <feComposite in2="SourceAlpha" operator="in"/>
+    </filter>
+  </defs>
+  <g filter="url(#weathered)">
+  <path d="M5 0H195V180H142V113Q100 43 58 113V180H5Z" fill="url(#wall)" stroke="#8d806c"/>
+  <g clip-path="url(#body)" fill="none" stroke="#96836b" stroke-width="1.5">
+    <path d="M0 26H200M0 54H200M0 82H200M0 110H200M0 138H200M0 166H200M52 0V26M124 0V26M26 26V54M91 26V54M168 26V54M59 54V82M137 54V82M31 82V110M164 82V110M30 110V138M172 110V138M30 138V166M168 138V166"/>
+    <path d="M0 28H200M0 56H200M0 84H200M0 112H200M0 140H200M0 168H200" stroke="#e5d6b8" stroke-width="1"/>
+  </g>
+  <path d="M55 180V113Q100 34 145 113V180" fill="none" stroke="#9b8c73" stroke-width="12"/>
+  <path d="M54 180V113Q100 33 146 113V180" fill="none" stroke="#d5c6a9" stroke-width="8"/>
+  <g stroke="#8d7a64" fill="none"><path d="m63 98-8-7m22-9-5-9m28 0v-12m23 21 5-9m10 25 8-7M49 139h11M140 139h11"/></g>
+  <path d="M2 169H47V180H2ZM153 169H198V180H153Z" fill="#b2a68a" stroke="#8f846e"/>
+  <path d="M8 155 18 153 23 161 35 159 43 168H7ZM158 164 169 157 177 161 184 154 193 159 194 171H157Z" fill="#7e8756" opacity=".8"/>
+  </g>
+</svg>

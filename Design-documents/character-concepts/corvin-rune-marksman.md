@@ -1,25 +1,29 @@
 # Corvin: runskytten
 
-> Status: Komplett designförslag. Inte godkänt för implementation.
+> Status: Implementerad i en separat Corvin-modul. Se
+> [implementation och verifiering](../../docs/development/CORVIN_IMPLEMENTATION.md).
 >
 > Datum: 29 november 2026.
 >
-> Föreslaget fighter-ID: `corvin`.
+> Fighter-ID: `corvin`. Implementation verifierad 4 december 2026.
 
-Corvin är en manlig distansfighter som använder tre fysiska runbultar. Varje
+Corvin är en manlig distansfighter som använder fem fysiska runbultar. Varje
 avfyrad bult blir kvar i världen eller i motståndaren tills Corvin kallar
 tillbaka den. Returvägen kan skada fiender. Spelstilen handlar därför om att
 skapa bra linjer från flera positioner, förflytta sig och sedan få bultarna att
 korsa motståndarna på vägen hem.
 
 Han är inte en traditionell skytt med obegränsad ammunition. En spelare som
-skjuter alla tre bultar utan en plan blir tillfälligt ofarlig på distans. En
+skjuter alla fem bultar utan en plan blir tillfälligt ofarlig på distans. En
 spelare som placerar dem med avsikt kan däremot hota från två håll samtidigt.
 
 ![Konceptbild av Corvin med trekamrat runarmborst](../../source-images/concepts/corvin/corvin-rune-marksman-concept-v1.png)
 
 Konceptbild:
 [Corvin runskytt version 1](../../source-images/concepts/corvin/corvin-rune-marksman-concept-v1.png).
+
+Godkänd pixelvariant:
+[Corvin pixel version 1](../../source-images/concepts/corvin/corvin-rune-marksman-pixel-v1.png).
 
 ## Designmål
 
@@ -63,18 +67,18 @@ Corvin ska vara sårbar när en motståndare väl kommer nära. Hans räddning �
 att ha planerat en Boltstep, inte att tåla skada eller trycka på en fristående
 flyktknapp.
 
-## Kärnmekanik: Threefold Chamber
+## Kärnmekanik: Five-bolt Chamber
 
-Armborstets kammare innehåller **tre runbultar**. HUD och vapnets tre cyanruna
-visar samma resurs.
+Armborstets kammare innehåller **fem runbultar**. HUD och vapnets fem ritade
+cyanrunor visar samma resurs.
 
 Varje bult befinner sig i exakt ett av följande lägen:
 
 1. **Loaded** – kan avfyras.
-2. **Lodged** – sitter i terräng, i sin slutpunkt eller i en levande fiende.
+2. **Lodged** – sitter på marken eller i en levande fiende.
 3. **Returning** – färdas tillbaka till Corvin.
 
-Quick Bolt och Threading Shot förbrukar en laddad bult. En förmåga som behöver
+Quick Shot, Viper Bolt och Threading Shot förbrukar en laddad bult. En attack som behöver
 en bult avvisas utan cooldown om magasinet är tomt.
 
 En utplacerad bult återvänder automatiskt och ofarligt efter **7,5 sekunder**.
@@ -83,7 +87,7 @@ utan ammunition. Endast Rune Recall och Constellation Break gör returvägen
 skadlig.
 
 På död, fighterbyte, rondslut eller frånkoppling tas ägda bultar och deras
-effekter bort. Corvin respawnar alltid med tre laddade bultar. Bultar kopplas
+effekter bort. Corvin respawnar alltid med fem laddade bultar. Bultar kopplas
 till spelar-ID, inte bara fighter-ID, så flera Corvin kan delta samtidigt.
 
 ## Kontroller och attacker
@@ -92,18 +96,21 @@ De engelska namnen nedan är den föreslagna UI-texten.
 
 | Standard | ID | Namn | Funktion | Cooldown |
 |---|---|---|---|---:|
-| Q | `stockStrike` | Stock Strike | Kort slag med armborstkolven | Gemensam melee, 0,25 s |
+| Q | `basicBolt` | Quick Shot | Snabbt vanligt skott; räknas i combos på närstridsavstånd | Gemensam Q/E, 0,25 s |
 | E | `leverHook` | Lever Hook | Krokande slag med laddspaken | Gemensam melee, 0,25 s |
-| 1 | `quickBolt` | Quick Bolt | Snabb rak bult som stannar i första träffen | 1,25 s |
-| 2 | `threadingShot` | Threading Shot | Bult som går genom upp till två fiender | 7 s |
+| 1 | `quickBolt` | Viper Bolt | Omedelbar bult med slow | 1,25 s |
+| 2 | `threadingShot` | Threading Shot | Omedelbar bult som går genom upp till två fiender | 7 s |
 | 3 | `runeRecall` | Rune Recall | Kallar hem alla utplacerade bultar med skadliga returvägar | 4,5 s |
 | 4 | `boltstep` | Boltstep | Flyttar Corvin till den senast placerade giltiga bulten | 11 s |
-| 5 | `constellationBreak` | Constellation Break | Sexbultsfas med gemensam slutlig retur | 60 s |
+| 5 | `constellationBreak` | Constellation Break | Åttabultsfas, 30 % snabbare rörelse och genomträngande slutretur | 60 s |
 
-### Q – Stock Strike
+### Q – Quick Shot
 
-Corvin stöter fram den förstärkta träkolven. Attacken använder spelets vanliga
-melee-räckvidd, skada, crit, backstab och combos. Den påverkar inte bultarna.
+Corvin skjuter direkt en laddad runbult med 868 pixlars räckvidd och 5–9 skada.
+Skottet delar 0,25 sekunders cooldown med E. Det ger ingen Viper-slow.
+Träffar skottet ett mål inom den vanliga närstridsytan från skottets startpunkt
+räknas det som Q i en vanlig combo. Ett skott på distans påverkar inte
+combo-kedjan. Ett missat eller blockerat närskott bryter kedjan.
 
 ### E – Lever Hook
 
@@ -111,26 +118,34 @@ Corvin sveper den krokformade laddspaken från låg till hög vinkel. Även denn
 attack använder spelets vanliga melee-regler. Kroken är visuell och drar inte
 fienden; Vikingens harpun ska förbli ensam om en omedelbar pull.
 
-Båda attackerna ingår i det befintliga combo-systemet. Combo-finishers får
-egna poser, men inga Corvin-specifika multiplikatorer eller följdeffekter.
+En Q-träff från närstridsavstånd och E ingår i det befintliga combo-systemet.
+Combo-finishers får egna poser, men inga Corvin-specifika multiplikatorer eller
+följdeffekter.
 
 ## Förmågor
 
-### 1 – Quick Bolt
+### 1 – Viper Bolt
 
 Corvin avfyrar en snabb bult rakt i den riktning han tittar.
 
 - Förbrukar en laddad bult.
-- Räckvidd: **620 pixlar**.
-- Projektiltid till maxräckvidd: cirka **0,45 sekunder**.
+- Aktivering: **omedelbar**, utan upptakt.
+- Räckvidd: **868 pixlar**.
+- Projektiltid till maxräckvidd: cirka **0,63 sekunder**.
 - Skada: **14–18**.
-- Knockback: lätt, främst horisontell.
+- Knockback: cirka **120 pixlar** bakåt, visuellt ungefär **3 meter**, över
+  **0,25 sekunder** med mjuk inbromsning (`knockbackX: 16`, `knockbackY: -1`).
+  Rörelseknappar och slow bromsar inte bort knuffen. Arenakanten begränsar
+  sträckan; en ny knuff, pull, Blink eller dash/charge kan ersätta den.
+- Vid träff på en fiende sänks målets rörelsefart med **40 % i 5 sekunder**
+  (`speedMul: 0.6`). En ny Viper Bolt-träff förlänger effekten till 5 sekunder
+  från den senaste träffen; slow-effekter staplas inte.
 - Stannar vid första fiende eller solida terrängyta.
 - Vid fiendeträff sitter bulten kvar i målet och följer dess auktoritativa
   position tills den återvänder eller målet dör.
-- Vid miss stannar den som en svävande runpunkt vid maxräckvidd.
+- Vid miss faller den till närmaste markyta under slutpunkten.
 
-Om bultens bärare dör faller bulten till dödspositionen och förblir giltig för
+Om bultens bärare dör faller bulten till marken vid dödspositionen och förblir giltig för
 Recall och Boltstep. Den ger aldrig fortlöpande skada medan den sitter fast.
 
 ### 2 – Threading Shot
@@ -138,12 +153,15 @@ Recall och Boltstep. Den ger aldrig fortlöpande skada medan den sitter fast.
 Corvin överladdar en bult och skjuter den rakt genom en rad av fiender.
 
 - Förbrukar en laddad bult.
-- Räckvidd: **760 pixlar**.
-- Projektiltid till maxräckvidd: cirka **0,6 sekunder**.
+- Aktivering: **omedelbar**, utan upptakt.
+- Räckvidd: **1 064 pixlar**.
+- Projektiltid till maxräckvidd: cirka **0,84 sekunder**.
+- Utseende: cirka en tredjedel större bult under flykten, ett bredare cyanvitt
+  energispår samt tydligare mynningsblixt och cyan träffeffekt.
 - Träffar högst två olika fiender.
 - Skada: **11–15 per träffad fiende**.
 - Samma fiende kan bara träffas en gång av skottet.
-- Bulten stannar i första solida terrängytan eller vid maxräckvidd.
+- Bulten faller till marken vid första solida terrängytan eller maxräckvidden.
 - Ingen knockback; poängen är att skapa en lång, användbar returlinje.
 
 Threading Shot går genom spelare men inte genom Cleos Power Shield eller
@@ -158,6 +176,7 @@ raka linjer från sina aktuella positioner.
 - Kräver minst en `Lodged`-bult; annars avvisas kastet utan cooldown.
 - Aktivering: **0,18 sekunders** tydlig armgest och ljudvarning.
 - Returbultarna går genom terräng men kolliderar med fiender och skydd.
+- Recall har ingen räckviddsgräns; alla egna utplacerade bultar kan kallas hem.
 - Skada: **8–11 per bult**.
 - Varje bult kan träffa varje fiende högst en gång.
 - En fiende som bär en bult tar **5 skada** när bulten lossnar. Detta ersätter,
@@ -165,7 +184,7 @@ raka linjer från sina aktuella positioner.
 - Ingen crit, backstab, stun eller knockback på returskadan.
 - En bult som når Corvin blir omedelbart `Loaded`.
 
-Det möjliga grundtaket mot ett och samma mål är 33 skada från tre bra
+Det möjliga grundtaket mot ett och samma mål är 55 skada från fem bra
 returlinjer. Motståndaren kan minska det genom att byta plattform, gå runt
 Corvin eller blockera en bult.
 
@@ -177,7 +196,7 @@ nytt Recall kan inte aktiveras medan en tidigare returbult fortfarande färdas.
 Corvin löser upp sig i cyan runenergi och byggs upp intill en utplacerad bult.
 Detta är hans enda specialförflyttning.
 
-- Väljer den **senast placerade** giltiga bulten inom **520 pixlar**.
+- Väljer den **senast placerade** giltiga bulten inom **1 560 pixlar**.
 - Den valda bulten markeras för Corvin redan innan knappen trycks.
 - Teleporten sker efter **0,22 sekunders** upptakt.
 - Corvin placeras på närmaste fria ståyta inom 48 pixlar från bulten.
@@ -201,10 +220,11 @@ Ultin förstärker kärnloopen i stället för att ersätta den.
 #### Aktivering
 
 - Alla fysiska bultar snappar först tillbaka ofarligt och magasinet fylls.
-- Tre spektralbultar läggs till, så Corvin har **sex skott** totalt.
+- Tre spektralbultar läggs till, så Corvin har **åtta skott** totalt.
 - Aktiveringslås: **0,35 sekunder**.
 - Fasen varar i **7 sekunder**.
-- Quick Bolt och Threading Shot använder de sex bultarna med sina vanliga
+- Rörelsehastigheten ökar med **30 %** under fasen.
+- Quick Shot, Viper Bolt och Threading Shot använder de åtta bultarna med sina vanliga
   skador och cooldowns.
 - Rune Recall är låst under fasen. Boltstep kan användas och offrar då en av
   de möjliga slutlinjerna.
@@ -217,10 +237,12 @@ spelaren inte gör det utlöses Break automatiskt när tiden tar slut.
 - Alla utplacerade fysiska och spektrala bultar får en **0,25 sekunders** stark
   cyan varning och återvänder samtidigt.
 - Skada: **10–14 per returträff**.
-- Varje fiende kan ta skada av högst **tre** returbultar, alltså högst 42
-  returskada före generella skadebuffar.
+- Varje bult går genom alla fiender på returvägen och varje fiende kan träffas
+  av alla bultarna. Samma bult kan bara träffa samma fiende en gång.
+- För varje fiende en bult passerat minskar den bultens följande träffskada
+  med **30 %**: 100 %, 70 %, 49 % och så vidare.
 - Break kan inte göra crit eller backstab och ger ingen knockback.
-- Efter Break är de tre fysiska bultarna laddade och spektralbultarna upplöses.
+- Efter Break är de fem fysiska bultarna laddade och spektralbultarna upplöses.
 
 Stun avbryter inte själva sjusekundersfasen men hindrar Corvin från att skjuta
 medan han är bedövad. Om Corvin dör upphör fasen utan Break-skada. Det förhindrar
@@ -228,14 +250,14 @@ en svårläst eliminering efter hans död.
 
 ## Spelloop
 
-1. Placera en Quick Bolt i en fiende eller bakom striden.
+1. Skjut vanliga Q-skott och placera en Viper Bolt i en fiende eller bakom striden.
 2. Använd Threading Shot när två motståndare står på samma höjd.
 3. Byt plattform eller sida så att bultarna och Corvin bildar korsande linjer.
 4. Använd Rune Recall när fienden hamnar mellan ankaren och Corvin.
 5. Behåll gärna en bult som reträttpunkt för Boltstep i stället för att alltid
    maximera Recall-skadan.
 6. Under Constellation Break: sprid bultarna, tvinga fram rörelse och välj
-   manuellt Break när högst tre riktigt bra linjer finns. Fler skott är inte
+   manuellt Break när flera riktigt bra linjer finns. Fler skott är inte
    automatiskt bättre än bättre vinklar.
 
 Det centrala beslutet är alltså **skada nu, returskada senare eller säker
@@ -277,26 +299,30 @@ projektiltid och tydliga spår.
 - Cleos Power Shield blockerar en utgående eller återvändande bults skada och
   förbrukar en sköldladdning. Bulten fortsätter hem vid Recall.
 - Kaidas Deflect kan avvärja en bult under pareringsfönstret. Bultens ägarskap
-  byts inte; avvärjningen nekar skadan och bulten faller vid kontaktpunkten.
+  som ammunition byts inte; bulten skickas tillbaka mot angriparen och dess
+  skada och träffeffekt tillskrivs Kaida och Deflect. Det gäller även Recall,
+  lossningsskada och Break. Bulten kan sedan laddas om hos sin ursprungliga ägare.
 - Dioras barriär absorberar skada genom det vanliga skadesystemet.
 - Areaattacker förstör inte bultar. Bara ägarens livscykel eller timers flyttar
   dem mellan resurstillstånden.
 
 ### Skademodifierare
 
-- Utgående Quick Bolt och Threading Shot följer spelets vanliga crit,
+- Utgående Viper Bolt och Threading Shot följer spelets vanliga crit,
   backstab, mushrooms och powerup-regler.
 - Rune Recall, lossningsskada och Break kan inte critta eller få
   backstab-multiplikator. Generella aktiva skadebuffar får däremot påverka dem.
 - Varje faktisk skadeträff skickar ett generiskt ability-hit-event med rätt
   ability-ID. Flerskott får inte räknas som en enda träff i statistiken.
 - En eliminering tillskrivs den Corvin som äger bulten, även om bulten
-  avfyrades före en teleport eller retur.
+  avfyrades före en teleport eller retur. Efter Deflect tillskrivs den i
+  stället den fighter som senast avvärjde bulten.
 
 ### Avbrott och livscykel
 
-- Stun och pull avbryter upptakten för Quick Bolt, Threading Shot, Recall och
-  Boltstep innan projektilen eller förflyttningen skapats.
+- Stun och pull avbryter upptakten för Recall och Boltstep innan returen eller
+  förflyttningen skapats. Viper Bolt och Threading Shot saknar upptakt men kan
+  inte aktiveras medan Corvin är stunned eller dragen.
 - Ett avbrutet kast får **35 procent av förmågans ordinarie cooldown**, avrundat
   till närmaste 50 ms. Ingen ammunition förbrukas.
 - Redan avfyrade och återvändande bultar fortsätter efter att Corvin blir
@@ -342,19 +368,26 @@ bultarnas ägarmarkör. Runenergin förblir cyan så att förmågetypen känns i
 
 Armborstet är ett fantasiarmborst, inte ett gevär. Silhuetten måste alltid visa
 båge, sträng, kort trästock och den krokade laddspaken. En cylindrisk
-runkammare visar exakt tre cyan symboler i normalläget.
+runkammare visar fem ritade cyan symboler i normalläget. Källspriten har tre
+äldre symboler som maskas innan de fem aktuella tillståndsmarkörerna ritas.
 
 Alla källsprites produceras vända åt höger. Vänstervända spelbilder skapas
 genom att hela spriten speglas. Händernas placering, kammarens sida och
 siktesarmbandet får därför inte ritas om separat för vänstervy.
 
 Under Constellation Break ska tre spektralbultar visas som separata
-effektobjekt runt kammaren; vapnets fysiska modell ska inte plötsligt få sex
+effektobjekt runt kammaren; vapnets fysiska modell ska inte plötsligt få åtta
 permanenta fack.
 
 ## Effekter och läsbarhet
 
 - Fysisk bult: mörk kärna, mässingsspets och en cyan rombformad svansruna.
+- Viper Bolt: grön venom-beläggning på spetsen och ett kort grönt spår med
+  några små partiklar under utresan och efter Deflect. Svansrunan är fortsatt
+  cyan. Ikonen visar samma gröna spets och gröna fartstreck.
+- Viper-träff: målet får en svag grön ton, en diskret streckad grön fotring
+  och några stigande gröna partiklar medan Viper-slowen varar. Effekten tonar
+  bort mot slutet. Detta är visuell markering, utan extra giftskada.
 - Allierad Corvin-bult: dämpad cyan med en liten lagfärgad ring.
 - Fientlig bult: cyan kärna plus rödbruten taggig yttermarkör; information får
   inte kommuniceras enbart med färg.
@@ -372,10 +405,10 @@ Effekterna ska förbli läsbara när fyra lokala spelare använder samma skärm.
 
 ## HUD och information
 
-- Tre romber ovanför förmågeraden visar de fysiska bultarna.
+- Fem romber ovanför förmågeraden visar de fysiska bultarna.
 - Fylld romb = Loaded, kontur = Lodged, animerad pil = Returning.
 - Under ultin visas tre mindre, stjärnformade spektralmarkörer bredvid dem.
-- Quick Bolt och Threading Shot blir visuellt otillgängliga vid noll laddade
+- Quick Shot, Viper Bolt och Threading Shot blir visuellt otillgängliga vid noll laddade
   bultar men visar sin ordinarie cooldown separat.
 - Rune Recall visar antalet möjliga returlinjer, exempelvis `RECALL ×2`.
 - Boltstep-ikonen visar ett litet ankare när en säker destination finns och ett
@@ -384,8 +417,8 @@ Effekterna ska förbli läsbara när fyra lokala spelare använder samma skärm.
 
 Lobby- och infosidetext:
 
-> Fire three reusable rune bolts, reposition, then call them home through your
-> enemies. Every shot is also an escape route or a future line of attack.
+> Fire five reusable rune bolts with Q, 1 or 2. At close range, Q and E form
+> combos. Reposition, then call your bolts home through enemies.
 
 ## Animationer
 
@@ -396,10 +429,10 @@ Lobby- och infosidetext:
 | Idle | Stabil tvåhandsfattning, svag cyan kammarpuls |
 | Run | Vapnet nära kroppen, inga handbyten |
 | Jump / fall | Separata tydliga silhuetter med vapnet framför kroppen |
-| Stock Strike | Kort rak kolvstöt |
+| Quick Shot | Delad avfyrningspose med kort återhämtning |
 | Lever Hook | Lågt till högt kroksvep |
 | Shared combo finishers | Crusher, Flurry, Skyfall och Executioner |
-| Fire | Delad grundpose för Quick Bolt och Threading Shot |
+| Fire | Delad grundpose för Quick Shot, Viper Bolt och Threading Shot |
 | Recall | Vänster siktesarmband slås mot vapnets kammare |
 | Boltstep out / in | Två korta poser som effekten kan läggas över |
 | Ultimate activate | Kammaren öppnas, tre spektralbultar frigörs |
@@ -424,7 +457,7 @@ public/assets/corvin/
   audio/
 ```
 
-Manifestet behöver minst idle, run, jump, fall, två melee, fyra combo-finishers,
+Manifestet behöver minst idle, run, jump, fall, en melee, en avfyrningspose, fyra combo-finishers,
 fire, recall, boltstep-out, boltstep-in, ultimate-activate, ultimate-break,
 hurt, stun, KO och victory. Baslinje, beskärning, alfa och högervänd orientering
 ska valideras i webbläsare, inte bara genom filkontroll.
@@ -441,7 +474,7 @@ Rösten är varm baryton med lågmäld humor.
 - Eliminering: “Exactly where I left it.”
 
 Ljudpaletten består av mekaniskt trä- och mässingsklick, kort strängslag och ren
-cyan runresonans. Quick Bolt har ett torrt avfyrningsljud. Threading Shot får
+cyan runresonans. Viper Bolt har ett torrt avfyrningsljud. Threading Shot får
 en längre ton. Recall använder tre tydligt separerbara stigande klick beroende
 på antal bultar, följt av ett mjukt kammarlås när de återkommer. Fientlig Break
 måste ha ett eget varnande ljud som hörs över vanlig strid.
@@ -453,41 +486,46 @@ ska testas. De är inte godkända balansbeslut.
 
 | Parameter | Startvärde | Primär justeringsriktning |
 |---|---:|---|
-| Fysiska bultar | 3 | Ändras helst inte; identitetsbärande |
+| Fysiska bultar | 5 | Gemensam resurs för Q, 1 och 2 |
+| Quick Shot | 5–9, 868 px | Justera om Q dominerar eller magasinet töms för fort |
 | Automatisk retur | 7,5 s | Kortare om tommagasin känns för straffande |
-| Quick Bolt skada | 14–18 | Sänk före räckvidden om poke dominerar |
-| Quick Bolt cooldown | 1,25 s | Höj om tre bultar kommer ut utan motfönster |
+| Viper Bolt skada | 14–18 | Sänk före räckvidden om poke dominerar |
+| Viper Bolt cooldown | 1,25 s | Höj om bultar kommer ut utan motfönster |
+| Viper/Threading upptakt | 0 s | Omedelbar avfyrning; projektiltiden ger motspel |
+| Viper/Threading räckvidd | 868/1 064 px | 40 % längre än ursprungskonceptet |
+| Viper Bolt slow | 40 % i 5 s | Sänk effekten eller varaktigheten om träffkedjor låser fast mål |
 | Threading Shot skada | 11–15 per mål | Sänk mål två först vid lagdominans |
 | Threading Shot cooldown | 7 s | Höj om raka lagformationer straffas för hårt |
 | Recall skada | 8–11 per bult | Sänk före projektilhastigheten; geometri ska löna sig |
 | Recall cooldown | 4,5 s | Höj om auto-return sällan används |
-| Boltstep räckvidd | 520 px | Sänk om den ersätter vanlig plattformsrörelse |
+| Boltstep räckvidd | 1 560 px | Sänk om den ersätter vanlig plattformsrörelse |
 | Boltstep cooldown | 11 s | Höj om Corvin är för säker på långt håll |
-| Ultimate fas | 7 s | Kortare om sex placeringar blir rutinmässiga |
-| Break skada | 10–14, max 3 träffar/mål | Sänk taket före varje enskild linje |
+| Ultimate fas | 7 s, +30 % rörelsefart | Kortare om åtta placeringar blir rutinmässiga |
+| Break skada | 10–14, ×0,7 per passerad fiende | Alla bultar får träffa samma mål |
 | Ultimate cooldown | 60 s | Följ övriga matchavgörande förmågor |
 
 ### Balansrisker
 
-1. **För mycket säker poke:** börja med att sänka Quick Bolt-skadan, inte att
+1. **För mycket säker poke:** börja med att sänka Viper Bolt-skadan, inte att
    göra projektilen oläsbart snabb eller kort.
 2. **Recall från skärmen utanför spelarens uppmärksamhet:** håll alla bultar
    synliga i den gemensamma världsvyn och använd förvarningen.
 3. **Boltstep som gratis engage:** lossningsskadan är låg och Corvin kommer
    fram utan skydd. Öka upptakten om offensiv teleport saknar motspel.
-4. **Ultimate i trånga lagstrider:** treträffstaket per mål ska behållas även
-   om sex linjer överlappar.
-5. **Noll ammunition känns passivt:** auto-return och normal melee finns alltid.
+4. **Ultimate i trånga lagstrider:** åtta returlinjer kan träffa samma mål;
+   testa både total skada och 30-procentigt falloff genom flera fiender.
+5. **Noll ammunition känns passivt:** auto-return och E-melee finns alltid.
    Sänk auto-returntiden innan en fristående reload läggs till.
 
 ## Implementationens systemgränser
 
-Detta avsnitt är handoff, inte genomförd kod.
+Detta avsnitt beskriver designens systemgränser. Den genomförda implementationen
+och dess verifiering dokumenteras i länken överst i dokumentet.
 
 ### Delad data
 
 - Lägg till `corvin` i `FIGHTERS`; skapa inte en separat rosterlista.
-- Lägg till båda melee-platserna och alla fem förmågorna.
+- Lägg till Q-skottet, E-melee och alla fem förmågorna.
 - Lägg balansvärden under `ABILITY_TUNING.corvin` och bygg numeriska
   beskrivningar från dem.
 - Förmåga 5 behöver tvåstegsinput: första trycket aktiverar, andra trycket
@@ -520,7 +558,7 @@ diskontinuerligt positionshopp och får inte interpoleras genom väggen.
 
 ### Bots
 
-- Performance-bot skjuter Quick Bolt när en fiende är på samma höjd.
+- Performance-bot skjuter Viper Bolt när en fiende är på samma höjd.
 - Den använder Threading Shot när två mål ligger i en smal horisontell korridor.
 - Recall används när minst en returlinje korsar en fiende, eller när magasinet
   är tomt och äldsta auto-return är mer än två sekunder bort.
@@ -548,16 +586,17 @@ Ingen databasmigration föreslås.
 
 ### Stridstester
 
-- Magasinet avvisar fjärde skottet och auto-return återställer exakt rätt bult.
-- Quick Bolt fäster vid fiende, terräng och maxräckvidd.
+- Magasinet avvisar sjätte skottet och auto-return återställer exakt rätt bult.
+- Q räknas i combos enbart på närstridsavstånd, och Viper/Threading avfyras omedelbart.
+- Viper Bolt fäster vid fiende, terräng och maxräckvidd.
 - Threading Shot träffar högst två unika fiender och stannar vid skydd/terräng.
 - Recall träffar varje fiende högst en gång per bult och dubbelträffar inte en
   bärare vid lossning.
-- Tre samtidiga bultar återvänder deterministiskt oberoende av arrayordning.
+- Samtidiga bultar återvänder deterministiskt oberoende av arrayordning.
 - Boltstep väljer senaste bult, hittar säker position och förbrukar ingen
   cooldown vid ogiltig destination.
-- Ultimate-tak på tre returträffar per mål gäller även med sex överlappande
-  linjer.
+- Åtta ultimatereturer får träffa samma mål och varje bult tappar 30 % skada
+  för varje tidigare passerad fiende. Fartbonusen upphör vid fasens slut.
 - Stun, harpun, sköld, Deflect, spawn protection, död och respawn följer
   reglerna ovan.
 - Samma-fighter-fiender och olika-fighter-allierade testas i både Team Battle
@@ -576,7 +615,7 @@ Ingen databasmigration föreslås.
 - Lobby, Training-val, HUD, info, kontroller, ability-ordning och resultatsida.
 - Manifest, alla animationstillstånd, ikoner, ljud och effekter.
 - Alfa, baslinje, högervänd källorientering, spegling och webbläsarladdning.
-- Fyra lokala Corvin med sex bultar var ska ingå i ett läsbarhets- och
+- Fyra lokala Corvin med åtta bultar var ska ingå i ett läsbarhets- och
   prestandatest.
 
 ### Regression
@@ -598,18 +637,17 @@ inte i verifieringen.
 
 ## Leveransstatus och kvarvarande checklistpunkter
 
-Detta arbete levererar endast ett designförslag och en konceptbild. Följande
-är avsiktligt **inte genomfört** och måste förbli öppet tills en separat
-implementation beställs:
+Implementationen beställdes efter att pixelvarianten godkänts. Corvin finns i
+`server/corvin.js` och är integrerad med fighterregistret, klienten, alla
+förmågor, botlogik, animationer, ikoner, ljud, profiler och statistik.
 
-- Godkännande av namn, visuell design, spelstil och startvärden.
-- Fighterregistrering, förmågekod, hooks, snapshotfält och botlogik.
-- Sprites, manifest, ikoner, ljudeffekter och UI-integration.
-- Strids-, browser-, asset-, nätverks-, läges- och profiltester.
-- Full kontroll av persistence, statistik, favoritfighter och leaderboard.
-- Körning av den fullständiga regressionssviten.
-- Produktionsuppgradering, deploy eller serveromstart.
+Verifieringen omfattar 30 grupper av Corvin-stridstester, befintliga 174
+beteendescenarier, riktiga WebSocket-sessioner, lagspel/FFA, träning,
+återanslutning, fyra lokala Corvin med 32 bultar, browser- och assetkontroller
+samt hela `npm test` med 56 godkända testgrupper inklusive smoke.
 
-Corvin ska därför inte markeras som färdig eller spelbar utifrån detta dokument
-eller konceptbilden.
+Kvarvarande arbete är längre balansering i multiplayer och eventuell visuell
+finslipning. Produktionsdriftsättning och serveromstart ingick inte i uppdraget.
+Ingen ny databasmigration behövs. Se den separata verifieringsrapporten för
+kontroller, avgränsningar och lokala granskningsbilder.
 

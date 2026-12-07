@@ -1,4 +1,4 @@
-import { ABILITIES, ABILITY_BINDS, COMBO, MELEE_ATTACKS, MELEE_BINDS, POWERUP_KINDS, TEAMS } from '/shared/constants.js';
+import { ABILITIES, ABILITY_BINDS, ABILITY_TUNING, COMBO, FIGHTERS, MELEE_ATTACKS, MELEE_BINDS, POWERUP_KINDS, TEAMS } from '/shared/constants.js';
 import { inputCap, keycapFor, onBindingsChange, padCap } from '/js/keybinds.js';
 import { abilityForPosition, moveAbility, onAbilityOrderChange, positionForAbility } from '/js/ability-layout.js';
 
@@ -13,6 +13,7 @@ const SHIELD = 'powerShield'; // raknar kvarvarande skoldar i stallet for sekund
 const WIND_STEP = 'windStep';
 const BERSERK = 'mushrooms'; // rutan glover sa lange raseriet varar
 const BATTLE_TONIC = 'battleTonic';
+const PHYSICAL_BOLTS = ABILITY_TUNING.corvin.physicalBolts;
 const HOLD_TO_EDIT_MS = 2000;
 const HOLD_MOVE_TOLERANCE = 10;
 
@@ -56,6 +57,7 @@ export class Hud {
           <div class="hud-group hud-melee">${MELEE_BINDS.map((bind) => slotMarkup(bind.slot)).join('')}</div>
         </div>
         <div class="ability-editor">
+          <div class="corvin-chamber" hidden></div>
           <div class="hud-group hud-abilities">${ABILITY_BINDS.map((bind) => `<div class="ability-socket" data-position="${bind.slot}">${slotMarkup(bind.slot)}</div>`).join('')}</div>
           <div class="ability-edit-label">Drag abilities to rearrange</div>
           <button class="ability-edit-done" type="button" hidden>Done</button>
@@ -65,6 +67,8 @@ export class Hud {
     this.shared = this.root.querySelector('.shared-hud');
     this.personal = this.root.querySelector('.personal-hud');
     this.abilityBar = this.root.querySelector('.hud-abilities');
+    this.corvinChamber = this.root.querySelector('.corvin-chamber');
+    this.corvinChamberState = '';
     this.doneButton = this.root.querySelector('.ability-edit-done');
 
     // Combo-sparet visas bara medan en kedja pagar. Markupen byggs om forst nar
@@ -85,6 +89,8 @@ export class Hud {
         sweep: el.querySelector('.sweep'),
         timer: el.querySelector('.timer'),
         storedPowerup: el.querySelector('.stored-powerup'),
+        resource: el.querySelector('.corvin-action-status'),
+        phase: el.querySelector('.corvin-phase'),
         total: 1000,
         left: 0,
         charges: 0,
@@ -159,6 +165,7 @@ export class Hud {
   setTeam(team) {
     this.exitAbilityEditMode();
     this.team = team;
+    this.corvinChamber.hidden = true;
     this.setSharedMode(false);
     const abilities = ABILITIES[team];
     const melee = MELEE_ATTACKS[team];
@@ -170,6 +177,7 @@ export class Hud {
       slot.left = 0;
       slot.charges = 0;
       slot.active = false;
+      syncCorvinAction(slot, null);
       slot.storedPowerup.hidden = true;
       slot.storedPowerup.removeAttribute('src');
       slot.el.classList.remove('raging');
@@ -233,9 +241,18 @@ export class Hud {
   /** Servern ar facit: sätt kvarvarande cooldown vid varje ognapsbild. */
   sync(me, selfCasting = false) {
     this.abilityBar.classList.toggle('diora-self-cast', selfCasting && !me?.d);
+    const chamber = this.team === 'corvin' && !me?.d ? me?.cv : null;
+    this.corvinChamber.hidden = !chamber;
+    const chamberState = chamber?.chamber.join(',') ?? '';
+    if (chamberState !== this.corvinChamberState) {
+      this.corvinChamber.innerHTML = corvinChamberPips(chamber?.chamber);
+      this.corvinChamberState = chamberState;
+    }
     for (const key of SLOT_KEYS) {
       const slot = this.slots[key];
       slot.left = me?.cd?.[key] ?? 0;
+      if (chamber) syncCorvinAction(slot, corvinActionState(slot.id, chamber));
+      else if (this.team === 'corvin') syncCorvinAction(slot, null);
       if (slot.id === SHIELD) slot.charges = me?.ps ?? 0;
       if (slot.id === WIND_STEP) slot.charges = me?.wc ?? ABILITIES.kaida.a3.charges;
       // Raseriet pagar: rutan lyser sa lange svampen sitter i.
@@ -309,7 +326,7 @@ export class Hud {
       const shielded = slot.id === SHIELD && slot.charges > 0;
       const windStep = slot.id === WIND_STEP;
       slot.el.classList.toggle('cooling', cooling);
-      slot.el.classList.toggle('ready', !cooling);
+      slot.el.classList.toggle('ready', slot.recast || (!cooling && !slot.unavailable));
 
       if (cooling) {
         const frac = slot.left / slot.total;
@@ -332,10 +349,8 @@ export class Hud {
   updateScore(score, individualScore = null) {
     if (Array.isArray(individualScore)) {
       const leader = individualScore[0] ?? null;
-      const leaderTeam = leader?.team === 'viking' ? 'viking' : leader?.team === 'cleo' ? 'cleo' : '';
       this.scoreboard?.classList.add('free-for-all');
-      this.scoreTeams.cleo?.classList.remove('cleo', 'viking');
-      if (leaderTeam) this.scoreTeams.cleo?.classList.add(leaderTeam);
+      this.scoreTeams.cleo?.style.setProperty('color', FIGHTERS[leader?.team]?.color ?? 'inherit');
       if (this.scoreTeams.viking) this.scoreTeams.viking.hidden = true;
       this.scoreLabels.cleo.textContent = leader ? `Leader · ${leader.name}` : 'Leader';
       this.score.cleo.textContent = leader?.kills ?? 0;
@@ -346,8 +361,7 @@ export class Hud {
       return;
     }
     this.scoreboard?.classList.remove('free-for-all');
-    this.scoreTeams.cleo?.classList.remove('viking');
-    this.scoreTeams.cleo?.classList.add('cleo');
+    this.scoreTeams.cleo?.style.removeProperty('color');
     this.scoreTeams.cleo?.removeAttribute('aria-label');
     if (this.scoreTeams.viking) this.scoreTeams.viking.hidden = false;
     this.scoreLabels.cleo.textContent = 'Team 1';
@@ -384,7 +398,7 @@ export class Hud {
 
     const byId = new Map(players.map((player) => [player.i, player]));
     let anySelfCasting = false;
-    this.shared.innerHTML = seats
+    const markup = seats
       .map((seat) => {
         const p = byId.get(Number(seat.playerId) || 0);
         const team = p?.tm ?? seat.character ?? '';
@@ -393,14 +407,21 @@ export class Hud {
         anySelfCasting ||= selfCasting;
         const actions = sharedActionsMarkup(team, p, seat);
         const combo = sharedComboMarkup(p, seat);
+        const chamber = team === 'corvin' && !dead && p?.cv
+          ? `<span class="corvin-chamber">${corvinChamberPips(p.cv.chamber)}</span>` : '';
         return `
           <div class="shared-seat-strip ${escapeHtml(team)}${dead ? ' dead' : ''}${selfCasting ? ' diora-self-cast' : ''}">
             <span class="shared-seat-id">${escapeHtml(seat.id)}</span>
             ${actions}
+            ${chamber}
             ${combo}
           </div>`;
       })
       .join('');
+    if (markup !== this.sharedMarkup) {
+      this.shared.innerHTML = markup;
+      this.sharedMarkup = markup;
+    }
     this.shared.classList.toggle('diora-self-cast', anySelfCasting);
   }
 
@@ -633,19 +654,22 @@ function sharedActionMarkup(info, slot, player, seat, kind, team, keySlot = slot
   const frac = Math.max(0, Math.min(1, left / total));
   const windStep = info.id === WIND_STEP;
   const charges = windStep ? Math.max(0, Number(player?.wc ?? info.charges) || 0) : info.id === SHIELD ? Math.max(0, Number(player?.ps) || 0) : 0;
-  const active = (info.id === BERSERK && (Number(player?.bz) || 0) > 0) || (info.id === 'sunFire' && (Number(player?.sf) || 0) > 0);
+  const resource = corvinActionState(info.id, !player?.d && player?.cv);
+  const active = resource?.phase > 0 || (info.id === BERSERK && (Number(player?.bz) || 0) > 0) || (info.id === 'sunFire' && (Number(player?.sf) || 0) > 0);
   const cooling = left > 0;
-  const ready = !!player && !player.d && !cooling;
+  const ready = !!player && !player.d && (resource?.recast || (!cooling && !resource?.unavailable));
   const key = sharedInputCap(seat, keySlot);
   const status = windStep ? String(charges) : charges > 0 ? String(charges) : cooling && kind !== 'melee' ? formatSeconds(left) : '';
   const img = sharedActionIcon(team, slot, info);
   const stored = info.id === BATTLE_TONIC ? POWERUP_KINDS[player?.dpu] : null;
-  const title = `${key} - ${info.name}${windStep ? ` (${charges}/${info.charges} charges${left > 0 ? `, next in ${formatSeconds(left)}s` : ''})` : charges > 0 ? ` (${charges} shield${charges === 1 ? '' : 's'})` : cooling ? ` (${formatSeconds(left)}s)` : ready ? ' (ready)' : ''}`;
+  const title = `${key} - ${info.name}${windStep ? ` (${charges}/${info.charges} charges${left > 0 ? `, next in ${formatSeconds(left)}s` : ''})` : charges > 0 ? ` (${charges} shield${charges === 1 ? '' : 's'})` : cooling ? ` (${formatSeconds(left)}s)` : ready ? ' (ready)' : ''}${resource?.label ? ` · ${resource.label}` : ''}`;
   const classes = ['shared-action', kind];
   if (cooling) classes.push('cooling');
   if (ready) classes.push('ready');
   if (charges > 0 || windStep) classes.push('charged');
   if (active) classes.push('active');
+  if (resource?.unavailable) classes.push('corvin-unavailable');
+  if (resource?.recast) classes.push('corvin-recast');
 
   return `
     <span class="${classes.join(' ')}" style="--deg:${(frac * 360).toFixed(1)}deg" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}">
@@ -656,6 +680,8 @@ function sharedActionMarkup(info, slot, player, seat, kind, team, keySlot = slot
       ${stored ? `<img class="shared-stored-powerup" src="${escapeHtml(stored.sprite)}" alt="Stored ${escapeHtml(player.dpu)} powerup" />` : ''}
       <span class="shared-action-key">${escapeHtml(key)}</span>
       ${status ? `<span class="shared-action-timer">${escapeHtml(status)}</span>` : ''}
+      ${resource?.mark ? `<span class="corvin-action-status" aria-hidden="true">${escapeHtml(resource.compactMark ?? resource.mark)}</span>` : ''}
+      ${resource?.phase ? `<span class="corvin-phase" style="--phase-deg:${resource.phase}deg" aria-hidden="true"></span>` : ''}
     </span>`;
 }
 
@@ -749,11 +775,54 @@ function labelFor(id) {
 }
 
 function characterName(team) {
-  if (team === 'kaida') return 'Kaida';
-  if (team === 'diora') return 'Diora';
-  if (team === 'cleo') return 'Cleo';
-  if (team === 'viking') return 'Viking';
-  return 'Local';
+  return FIGHTERS[team]?.name ?? 'Local';
+}
+
+function corvinChamberPips(chamber = []) {
+  return chamber.map((state, index) => {
+    const type = index < PHYSICAL_BOLTS ? 'physical' : 'spectral';
+    const slot = type === 'physical' ? index : index - PHYSICAL_BOLTS;
+    const label = `${type === 'physical' ? 'Rune' : 'Spectral'} bolt ${slot + 1} · ${state}`;
+    return `<span class="corvin-pip ${type} ${escapeHtml(state)}" role="img" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${state === 'returning' ? '↶' : ''}</span>`;
+  }).join('');
+}
+
+function corvinActionState(id, chamber) {
+  if (!chamber) return null;
+  switch (id) {
+    case 'basicBolt':
+    case 'quickBolt':
+    case 'threadingShot':
+      return chamber.chamber.includes('loaded') ? null : { unavailable: true, label: 'No loaded bolts' };
+    case 'runeRecall':
+      return { unavailable: !chamber.recallReady, mark: `Recall ×${chamber.recallCount}`, compactMark: `×${chamber.recallCount}`, label: `${chamber.recallCount} return lines` };
+    case 'boltstep':
+      return { unavailable: !chamber.anchorSafe, mark: chamber.anchorSafe ? '⚓︎' : chamber.anchorId ? '×' : '', label: chamber.anchorSafe ? 'Safe anchor' : chamber.anchorId ? 'Unsafe anchor' : 'No anchor in range' };
+    case 'constellationBreak':
+      if (chamber.ultMs <= 0) return null;
+      return {
+        phase: Math.min(360, Math.max(0, chamber.ultMs / ABILITY_TUNING.corvin.constellationBreak.durationMs * 360)),
+        recast: chamber.canBreak,
+        mark: chamber.canBreak ? 'Break' : '',
+        label: chamber.canBreak ? 'Press again for Break' : 'Constellation active',
+      };
+    default:
+      return null;
+  }
+}
+
+function syncCorvinAction(slot, resource) {
+  const mark = resource?.mark ?? '';
+  slot.recast = !!resource?.recast;
+  slot.unavailable = !!resource?.unavailable;
+  slot.el.classList.toggle('corvin-unavailable', slot.unavailable);
+  slot.el.classList.toggle('corvin-recast', slot.recast);
+  slot.resource.hidden = !mark;
+  if (slot.resource.textContent !== mark) slot.resource.textContent = mark;
+  slot.phase.hidden = !resource?.phase;
+  if (resource?.phase) slot.phase.style.setProperty('--phase-deg', `${resource.phase}deg`);
+  const label = `${slot.name} - ${slot.desc}${resource?.label ? ` · ${resource.label}` : ''}`;
+  if (slot.el.getAttribute('aria-label') !== label) slot.el.setAttribute('aria-label', label);
 }
 
 function formatSeconds(ms) {
@@ -774,5 +843,7 @@ function slotMarkup(slot) {
       <img class="stored-powerup" alt="" hidden />
       <div class="key"></div>
       <div class="timer"></div>
+      <span class="corvin-action-status" aria-hidden="true" hidden></span>
+      <span class="corvin-phase" aria-hidden="true" hidden></span>
     </div>`;
 }

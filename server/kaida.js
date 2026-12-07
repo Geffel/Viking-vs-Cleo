@@ -23,6 +23,7 @@ export function useKaida(g, p, id, t) {
       x, y, px: x, py: y, sx: x, sy: y, vx: p.facing * ability.speed, vy: 0,
       f: p.facing, angle: 0, born: t, lifeMs: ability.lifeMs, maxRange: ability.maxRange,
       w: ability.w, h: ability.h, damageMin: ability.damageMin, damageMax: ability.damageMax,
+      damageMul: cfg.abilityDamageMul,
       knockbackX: ability.knockbackX, knockbackY: ability.knockbackY, rotationSpeed: 0,
     });
   } else if (id === 'deflect') {
@@ -39,21 +40,26 @@ export function useKaida(g, p, id, t) {
 
 function hit(g, p, target, t, min, max, kx, ky, id) {
   if (target.dead || !g.isEnemy(p, target)) return;
-  g.damage(target, p, g.rollDamage(min, max), kx, ky, t, { cause: id, abilityId: id });
+  const amount = Math.round(g.rollDamage(min, max) * cfg.abilityDamageMul);
+  g.damage(target, p, amount, kx, ky, t, { cause: id, abilityId: id });
 }
 
 export function parryKaida(g, target, source, t, meta) {
   const s = target.kaida;
   const ability = cfg.deflect;
   if (!s || s.id !== 'deflect' || t >= s.parryUntil || t < target.stunnedUntil || t < target.pulledUntil || t < target.uppercutLaunchUntil || !g.isEnemy(target, source)) return false;
-  const cause = meta.abilityId ?? meta.cause;
+  const cause = meta.cause ?? meta.abilityId;
   if (!ability.blockableCauses.includes(cause)) return false;
-  if ((source.x - target.x) * s.facing < -PLAYER.w) return false;
+  const fromBehind = meta.incomingX === undefined
+    ? (source.x - target.x) * s.facing < -PLAYER.w
+    : meta.incomingX * s.facing > 0;
+  if (fromBehind) return false;
   s.parryUntil = 0;
   s.frame = 2;
   s.until = t + ability.recoveryMs;
   s.success = true;
   g.fx.push({ k: 'kaida_deflect', id: target.id, x: target.x + PLAYER.w / 2, y: target.y + PLAYER.h / 2, f: s.facing, team: target.team });
+  meta.reflect?.(target);
   if (Math.hypot(source.x - target.x, source.y - target.y) < ability.counterRange) {
     g.stun(source, ability.stunMs, t, { source: target, cause: 'deflect' });
     hit(g, target, source, t, ability.damageMin, ability.damageMax, s.facing * ability.knockbackX, ability.knockbackY, 'deflect');

@@ -89,6 +89,7 @@ try {
     assert.equal(profile.achievements.unlocked.first_blood, 9);
     profile.teamPlayMs.diora = 400;
     profile.teamPlayMs.future_fighter = 500;
+    profile.teamPlayMs.corvin = 600;
     db.replaceSnapshot(snapshot);
     assert.equal(db.verify(snapshot).ok, true);
     const wrongTimes = structuredClone(snapshot);
@@ -99,8 +100,8 @@ try {
     db = new SqliteProfileDatabase(file);
     assert.equal(db.db.prepare("SELECT value FROM schema_meta WHERE key='schema_version'").get().value, '5');
     assert.deepEqual(db.load().profiles[0].teamPlayMs, profile.teamPlayMs,
-      'migration is idempotent; Diora and unknown future IDs survive reopen');
-    assert.equal(favoriteCharacter(db.load().profiles[0].teamPlayMs), 'Diora');
+      'migration is idempotent; Corvin, Diora and unknown future IDs survive reopen');
+    assert.equal(favoriteCharacter(db.load().profiles[0].teamPlayMs), 'Corvin');
     db.close();
   }
 

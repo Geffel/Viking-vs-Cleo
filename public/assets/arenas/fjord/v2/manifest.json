@@ -1,0 +1,120 @@
+{
+  "version": 2,
+  "source": "source-images/environments/terrain-v2/fjord.png",
+  "sprites": {
+    "ground": {
+      "width": 768,
+      "height": 224,
+      "walkX": 0,
+      "walkY": 4,
+      "walkW": 768,
+      "ground": true,
+      "crop": {
+        "left": 56,
+        "top": 115,
+        "width": 519,
+        "height": 132
+      },
+      "asset": "/assets/arenas/fjord/v2/ground.png"
+    },
+    "quay-ground": {
+      "width": 768,
+      "height": 224,
+      "walkX": 0,
+      "walkY": 4,
+      "walkW": 768,
+      "ground": true,
+      "crop": {
+        "left": 675,
+        "top": 112,
+        "width": 522,
+        "height": 161
+      },
+      "asset": "/assets/arenas/fjord/v2/quay-ground.png"
+    },
+    "walkway": {
+      "width": 555,
+      "height": 130,
+      "walkX": 5,
+      "walkY": 3,
+      "walkW": 546,
+      "crop": {
+        "left": 37,
+        "top": 418,
+        "width": 555,
+        "height": 130
+      },
+      "asset": "/assets/arenas/fjord/v2/walkway.png"
+    },
+    "ice-shelf": {
+      "width": 451,
+      "height": 187,
+      "walkX": 9,
+      "walkY": 3,
+      "walkW": 434,
+      "crop": {
+        "left": 709,
+        "top": 388,
+        "width": 451,
+        "height": 187
+      },
+      "asset": "/assets/arenas/fjord/v2/ice-shelf.png"
+    },
+    "rock": {
+      "width": 531,
+      "height": 255,
+      "walkX": 123,
+      "walkY": 3,
+      "walkW": 294,
+      "crop": {
+        "left": 48,
+        "top": 650,
+        "width": 531,
+        "height": 255
+      },
+      "asset": "/assets/arenas/fjord/v2/rock.png"
+    },
+    "arch": {
+      "width": 556,
+      "height": 253,
+      "walkX": 8,
+      "walkY": 3,
+      "walkW": 542,
+      "crop": {
+        "left": 658,
+        "top": 651,
+        "width": 556,
+        "height": 253
+      },
+      "asset": "/assets/arenas/fjord/v2/arch.png"
+    },
+    "ship-deck": {
+      "width": 573,
+      "height": 135,
+      "walkX": 6,
+      "walkY": 3,
+      "walkW": 563,
+      "crop": {
+        "left": 28,
+        "top": 1020,
+        "width": 573,
+        "height": 135
+      },
+      "asset": "/assets/arenas/fjord/v2/ship-deck.png"
+    },
+    "rune": {
+      "width": 270,
+      "height": 228,
+      "walkX": 36,
+      "walkY": 3,
+      "walkW": 207,
+      "crop": {
+        "left": 795,
+        "top": 969,
+        "width": 270,
+        "height": 228
+      },
+      "asset": "/assets/arenas/fjord/v2/rune.png"
+    }
+  }
+}

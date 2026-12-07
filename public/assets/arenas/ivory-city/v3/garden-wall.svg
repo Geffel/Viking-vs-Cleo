@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="284" height="110" viewBox="0 0 284 110" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#cbb89b"/><stop offset="1" stop-color="#9d9980"/></linearGradient>
+    <filter id="weathered" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".18 .24" numOctaves="3" seed="20"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer result="grain"><feFuncR type="linear" slope=".35" intercept=".8"/><feFuncG type="linear" slope=".35" intercept=".8"/><feFuncB type="linear" slope=".35" intercept=".8"/><feFuncA type="linear" slope="0" intercept="1"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" in2="grain" mode="multiply"/>
+      <feComposite in2="SourceAlpha" operator="in"/>
+    </filter>
+  </defs>
+  <g filter="url(#weathered)">
+  <path d="M7 0H276L280 31 276 62 282 110H2L7 78 3 48Z" fill="url(#wall)" stroke="#8e846d"/>
+  <g fill="none" stroke="#817a65" stroke-width="1.5">
+    <path d="M5 27H278M5 55H278M5 82H279M47 0V27M126 0V27M210 0V27M84 27V55M172 27V55M241 27V55M36 55V82M123 55V82M211 55V82M78 82V110M174 82V110M249 82V110"/>
+  </g>
+  <g fill="none" stroke="#e9d8b8" stroke-width="1" opacity=".75"><path d="M9 29H273M9 57H272M9 84H275M10 3V102"/></g>
+  <path d="M3 101 29 99 40 104 69 102 83 105 111 101 137 105 168 102 190 104 211 100 243 104 279 100 282 110H2Z" fill="#6e7850"/>
+  <g fill="#88925c"><path d="M8 96 24 91 37 96 30 101 11 102ZM94 101 104 94 118 98 116 105ZM203 102 216 94 231 97 235 105Z"/></g>
+  </g>
+</svg>

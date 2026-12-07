@@ -27,6 +27,11 @@ Read this before implementation. Use the approved design under
 
 - [ ] Implement authoritative combat, targeting, friendly/enemy interactions,
   respawn/reset, interruption, projectiles, statuses and snapshot data.
+- [ ] For resource-consuming windups, commit ammunition, cooldown and use
+  statistics on successful release. Wire multi-stage ability input through an
+  active cooldown without counting the continuation as a second activation.
+- [ ] Mark teleport discontinuities in shared client/server sampling and view
+  history, including teleports shorter than the ordinary distance snap limit.
 - [ ] Exercise same-fighter enemies and different-fighter allies in Team Battle,
   FFA, late join/reconnect, shared screen, training and performance bots.
 - [ ] Wire lobby/training selection, HUD, controls, ability order, info text,

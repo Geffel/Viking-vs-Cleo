@@ -14,6 +14,7 @@ import {
   PERFORMANCE_TEST,
   SHARED_SCREEN_MAX_SEATS,
   TEAM_IDS,
+  TRAINING,
   FIGHTER_IDS,
   fighterAvailable,
 } from '../shared/constants.js';
@@ -43,6 +44,7 @@ export class MatchRegistry {
       maxBots: performance
         ? Math.max(PERFORMANCE_TEST.minBots, Math.min(PERFORMANCE_TEST.maxBots, Math.round(Number(maxBots) || PERFORMANCE_TEST.defaultBots)))
         : 0,
+      trainingBotCount: 0,
       // Traningen ar orankad: ingenting som hander dar far rora profilerna.
       // Stangningen satts forst efter addPlayer nedan - en stangd match slapper
       // inte in nagon, inte ens sin egen vard.
@@ -120,6 +122,22 @@ export class MatchRegistry {
       updateHostSeat(match);
     }
     return match;
+  }
+
+  setTrainingBotCount(matchId, sessionId, count) {
+    const match = this.matches.get(String(matchId));
+    if (!match || !match.players.has(sessionId)) return { error: "You're not in a match." };
+    if (!isTraining(match)) return { error: 'Combat bot settings are training only.' };
+    if (match.hostId !== sessionId) return { error: 'Only the host can change training bots.' };
+    if (![MATCH_PHASES.countdown, MATCH_PHASES.playing].includes(match.phase)) {
+      return { error: "The training session isn't running." };
+    }
+    if (!Number.isInteger(count) || count < 0 || count > TRAINING.maxBots) {
+      return { error: `Choose between 0 and ${TRAINING.maxBots} combat bots.` };
+    }
+    match.trainingBotCount = count;
+    match.updatedAt = this.clock();
+    return { match };
   }
 
   setSharedScreenMode(matchId, sessionId, enabled) {
@@ -226,6 +244,8 @@ export class MatchRegistry {
     if (!seat) return { error: 'That local player is not in this match.' };
 
     seat.connected = !!connected;
+    if (!seat.connected) seat.ready = false;
+    mirrorHostSeatToPlayer(match, seat);
     seat.lastSeenAt = this.clock();
     match.updatedAt = seat.lastSeenAt;
     return { match, seat };
@@ -272,6 +292,7 @@ export class MatchRegistry {
     const seat = match.localSeats.get(cleanSeatId(seatId));
     if (!seat) return { error: 'That local player is not in this match.' };
     if (ready && !seat.character) return { error: 'Pick a character first.' };
+    if (ready && seat.connected === false) return { error: 'Reconnect the controller first.' };
     if (ready && match.gameMode === GAME_MODES.teamBattle && !seat.battleTeam) return { error: 'Pick a team first.' };
 
     seat.ready = !!ready;
@@ -366,6 +387,9 @@ export class MatchRegistry {
       if (missing.length) return { error: 'Every local player must pick a character before the match starts.' };
       if (match.gameMode === GAME_MODES.teamBattle && localSeats.some((seat) => !seat.battleTeam)) {
         return { error: 'Every local player must pick a team before the match starts.' };
+      }
+      if (localSeats.some((seat) => !seat.ready || seat.connected === false)) {
+        return { error: 'Every local player must be connected and lock in before the match starts.' };
       }
     } else {
       const missing = [...match.players.values()].filter((player) => !player.character);
@@ -619,6 +643,7 @@ function snapshot(match, { includeChat = true } = {}) {
     training: isTraining(match),
     performance: isPerformanceTest(match),
     maxBots: isPerformanceTest(match) ? match.maxBots : 0,
+    trainingBotCount: isTraining(match) ? match.trainingBotCount : 0,
     closed: !!match.closed,
     statsEnabled: match.statsEnabled !== false,
     hostId: match.hostId,

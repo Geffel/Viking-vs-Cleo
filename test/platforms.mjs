@@ -50,7 +50,7 @@ function isOn(p, pl) {
   return p.onGround && Math.abs(p.y - (pl.y - PLAYER.h)) < 0.001;
 }
 
-const game = new Game({ clock: () => clock, rng: () => 1 });
+const game = new Game({ clock: () => clock, rng: () => 1, layout: MAP });
 const player = game.addPlayer('Dropper', 'cleo');
 
 standOn(player, top);

@@ -4,7 +4,9 @@ import {
   MAP,
   TEAMS,
   BATTLE_TEAMS,
+  FIGHTER_IDS,
   LOCAL_SEAT_IDS,
+  COMBO,
   SPRITE_ANIM,
   POWERUP,
   POWERUP_KINDS,
@@ -25,8 +27,8 @@ import {
   SAKURA_TRAINING_CLEAR_MS,
   SAKURA_TRAINING_CYCLE_MS,
 } from '/js/sakura-weather.js';
+import { corvinCastPose, drawCorvinBolts, drawCorvinPose, drawCorvinSpectralChamber, drawViperStatus, VIPER_FX } from '/js/corvin-render.js';
 
-const SPRITE_SETS = { viking: '/assets/viking', cleo: '/assets/cleo', kaida: '/assets/kaida', diora: '/assets/diora' };
 // Filnamnen ar stabila mellan releaser. Versionsparametern hindrar en gammal
 // manifest-/bildkombination fran att leva kvar i webblasar- eller proxycache.
 const SPRITE_ASSET_VERSION = 3;
@@ -650,7 +652,8 @@ export class Renderer {
 
   async loadCoreSprites() {
     const entries = await Promise.all(
-      Object.entries(SPRITE_SETS).map(async ([team, dir]) => {
+      FIGHTER_IDS.map(async (team) => {
+        const dir = `/assets/${team}`;
         try {
           const response = await fetch(spriteAssetUrl(`${dir}/manifest.json`), { cache: 'no-cache' });
           if (!response.ok) throw new Error(`manifest HTTP ${response.status}`);
@@ -682,7 +685,7 @@ export class Renderer {
   }
 
   async loadTeamSpriteAnimations(team, sprite) {
-    const dir = SPRITE_SETS[team];
+    const dir = `/assets/${team}`;
     const manifest = sprite.manifest;
     const attackSpec = manifest.attack;
     const attackEntries = (Array.isArray(attackSpec) ? [['default', attackSpec]] : Object.entries(attackSpec ?? {})).map(
@@ -715,6 +718,7 @@ export class Renderer {
       ['stunned', manifest.stunned?.file],
       ['stunnedAboveHead', manifest.stunnedAboveHead],
       ['shieldCharge', manifest.shieldCharge?.file],
+      ['chamberOff', manifest.chamberOff],
     ].map(async ([property, file]) => {
       if (!file) return;
       try {
@@ -785,6 +789,20 @@ export class Renderer {
     const behindStart = this.behindEffects.length;
 
     switch (fx.k) {
+      case 'corvin_fire': {
+        const threading = fx.abilityId === 'threadingShot';
+        const slot = threading ? 'a2' : 'a1';
+        this.attackAnims.set(fx.id, { started: t, slot });
+        this.effects.push({ kind: 'corvin_sheet', file: 'muzzle', x: fx.x + fx.f * 25, y: fx.y, f: fx.f, born: t, life: threading ? 170 : 130, size: threading ? 52 : 38 });
+        break;
+      }
+      case 'corvin_step':
+        this.effects.push({ kind: 'corvin_sheet', file: 'stepOut', x: fx.fromX, y: fx.fromY, f: fx.f, born: t, life: 230, size: 86 });
+        this.effects.push({ kind: 'corvin_sheet', file: 'stepIn', x: fx.x, y: fx.y, f: fx.f, born: t, life: 240, size: 86 });
+        break;
+      case 'corvin_reload':
+        this.effects.push({ kind: 'corvin_sheet', file: 'returnLock', x: fx.x + fx.f * 20, y: fx.y, f: fx.f, born: t, life: 180, size: 32 });
+        break;
       case 'lightning_warning':
         this.effects.push({ kind: 'lightning_warning', x: fx.x, y: fx.y, born: t, life: 1100 });
         break;
@@ -1156,6 +1174,10 @@ export class Renderer {
         // Kritisk traff far starkare farg, storre siffra och en egen etikett -
         // man ska se skillnaden utan att lasa siffran.
         const crit = !!fx.cr;
+        const threadingHit = fx.cause === 'threadingShot';
+        if (threadingHit) {
+          this.effects.push({ kind: 'flash', x: fx.x, y: fx.y, born: t, life: 140, r: 54, color: '#91fff0' });
+        }
         // Finishern i en combo skickas precis fore sin traff, sa siffran som
         // hor till den vaxer den ocksa.
         const finisher = this.comboHit.id === fx.id && t < this.comboHit.until;
@@ -1210,10 +1232,10 @@ export class Renderer {
           born: t,
           life: crit ? 300 : 220,
           r0: 4,
-          r1: crit ? 46 : 34,
-          color: crit ? '#ff8a3c' : '#fff2a8',
+          r1: threadingHit ? (crit ? 52 : 43) : crit ? 46 : 34,
+          color: crit ? '#ff8a3c' : threadingHit ? '#c1fff8' : '#fff2a8',
         });
-        this.burst(fx.x, fx.y, crit ? 18 : 12, crit ? '#ff8a3c' : '#ffd166', crit ? 6.5 : 5, fx.f);
+        this.burst(fx.x, fx.y, crit ? 18 : threadingHit ? 16 : 12, crit ? '#ff8a3c' : threadingHit ? '#7cf5e8' : '#ffd166', crit ? 6.5 : threadingHit ? 5.7 : 5, threadingHit ? 0 : fx.f);
         // Siffran gor det synligt att traffen faktiskt gick fram - viktigt nar
         // ett slag bara tar 10 av 100.
         if (fx.dmg) {
@@ -1244,6 +1266,10 @@ export class Renderer {
         break;
       }
       case 'combo': {
+        if (fx.team === 'corvin' && fx.by) {
+          const slot = COMBO.list.find(combo => combo.name === fx.name)?.id;
+          if (slot) this.attackAnims.set(fx.by, { started: t, slot });
+        }
         // Sista slaget i en combo landade. Det har ar kvallens hardaste traff -
         // den ska kannas i hela rutan, inte bara synas som en siffra. Var man
         // inte med sjalv racker en darring: annars skakar skarmen hela matchen.
@@ -1778,13 +1804,13 @@ export class Renderer {
     return s.amp;
   }
 
-  draw(players, powerups, projectiles, localPlayerIds, dt, view = {}) {
+  draw(players, powerups, projectiles, localPlayerIds, dt, corvinView = {}) {
     const ctx = this.ctx;
     this.dt = dt;
     this.localPlayerIds = normalizeLocalPlayerIds(localPlayerIds);
-    this.matchFreeForAll = !!view.freeForAll;
+    this.matchFreeForAll = !!corvinView.freeForAll;
     this.playersById = new Map(players.map(p => [p.i, p]));
-    this.localSeats = new Map([...(view.seats?.values() ?? [])].map(seat => [seat.playerId, seat.seatId]));
+    this.localSeats = new Map([...(corvinView.seats?.values() ?? [])].map(seat => [seat.playerId, seat.seatId]));
     this.localFrames.clear();
     this.playerPlates.clear();
     this.updateOutlineVisibility(dt);
@@ -1851,7 +1877,7 @@ export class Renderer {
 
     this.drawBackground(ctx);
     if (this.theme === 'sakura') this.drawSakuraRain(ctx, this.sakuraWeather.farDrops, 0.34);
-    if ((!this.arena || this.solidPlatforms()) && !(this.debug && this.arena)) this.drawPlatforms(ctx, false);
+    if (!this.terrain.length && (!this.arena || this.solidPlatforms()) && !(this.debug && this.arena)) this.drawPlatforms(ctx, false);
     if (this.terrain.length) this.drawTerrain(ctx);
     if (this.theme === 'sakura') this.drawSakuraWeatherOverTerrain(ctx);
     if (this.debug && this.arena) this.drawPlatforms(ctx, true);
@@ -1872,6 +1898,7 @@ export class Renderer {
 
     this.drawReelRopes(ctx, players, projectiles);
     this.drawProjectiles(ctx, projectiles);
+    drawCorvinBolts(ctx, corvinView.bolts ?? [], players, this.localPlayerIds, corvinView, this.sprites.corvin, performance.now());
     this.drawEffects(ctx, dt);
     if (this.theme === 'sakura') {
       this.drawSakuraRain(ctx, this.sakuraWeather.nearDrops, 0.55);
@@ -2107,6 +2134,7 @@ export class Renderer {
 
   drawMoonbeamPulse(ctx, t) {
     ctx.save();
+    ctx.scale(this.world.w / WORLD.w, this.world.h / WORLD.h);
     ctx.globalCompositeOperation = 'screen';
     ctx.globalAlpha = 0.18 + Math.sin(t * 0.00075) * 0.035;
     const beam = ctx.createLinearGradient(700, 90, 920, 660);
@@ -2128,8 +2156,8 @@ export class Renderer {
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
     for (const w of this.forest.fog) {
-      const x = wrap(w.x + t * w.speed, -w.w, WORLD.w + w.w);
-      const y = w.y + Math.sin(t * 0.00036 + w.phase) * 9;
+      const x = wrap(w.x * this.world.w / WORLD.w + t * w.speed, -w.w, this.world.w + w.w);
+      const y = w.y * this.world.h / WORLD.h + Math.sin(t * 0.00036 + w.phase) * 9;
       const mist = this.mapMistSprite(`forest:${w.alpha}`, [
         [0, 'rgba(165,230,210,0)'],
         [0.5, `rgba(165,230,210,${w.alpha})`],
@@ -2143,7 +2171,10 @@ export class Renderer {
   drawForestGlows(ctx, t) {
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    for (const g of FOREST_GLOWS) {
+    const glows = this.terrain.length ? this.platforms.filter(p => ['feature', 'slab', 'arch', 'stump', 'root-island'].includes(p.kind)).map(p => ({
+      x: p.x + p.w * 0.75, y: p.y + 35, r: 80, color: '164,100,255',
+    })) : FOREST_GLOWS;
+    for (const g of glows) {
       const pulse = 0.82 + Math.sin(t * 0.0038 + g.x * 0.02) * 0.16 + Math.sin(t * 0.011 + g.y) * 0.05;
       const r = g.r * pulse;
       const glow = this.mapRadialSprite(`forest:${g.color}`, [
@@ -2160,8 +2191,8 @@ export class Renderer {
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
     for (const f of this.forest.fireflies) {
-      const x = wrap(f.x + Math.sin(t * f.wobble + f.phase) * f.sway + t * f.drift, -30, WORLD.w + 30);
-      const y = f.y + Math.sin(t * f.float + f.phase * 1.7) * f.bob;
+      const x = wrap(f.x * this.world.w / WORLD.w + Math.sin(t * f.wobble + f.phase) * f.sway + t * f.drift, -30, this.world.w + 30);
+      const y = f.y * this.world.h / WORLD.h + Math.sin(t * f.float + f.phase * 1.7) * f.bob;
       const pulse = 0.55 + Math.sin(t * f.pulse + f.phase) * 0.45;
       const r = f.r * (1 + pulse * 0.55);
       const glow = this.mapRadialSprite('forest-firefly', [
@@ -2184,7 +2215,10 @@ export class Renderer {
   drawVines(ctx, t, alphaMul) {
     ctx.save();
     ctx.lineCap = 'round';
-    for (const v of FOREST_VINES) {
+    const vines = this.terrain.length ? this.platforms.filter(p => !p.ground && ['ledge', 'branch'].includes(p.kind)).map(p => ({
+      x: p.x + p.w * 0.32, y: p.y + 35, len: 28 + p.w * 0.06, phase: p.x,
+    })) : FOREST_VINES;
+    for (const v of vines) {
       const sway = Math.sin(t * 0.0017 + v.phase) * 11;
       ctx.globalAlpha = alphaMul;
       ctx.strokeStyle = '#1b5f36';
@@ -2208,8 +2242,8 @@ export class Renderer {
   drawLeafDrift(ctx, t) {
     ctx.save();
     for (const l of this.forest.leaves) {
-      const x = wrap(l.x + t * l.vx + Math.sin(t * l.wave + l.phase) * l.sway, -24, WORLD.w + 24);
-      const y = wrap(l.y + t * l.vy, -30, WORLD.h + 30);
+      const x = wrap(l.x * this.world.w / WORLD.w + t * l.vx + Math.sin(t * l.wave + l.phase) * l.sway, -24, this.world.w + 24);
+      const y = wrap(l.y * this.world.h / WORLD.h + t * l.vy, -30, this.world.h + 30);
       const rot = t * l.spin + l.phase;
       ctx.save();
       ctx.globalAlpha = l.alpha;
@@ -2228,7 +2262,7 @@ export class Renderer {
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
     ctx.beginPath();
-    ctx.rect(0, 0, WORLD.w, 335);
+    ctx.rect(0, 0, this.world.w, 335);
     ctx.clip();
 
     for (let band = 0; band < 3; band++) {
@@ -2243,12 +2277,12 @@ export class Renderer {
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.moveTo(-80, baseY + 70);
-      for (let x = -80; x <= WORLD.w + 80; x += 70) {
+      for (let x = -80; x <= this.world.w + 80; x += 70) {
         const wave = Math.sin(x * 0.012 + t * 0.00032 + band * 2) * 20;
         const curl = Math.sin(x * 0.026 - t * 0.00018 + band) * 8;
         ctx.lineTo(x, baseY + wave + curl);
       }
-      ctx.lineTo(WORLD.w + 80, baseY + 220);
+      ctx.lineTo(this.world.w + 80, baseY + 220);
       ctx.lineTo(-80, baseY + 220);
       ctx.closePath();
       ctx.fill();
@@ -2261,8 +2295,8 @@ export class Renderer {
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
     for (const w of this.fogWisps) {
-      const x = wrap(w.x + t * w.speed, -w.w, WORLD.w + w.w);
-      const y = w.y + Math.sin(t * 0.00045 + w.phase) * 7;
+      const x = wrap(w.x * this.world.w / WORLD.w + t * w.speed, -w.w, this.world.w + w.w);
+      const y = w.y * this.world.h / WORLD.h + Math.sin(t * 0.00045 + w.phase) * 7;
       const mist = this.mapMistSprite(`fjord:${w.alpha}`, [
         [0, 'rgba(210,235,255,0)'],
         [0.5, `rgba(210,235,255,${w.alpha})`],
@@ -2274,6 +2308,7 @@ export class Renderer {
   }
 
   drawDistantLongship(ctx, t) {
+    if (this.layout.nordic?.longship === false) return;
     const x = 612 + Math.sin(t * 0.00022) * 34;
     const y = 694 + Math.sin(t * 0.0004) * 2;
 
@@ -2312,7 +2347,7 @@ export class Renderer {
   drawWarmGlows(ctx, t) {
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    for (const g of WARM_GLOWS) {
+    for (const g of this.layout.nordic?.warmGlows ?? WARM_GLOWS) {
       const pulse = 0.8 + Math.sin(t * 0.006 + g.x * 0.01) * 0.14 + Math.sin(t * 0.017 + g.y) * 0.06;
       const r = g.r * pulse;
       const glow = this.mapRadialSprite('fjord-warm', [
@@ -2328,7 +2363,7 @@ export class Renderer {
   drawSmoke(ctx, t) {
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    for (const stack of SMOKE_STACKS) {
+    for (const stack of this.layout.nordic?.smokeStacks ?? SMOKE_STACKS) {
       for (let i = 0; i < 7; i++) {
         const age = (stack.phase + i / 7 + t * stack.speed) % 1;
         const x = stack.x + age * stack.drift + Math.sin(age * 7 + stack.phase * 8 + t * 0.001) * 13;
@@ -2349,7 +2384,7 @@ export class Renderer {
 
   drawBannerSway(ctx, t) {
     ctx.save();
-    for (const b of BANNERS) {
+    for (const b of this.layout.nordic?.banners ?? BANNERS) {
       const sway = Math.sin(t * 0.002 + b.phase) * 4;
       const flutter = Math.sin(t * 0.006 + b.phase) * 2.2;
       const notch = b.h * 0.14;
@@ -2382,8 +2417,8 @@ export class Renderer {
     ctx.fillStyle = '#f7fbff';
     for (const f of flakes) {
       const drift = t * f.vx + Math.sin(t * f.wave + f.phase) * f.sway;
-      const x = wrap(f.x + drift, -20, WORLD.w + 20);
-      const y = wrap(f.y + t * f.vy, -30, WORLD.h + 30);
+      const x = wrap(f.x * this.world.w / WORLD.w + drift, -20, this.world.w + 20);
+      const y = wrap(f.y * this.world.h / WORLD.h + t * f.vy, -30, this.world.h + 30);
       const twinkle = 0.75 + Math.sin(t * f.twinkle + f.phase) * 0.25;
       ctx.globalAlpha = f.alpha * alphaMul * twinkle;
       ctx.beginPath();
@@ -2427,6 +2462,7 @@ export class Renderer {
     const sun = IVORY.sun;
     const pulse = 0.82 + Math.sin(t * 0.00035) * 0.18;
     ctx.save();
+    ctx.scale(this.world.w / WORLD.w, this.world.h / WORLD.h);
     ctx.globalCompositeOperation = 'screen';
     ctx.globalAlpha = 0.5 * pulse;
     const glow = this.mapRadialSprite('ivory-sun', [
@@ -2448,6 +2484,7 @@ export class Renderer {
     const sun = IVORY.sun;
     const len = 1700;
     ctx.save();
+    ctx.scale(this.world.w / WORLD.w, this.world.h / WORLD.h);
     ctx.globalCompositeOperation = 'screen';
     ctx.translate(sun.x, sun.y);
     for (let i = 0; i < 4; i++) {
@@ -2478,8 +2515,8 @@ export class Renderer {
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
     for (const w of this.city.mist) {
-      const x = wrap(w.x + t * w.speed, -w.w, WORLD.w + w.w);
-      const y = w.y + Math.sin(t * 0.0003 + w.phase) * 7;
+      const x = wrap(w.x * this.world.w / WORLD.w + t * w.speed, -w.w, this.world.w + w.w);
+      const y = w.y * this.world.h / WORLD.h + Math.sin(t * 0.0003 + w.phase) * 7;
       const mist = this.mapMistSprite(`ivory:${w.alpha}`, [
         [0, 'rgba(236,240,246,0)'],
         [0.5, `rgba(236,240,246,${w.alpha})`],
@@ -2499,8 +2536,8 @@ export class Renderer {
   drawIvoryLeaves(ctx, t) {
     ctx.save();
     for (const l of this.city.leaves) {
-      const x = wrap(l.x + t * l.vx, -30, WORLD.w + 30);
-      const y = wrap(l.y + t * l.vy + Math.sin(t * l.wave + l.phase) * l.sway, -30, WORLD.h + 30);
+      const x = wrap(l.x * this.world.w / WORLD.w + t * l.vx, -30, this.world.w + 30);
+      const y = wrap(l.y * this.world.h / WORLD.h + t * l.vy + Math.sin(t * l.wave + l.phase) * l.sway, -30, this.world.h + 30);
       const rot = t * l.spin + l.phase;
       // Bladet vrider sig runt sin egen axel: bredden andas medan det snurrar.
       const flip = Math.abs(Math.cos(t * l.flip + l.phase));
@@ -2523,8 +2560,8 @@ export class Renderer {
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
     for (const m of this.city.motes) {
-      const y = wrap(m.y - t * m.rise, -20, WORLD.h + 20);
-      const x = wrap(m.x + Math.sin(t * m.wobble + m.phase) * m.sway + t * m.drift, -20, WORLD.w + 20);
+      const y = wrap(m.y * this.world.h / WORLD.h - t * m.rise, -20, this.world.h + 20);
+      const x = wrap(m.x * this.world.w / WORLD.w + Math.sin(t * m.wobble + m.phase) * m.sway + t * m.drift, -20, this.world.w + 20);
       const pulse = 0.55 + Math.sin(t * m.pulse + m.phase) * 0.45;
       ctx.globalAlpha = m.alpha * pulse;
       ctx.fillStyle = '#fff0cd';
@@ -2546,8 +2583,8 @@ export class Renderer {
     ctx.lineCap = 'round';
     for (const flock of this.city.flocks) {
       const a = t * flock.speed + flock.phase;
-      const fx = flock.cx + Math.cos(a) * flock.rx;
-      const fy = flock.cy + Math.sin(a * 2) * flock.ry;
+      const fx = flock.cx * this.world.w / WORLD.w + Math.cos(a) * flock.rx;
+      const fy = flock.cy * this.world.h / WORLD.h + Math.sin(a * 2) * flock.ry;
       const dir = Math.sin(a) > 0 ? -1 : 1;
 
       ctx.globalAlpha = flock.alpha;
@@ -2603,7 +2640,8 @@ export class Renderer {
     const p = clamp(age / NAZGUL.durationMs, 0, 1);
     const fade = clamp(Math.min(p / 0.1, (1 - p) / 0.15), 0, 1);
     const dir = nz.active.fromLeft ? 1 : -1;
-    const x = nz.active.fromLeft ? lerp(NAZGUL.startX, NAZGUL.endX, p) : lerp(NAZGUL.endX, NAZGUL.startX, p);
+    const endX = this.world.w + 320;
+    const x = nz.active.fromLeft ? lerp(NAZGUL.startX, endX, p) : lerp(endX, NAZGUL.startX, p);
     const y = nz.active.baseY + Math.sin(p * Math.PI * 3 + nz.active.phase) * NAZGUL.waveAmp;
     const flap = Math.sin((age / NAZGUL.flapMs) * Math.PI * 2 + nz.active.phase);
 
@@ -3841,6 +3879,7 @@ export class Renderer {
       ctx.stroke();
       ctx.restore();
     }
+    drawViperStatus(ctx, p, cx, feetY, performance.now());
 
     // Flugsvampen: figuren vaxer och far ett rasande sken. Skenet ligger under
     // figuren, sjalva hinnan laggs ovanpa inne i drawSprite.
@@ -3867,7 +3906,7 @@ export class Renderer {
     this.playerPlates.set(p.i, { player: p, cx, top: plateTop });
     if (!isSelf) {
       if (p.st) this.drawStunMarker(ctx, p, cx, plateTop + PLATE.height + PLATE.gap);
-      this.drawNameplate(ctx, p, BATTLE_TEAMS[p.bt] ?? team, cx, plateTop, false);
+      this.drawNameplate(ctx, p, (this.matchFreeForAll ? null : BATTLE_TEAMS[p.bt]) ?? team, cx, plateTop, false);
     }
   }
 
@@ -4210,16 +4249,23 @@ export class Renderer {
     const m = sprite.manifest;
     let img = sprite.idle;
     let frameMeta = m;
+    const corvin = p.tm === 'corvin';
+    const castPose = corvin ? corvinCastPose(p, sprite) : null;
+    let stepProgress = 0;
 
     const stunned = p.st && sprite.stunned && m.stunned;
     const shieldCharging = !stunned && p.sc && sprite.shieldCharge && m.shieldCharge;
     const sunFireChanneling = !stunned && !shieldCharging && p.tm === 'cleo' && p.sf > 0 && this.sunFireChanneling;
-    const hurt = p.tm === 'diora' ? this.hurtAnims.get(p.i) : null;
+    const hurt = p.tm === 'diora' || corvin ? this.hurtAnims.get(p.i) : null;
     const hurtActive = !!hurt && performance.now() - hurt.started < 280;
     const activeAttack = stunned || shieldCharging || sunFireChanneling || hurtActive ? undefined : this.attackAnims.get(p.i);
     if (stunned) {
       img = sprite.stunned;
       frameMeta = m.stunned;
+      if (corvin && m.polish?.stun?.length) {
+        const frames = m.polish.stun;
+        img = sprite.poses?.[frames[Math.floor(performance.now() / 160) % frames.length]] ?? img;
+      }
     } else if (shieldCharging) {
       img = sprite.shieldCharge;
       frameMeta = m.shieldCharge;
@@ -4227,7 +4273,12 @@ export class Renderer {
       img = this.cleoScaledSprite(this.sunFireChanneling, 128);
       frameMeta = SUN_FIRE_CHANNEL_META;
     } else if (hurtActive && sprite.poses) {
-      img = sprite.poses[`hurt${hurt.frame + 1}.png`] ?? sprite.idle;
+      img = sprite.poses[m.polish?.hurt?.[hurt.frame]] ?? sprite.idle;
+    } else if (castPose) {
+      img = castPose.image;
+      frameMeta = castPose.meta ?? m;
+      if (p.cv.cast === 'boltstep') stepProgress = castPose.progress;
+      else if (p.cv.cast === 'boltstepIn') stepProgress = 1 - castPose.progress;
     } else if (p.ka && sprite.attackSets[p.ka.slot]?.frames[p.ka.frame]) {
       const set = sprite.attackSets[p.ka.slot];
       img = set.frames[p.ka.frame];
@@ -4242,7 +4293,7 @@ export class Renderer {
       const slot = typeof activeAttack === 'number' ? 'default' : activeAttack.slot;
       const set = sprite.attackSets?.[slot] ?? sprite.attackSets?.default;
       const attackFrames = set?.frames ?? [];
-      const frame = Math.floor((performance.now() - started) / SPRITE_ANIM.attackFrameMs);
+      const frame = Math.floor((performance.now() - started) / (set?.meta?.frameMs ?? SPRITE_ANIM.attackFrameMs));
       if (frame < attackFrames.length) {
         img = attackFrames[frame];
         // Har slaget en egen duk gar dess matt fore lagets - resten arvs.
@@ -4256,6 +4307,10 @@ export class Renderer {
       const frame = (Math.floor(performance.now() / frameMs) + p.i * 2) % sprite.run.frames.length;
       img = sprite.run.frames[frame];
       if (sprite.run.meta) frameMeta = sprite.run.meta;
+    } else if (corvin && !p.g && sprite.poses) {
+      const frames = p.vy > 1 ? m.polish.fall : m.polish.jump;
+      const frame = p.vy < -1 ? 0 : p.vy > 1 ? Number(p.vy > 4) : 1;
+      img = sprite.poses[frames?.[frame]] ?? sprite.idle;
     } else if (p.tm === 'diora' && !p.g && sprite.poses) {
       const file = p.vy < -1 ? 'jump_up.png' : p.vy > 1 ? 'fall.png' : 'jump_apex.png';
       img = sprite.poses[file] ?? sprite.idle;
@@ -4276,14 +4331,22 @@ export class Renderer {
       ctx.scale(-1, 1);
       ctx.translate(-cx, 0);
     }
-    if (p.tm === 'kaida' || p.tm === 'diora') ctx.imageSmoothingEnabled = false;
+    if (p.tm === 'kaida' || p.tm === 'diora' || corvin) ctx.imageSmoothingEnabled = false;
     if (this.isLocalPlayer(p.i)) {
       this.localFrames.set(p.i, {
         image: img, transform: ctx.getTransform(), x: cx - anchorX * dw, y: top,
         width: dw, height: dh,
       });
     }
-    ctx.drawImage(img, cx - anchorX * dw, top, dw, dh);
+    if (corvin) drawCorvinPose(ctx, img, cx - anchorX * dw, top, dw, dh, sprite, p.cv?.chamber, stepProgress);
+    else ctx.drawImage(img, cx - anchorX * dw, top, dw, dh);
+
+    if (p.viperSlowMs > 0 && stepProgress <= 0) {
+      ctx.save();
+      ctx.globalAlpha *= Math.min(1, p.viperSlowMs / 450) * (0.14 + Math.sin(performance.now() / 230 + p.i) * 0.025);
+      ctx.drawImage(this.silhouette(img, VIPER_FX.green), cx - anchorX * dw, top, dw, dh);
+      ctx.restore();
+    }
 
     // Rod hinna over exakt samma bildruta - klippt mot figurens egen form, sa
     // att bara Viking blir rod och inte rutan runt honom.
@@ -4316,6 +4379,7 @@ export class Renderer {
     }
 
     if (flip) ctx.restore();
+    if (corvin) drawCorvinSpectralChamber(ctx, p, cx, feetY, sprite, performance.now());
 
     return top - PLATE.height - PLATE.gap;
   }
@@ -4763,7 +4827,19 @@ export class Renderer {
   drawEffect(ctx, e, k, t, step, effectAlpha = 1) {
     ctx.save();
     ctx.globalAlpha = effectAlpha;
-    if (e.kind === 'lightning_warning') {
+    if (e.kind === 'corvin_sheet') {
+      const image = this.sprites.corvin?.fx[e.file];
+      if (image) {
+        const scale = 0.8 + k * 0.3;
+        const w = e.size * scale;
+        const h = w * image.naturalHeight / image.naturalWidth;
+        ctx.globalAlpha *= 1 - k;
+        ctx.imageSmoothingEnabled = false;
+        ctx.translate(e.x, e.y);
+        ctx.scale(e.f || 1, 1);
+        ctx.drawImage(image, -w / 2, -h / 2, w, h);
+      }
+    } else if (e.kind === 'lightning_warning') {
       ctx.globalAlpha = effectAlpha * (0.3 + 0.4 * Math.sin(k * Math.PI * 6) ** 2);
       ctx.strokeStyle = '#b7eaff';
       ctx.lineWidth = 3;

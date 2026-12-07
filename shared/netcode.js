@@ -3,10 +3,12 @@ import { TICK_MS } from './constants.js';
 export const SNAP_DIST = 220;
 export const LOCAL_EXTRAP_MS = 50;
 
-// Used by both the renderer and server hit testing. Never interpolate a respawn.
+// Used by both the renderer and server hit testing. Respawns and Boltstep are
+// discontinuities even when the new position is less than SNAP_DIST away.
 export function samplePlayer(a, b, alpha) {
   if (!b) return a;
-  if (a.life !== b.life || Math.hypot(b.x - a.x, b.y - a.y) > SNAP_DIST) return b;
+  if (a.life !== b.life || (a.cv?.stepSeq ?? 0) !== (b.cv?.stepSeq ?? 0)
+    || Math.hypot(b.x - a.x, b.y - a.y) > SNAP_DIST) return b;
   return { ...a, x: a.x + (b.x - a.x) * alpha, y: a.y + (b.y - a.y) * alpha };
 }
 

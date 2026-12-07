@@ -49,7 +49,7 @@ function scenario({ crit = false, attackerTeam = 'cleo', targetTeam = 'viking' }
   // crit: true tvingar fram crit (0 < CRIT.chance), false stanger av den (1).
   const critVal = crit ? 0 : 1;
   let rngCall = 0;
-  const g = new Game({ clock: () => clock, rng: () => (rngCall++ % 2 === 0 ? MELEE_ROLL_R : critVal) });
+  const g = new Game({ clock: () => clock, rng: () => (rngCall++ % 2 === 0 ? MELEE_ROLL_R : critVal), layout: MAP });
 
   const a = place(g.addPlayer('Angripare', attackerTeam), 400);
   a.facing = 1;
@@ -138,7 +138,7 @@ console.log(`combo ${CRUSHER.name}: ${seq.join(' ')}, finisher ${CRUSHER.finishe
   // Slumpen ska ligga i rimlig narhet av 15 % over manga slag. Sekvensen ar
   // fast (ingen riktig slump), sa testet kan inte flaxa.
   let rolls = 0;
-  const g = new Game({ clock: () => clock, rng: () => ((rolls++ * 0.07) % 1) });
+  const g = new Game({ clock: () => clock, rng: () => ((rolls++ * 0.07) % 1), layout: MAP });
   const a = place(g.addPlayer('A', 'cleo'), 400);
   const b = place(g.addPlayer('B', 'viking'), 440);
   a.facing = 1;
@@ -380,7 +380,7 @@ for (const combo of COMBO.list) {
   // staplas ovanpa kebaben precis som berserken. Egen klocka och rng utan crit,
   // sa att siffran gar att rakna for hand.
   let clk = 100000;
-  const g = new Game({ clock: () => clk, rng: () => 1 });
+  const g = new Game({ clock: () => clk, rng: () => 1, layout: MAP });
   const a = place(g.addPlayer('A', 'cleo'), 400);
   a.facing = 1;
   const b = place(g.addPlayer('B', 'viking'), 440);
@@ -440,6 +440,7 @@ for (const combo of COMBO.list) {
   const g = new Game({
     clock: () => clock,
     rng: () => 0.5,
+    layout: MAP,
     abilityCooldownCap: PERFORMANCE_TEST.abilityCooldownMs,
   });
   const a = place(g.addBot('cleo', { combat: true, index: 0 }), 400);

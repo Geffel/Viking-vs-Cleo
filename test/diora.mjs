@@ -9,6 +9,7 @@ function scenario({ ally = true } = {}) {
   const layout = {
     platforms: [{ x: 0, y: 700, w: 1600, h: 200, ground: true }],
     spawns: { cleo: [{ x: 200, y: 656 }], viking: [{ x: 600, y: 656 }] },
+    powerupSpawns: [],
   };
   const g = new Game({ clock: () => clock, rng: () => 1, layout, gameMode: GAME_MODES.teamBattle });
   const diora = g.addPlayer('Diora', 'diora', { battleTeam: 'cleo' });

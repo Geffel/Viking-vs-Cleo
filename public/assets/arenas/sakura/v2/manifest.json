@@ -1,0 +1,120 @@
+{
+  "version": 2,
+  "source": "source-images/environments/terrain-v2/sakura.png",
+  "sprites": {
+    "ground": {
+      "width": 768,
+      "height": 224,
+      "walkX": 0,
+      "walkY": 4,
+      "walkW": 768,
+      "ground": true,
+      "crop": {
+        "left": 53,
+        "top": 135,
+        "width": 537,
+        "height": 136
+      },
+      "asset": "/assets/arenas/sakura/v2/ground.png"
+    },
+    "stone-ground": {
+      "width": 768,
+      "height": 224,
+      "walkX": 0,
+      "walkY": 4,
+      "walkW": 768,
+      "ground": true,
+      "crop": {
+        "left": 671,
+        "top": 135,
+        "width": 541,
+        "height": 137
+      },
+      "asset": "/assets/arenas/sakura/v2/stone-ground.png"
+    },
+    "veranda": {
+      "width": 593,
+      "height": 137,
+      "walkX": 17,
+      "walkY": 3,
+      "walkW": 563,
+      "crop": {
+        "left": 22,
+        "top": 429,
+        "width": 593,
+        "height": 137
+      },
+      "asset": "/assets/arenas/sakura/v2/veranda.png"
+    },
+    "boulder": {
+      "width": 404,
+      "height": 160,
+      "walkX": 26,
+      "walkY": 3,
+      "walkW": 363,
+      "crop": {
+        "left": 744,
+        "top": 419,
+        "width": 404,
+        "height": 160
+      },
+      "asset": "/assets/arenas/sakura/v2/boulder.png"
+    },
+    "terrace": {
+      "width": 611,
+      "height": 177,
+      "walkX": 14,
+      "walkY": 3,
+      "walkW": 585,
+      "crop": {
+        "left": 11,
+        "top": 710,
+        "width": 611,
+        "height": 177
+      },
+      "asset": "/assets/arenas/sakura/v2/terrace.png"
+    },
+    "gate": {
+      "width": 592,
+      "height": 224,
+      "walkX": 9,
+      "walkY": 3,
+      "walkW": 573,
+      "crop": {
+        "left": 643,
+        "top": 671,
+        "width": 592,
+        "height": 224
+      },
+      "asset": "/assets/arenas/sakura/v2/gate.png"
+    },
+    "roof": {
+      "width": 618,
+      "height": 164,
+      "walkX": 30,
+      "walkY": 3,
+      "walkW": 554,
+      "crop": {
+        "left": 9,
+        "top": 1021,
+        "width": 618,
+        "height": 164
+      },
+      "asset": "/assets/arenas/sakura/v2/roof.png"
+    },
+    "pedestal": {
+      "width": 300,
+      "height": 197,
+      "walkX": 23,
+      "walkY": 3,
+      "walkW": 259,
+      "crop": {
+        "left": 789,
+        "top": 998,
+        "width": 300,
+        "height": 197
+      },
+      "asset": "/assets/arenas/sakura/v2/pedestal.png"
+    }
+  }
+}

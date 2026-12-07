@@ -1,0 +1,7 @@
+Use case: stylized-concept
+Asset type: ONE isolated transparent short elevated platform sprite for Frozen Fjord, Nordic 2D platform fighting game.
+References: Image 1 is the Nordic game-art STYLE and MATERIAL reference; Image 2 is the wide frozen fjord BACKGROUND for winter night palette only.
+Primary request: a single short wide Viking fortress jump platform seen in strict SIDE ELEVATION. A flat ledge of 4 to 6 thick dark blue-gray granite blocks, with a thin packed snow/frost cap and a couple of short icicles underneath, supported by two short dark oak corbels with iron rivets and restrained carved knotwork. It must look like an elevated fortress ledge that can be placed around a longhouse. Exactly one isolated ledge, no column, no wall behind it, no legs reaching the ground. Rich crisp textured pixel-art-inspired fantasy game painting matching the reference images, not photorealistic.
+Gameplay geometry: TOP WALKING SURFACE is one continuous perfectly HORIZONTAL line across the full width. No slopes, tall decorations or props on top. Proportions roughly 5:1 width to total height, low compact silhouette. Square side ends. Entire platform visible with a small transparent margin.
+Lighting: cool moonlit blue highlights on stone and snow, dark brown wood, uniform light across the width.
+Constraints: actual RGBA transparency outside the sprite. NO background, scenery, ground plane, floating debris, exterior drop shadow, people, letters, text, labels, UI, border, watermark, comparison panels or sprite sheet. Exactly ONE platform.

@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "source": "source-images/environments/wide-arenas-v1/deep-forest-terrain.png",
+  "sprites": {
+    "ground": {
+      "name": "ground",
+      "width": 1024,
+      "height": 224,
+      "walkY": 4,
+      "crop": {
+        "left": 88,
+        "top": 114,
+        "width": 1361,
+        "height": 221
+      }
+    },
+    "ledge": {
+      "name": "ledge",
+      "width": 480,
+      "height": 64,
+      "walkY": 3,
+      "crop": {
+        "left": 58,
+        "top": 494,
+        "width": 957,
+        "height": 193
+      }
+    },
+    "feature": {
+      "name": "feature",
+      "width": 480,
+      "height": 112,
+      "walkY": 3,
+      "crop": {
+        "left": 59,
+        "top": 783,
+        "width": 956,
+        "height": 215
+      }
+    }
+  }
+}

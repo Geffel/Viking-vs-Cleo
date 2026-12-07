@@ -1,0 +1,120 @@
+{
+  "version": 2,
+  "source": "source-images/environments/terrain-v2/deep-forest.png",
+  "sprites": {
+    "ground": {
+      "width": 768,
+      "height": 224,
+      "walkX": 0,
+      "walkY": 4,
+      "walkW": 768,
+      "ground": true,
+      "crop": {
+        "left": 58,
+        "top": 87,
+        "width": 510,
+        "height": 168
+      },
+      "asset": "/assets/arenas/deep-forest/v2/ground.png"
+    },
+    "ruin-ground": {
+      "width": 768,
+      "height": 224,
+      "walkX": 0,
+      "walkY": 4,
+      "walkW": 768,
+      "ground": true,
+      "crop": {
+        "left": 685,
+        "top": 87,
+        "width": 511,
+        "height": 168
+      },
+      "asset": "/assets/arenas/deep-forest/v2/ruin-ground.png"
+    },
+    "branch": {
+      "width": 562,
+      "height": 103,
+      "walkX": 6,
+      "walkY": 3,
+      "walkW": 552,
+      "crop": {
+        "left": 32,
+        "top": 401,
+        "width": 562,
+        "height": 103
+      },
+      "asset": "/assets/arenas/deep-forest/v2/branch.png"
+    },
+    "slab": {
+      "width": 429,
+      "height": 167,
+      "walkX": 8,
+      "walkY": 3,
+      "walkW": 414,
+      "crop": {
+        "left": 726,
+        "top": 401,
+        "width": 429,
+        "height": 167
+      },
+      "asset": "/assets/arenas/deep-forest/v2/slab.png"
+    },
+    "stump": {
+      "width": 572,
+      "height": 217,
+      "walkX": 126,
+      "walkY": 3,
+      "walkW": 321,
+      "crop": {
+        "left": 27,
+        "top": 678,
+        "width": 572,
+        "height": 217
+      },
+      "asset": "/assets/arenas/deep-forest/v2/stump.png"
+    },
+    "arch": {
+      "width": 569,
+      "height": 213,
+      "walkX": 7,
+      "walkY": 3,
+      "walkW": 556,
+      "crop": {
+        "left": 655,
+        "top": 678,
+        "width": 569,
+        "height": 213
+      },
+      "asset": "/assets/arenas/deep-forest/v2/arch.png"
+    },
+    "root-island": {
+      "width": 525,
+      "height": 212,
+      "walkX": 7,
+      "walkY": 3,
+      "walkW": 511,
+      "crop": {
+        "left": 52,
+        "top": 1017,
+        "width": 525,
+        "height": 212
+      },
+      "asset": "/assets/arenas/deep-forest/v2/root-island.png"
+    },
+    "log-deck": {
+      "width": 571,
+      "height": 88,
+      "walkX": 11,
+      "walkY": 3,
+      "walkW": 549,
+      "crop": {
+        "left": 655,
+        "top": 1048,
+        "width": 571,
+        "height": 88
+      },
+      "asset": "/assets/arenas/deep-forest/v2/log-deck.png"
+    }
+  }
+}

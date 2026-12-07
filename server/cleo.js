@@ -30,6 +30,7 @@ export function useCleo(g, p, id, t) {
 }
 
 export function blink(g, p, cfg) {
+  p.knockback = null;
   const fromX = p.x;
   const fromY = p.y;
   const stoodOnGround = p.onGround && g.platformAtFeet(p)?.ground;

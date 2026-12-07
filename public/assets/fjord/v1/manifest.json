@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "source": "source-images/environments/frozen-fjord/terrain-v1",
+  "sprites": {
+    "stone-ground": {
+      "crop": {
+        "left": 574,
+        "top": 281,
+        "width": 1024,
+        "height": 219
+      },
+      "width": 1024,
+      "height": 219,
+      "walkY": 6
+    },
+    "longhouse": {
+      "crop": {
+        "left": 9,
+        "top": 155,
+        "width": 1666,
+        "height": 611
+      },
+      "width": 1000,
+      "height": 367,
+      "roof": {
+        "x": 100,
+        "y": 42,
+        "w": 800
+      },
+      "baseY": 367
+    },
+    "platform": {
+      "crop": {
+        "left": 101,
+        "top": 164,
+        "width": 1970,
+        "height": 450
+      },
+      "width": 240,
+      "height": 55,
+      "walkY": 2
+    }
+  }
+}

@@ -3,7 +3,31 @@ import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { startTestServer } from './test-server.mjs';
+import { Game } from '../server/game.js';
+import { ABILITIES, ABILITY_TUNING, GAME_MODES, PLAYER, TICK_MS } from '../shared/constants.js';
 const executablePath=process.env.VVC_BROWSER_PATH || ['C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe','C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'].find(existsSync);
+function reflectionFixtures() {
+  return [-1,1].flatMap(facing => [
+    ['viking','a1'],['viking','a4'],['cleo','a4'],['kaida','a1'],['corvin','m1'],['corvin','a1'],['corvin','a2'],
+  ].map(([fighter,slot]) => {
+    let time=100000;
+    const game=new Game({clock:()=>time,rng:()=>0.5,gameMode:GAME_MODES.freeForAll,
+      layout:{platforms:[{x:0,y:700,w:1600,h:200,ground:true}],powerupSpawns:[],
+        spawns:{cleo:[{x:200,y:700-PLAYER.h}],viking:[{x:600,y:700-PLAYER.h}]}}});
+    const kaida=game.addPlayer('Kaida','kaida'),shooter=game.addPlayer('Shooter',fighter);
+    Object.assign(kaida,{x:500,y:700-PLAYER.h,facing,onGround:true,invulnUntil:0});
+    Object.assign(shooter,{x:500+facing*250,y:kaida.y,facing:-facing,onGround:true,invulnUntil:0});
+    const advance=ms=>{const end=time+ms;while(time<end){time=Math.min(end,time+TICK_MS);game.update();}};
+    game.action(shooter,slot);
+    if(fighter==='cleo') {advance(2200);game.releaseAction(shooter,slot);}
+    if(fighter==='corvin' && slot!=='m1') advance(ABILITY_TUNING.corvin[ABILITIES.corvin[slot].id].windupMs-20);
+    game.action(kaida,'a2');
+    const reflected=()=>game.projectiles.some(pr=>pr.deflected)||shooter.corvin?.bolts.some(b=>b.reflected);
+    for(let ticks=0;!reflected()&&ticks<30;ticks++) advance(TICK_MS);
+    assert.ok(reflected(),`${fighter}/${slot} fixture must reflect through real server collision`);
+    return {snapshot:game.snapshot(),selfId:kaida.id,label:`${fighter} ${slot} ${facing>0?'right':'left'}`,facing};
+  }));
+}
 let server,browser;
 try {
   server=await startTestServer({authenticatedProfiles:['Kaida Tester']});
@@ -22,6 +46,15 @@ try {
       && (fx.k === 'swing' || fx.k === 'kaida_cast'))) pendingCast.resolve();
   }));
   await page.goto(server.origin);
+  await page.locator('#open-instructions').click();
+  await page.locator('#instructions-tab-abilities').click();
+  await page.locator('#instructions-fighter-kaida').click();
+  const damageRows=await page.locator('#instructions-abilities .instructions-ability-card').allTextContents();
+  for(const [index,range] of ['6-21','6-21','14–24','12–19','10–14','22–34','54–72'].entries()) {
+    assert.ok(damageRows[index].includes(`${range} damage`),`Kaida info row ${index} shows buffed damage`);
+  }
+  assert.ok(damageRows[5].includes('7–12 damage'),'Falling star info includes buffed landing damage');
+  await page.locator('#instructions-close').click();
   await page.locator('#create-match').click();
   await page.locator('#match-room').waitFor({state:'visible',timeout:10000});
   await page.locator('[data-character="kaida"]').waitFor({state:'visible',timeout:10000});
@@ -37,6 +70,35 @@ try {
   await page.evaluate(()=>window.vvc.renderer.animationsReady);
   assert.deepEqual(await page.evaluate(()=>window.vvc.renderer.spriteErrors),[]);
   assert.equal(await page.evaluate(()=>Object.keys(window.vvc.renderer.sprites.kaida.fx).length),18);
+  const reflectionPreview=await page.evaluate(async fixtures=>{
+    const {Net}=await import('/js/net.js');
+    const {drawCorvinBolts}=await import('/js/corvin-render.js');
+    const renderer=window.vvc.renderer;
+    const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=600;
+    const ctx=canvas.getContext('2d');
+    const painted=[];
+    for(const [index,fixture] of fixtures.entries()) {
+      const net=new Net();net.selfId=fixture.selfId;net.onState(fixture.snapshot);
+      const projectiles=net.sampleProjectiles(),bolts=net.sampleCorvinBolts();
+      const projectile=projectiles[0]??bolts[0];
+      if(projectiles.length+bolts.length!==1||projectile.f!==fixture.facing) throw new Error(`Invalid reflected snapshot: ${fixture.label}`);
+      const tile=document.createElement('canvas');tile.width=256;tile.height=150;
+      const draw=tile.getContext('2d');draw.translate(128-projectile.x,75-projectile.y);
+      renderer.drawProjectiles(draw,projectiles);
+      drawCorvinBolts(draw,bolts,[...net.latest.players.values()],new Set([fixture.selfId]),{freeForAll:true},renderer.sprites.corvin,performance.now());
+      const pixels=draw.getImageData(0,0,256,150).data;
+      const count=pixels.filter((value,i)=>i%4===3&&value>0).length;
+      if(count<20) throw new Error(`Reflected projectile did not render: ${fixture.label}`);
+      painted.push(count);
+      const x=index%4*256,y=Math.floor(index/4)*150;
+      ctx.fillStyle='#182331';ctx.fillRect(x,y,256,150);ctx.drawImage(tile,x,y);
+      ctx.fillStyle='#ffffff';ctx.font='14px sans-serif';ctx.fillText(fixture.label,x+12,y+22);
+    }
+    return {painted,png:canvas.toDataURL('image/png').split(',')[1]};
+  },reflectionFixtures());
+  assert.equal(reflectionPreview.painted.length,14,'all reflected projectile types render in both directions from late-join snapshots');
+  await fs.mkdir('tmp/previews/kaida',{recursive:true});
+  await fs.writeFile('tmp/previews/kaida/reflected-projectiles.png',Buffer.from(reflectionPreview.png,'base64'));
   await page.evaluate(()=>{
     const r=window.vvc.renderer;
     const base={id:1,by:1,x:320,y:320,f:1,team:'kaida'};

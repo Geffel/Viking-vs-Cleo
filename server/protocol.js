@@ -1,4 +1,4 @@
-import { ACTION_SLOTS, BATTLE_TEAM_IDS, CHAT_MAX_MESSAGE_LENGTH, GAME_MODE_IDS, LOCAL_SEAT_IDS, MAPS, PERFORMANCE_TEST, TEAM_IDS, FIGHTER_IDS } from '../shared/constants.js';
+import { ACTION_SLOTS, BATTLE_TEAM_IDS, CHAT_MAX_MESSAGE_LENGTH, GAME_MODE_IDS, LOCAL_SEAT_IDS, MAPS, PERFORMANCE_TEST, TEAM_IDS, FIGHTER_IDS, TRAINING } from '../shared/constants.js';
 import { validView } from '../shared/netcode.js';
 
 export const MAX_MESSAGE_BYTES = 4096;
@@ -35,6 +35,7 @@ const validators = {
   setCharacter: (m) => character(m.character),
   setBattleTeam: (m) => battleTeam(m.battleTeam),
   trainingSwitchCharacter: (m) => character(m.character),
+  setTrainingBotCount: (m) => Number.isInteger(m.count) && m.count >= 0 && m.count <= TRAINING.maxBots,
   voteMap: (m) => MAPS.some((map) => map.id === m.mapId) && optional(m, 'seatId', seat),
   chat: (m) => text(m.text, CHAT_MAX_MESSAGE_LENGTH) && m.text.trim().length > 0,
   move: (m) => typeof m.l === 'boolean' && typeof m.r === 'boolean' && optional(m, 'seatId', seat),

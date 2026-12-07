@@ -4,8 +4,9 @@ import { existsSync } from 'node:fs';
 import sharp from 'sharp';
 import { chromium } from 'playwright-core';
 import { startTestServer } from './test-server.mjs';
+import { FIGHTER_IDS } from '../shared/constants.js';
 
-const teams = ['cleo', 'viking', 'kaida', 'diora'];
+const teams = FIGHTER_IDS;
 for (const team of teams) {
   const dir = `public/assets/${team}`;
   const manifest = JSON.parse(await fs.readFile(`${dir}/manifest.json`, 'utf8'));
@@ -51,7 +52,7 @@ try {
       }
     }
   }, teams);
-  console.log('KO ASSETS OK: four characters, three loaded and rendered poses each.');
+  console.log(`KO ASSETS OK: ${teams.length} characters, three loaded and rendered poses each.`);
 } finally {
   await browser?.close();
   await server?.stop();

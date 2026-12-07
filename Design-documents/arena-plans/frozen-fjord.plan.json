@@ -1,0 +1,137 @@
+{
+  "title": "Frozen Fjord – sammanhållen vikingagård",
+  "status": "approved layout implemented locally; not deployed",
+  "date": "2026-12-05",
+  "mapId": "fjord",
+  "coordinateSystem": "World units. x is the left edge; y is the walking surface, increasing downward. Spawn x/y are the fighter's top-left corner.",
+  "world": { "w": 3200, "h": 1100 },
+  "intent": [
+    "Långhuset är mittpunkt. Två läsbara vägar leder via klippa och träbalkong till taket.",
+    "Taket är den breda centrala stridsytan. Två gallerier och en smal krönbrygga behåller höjdleden.",
+    "Snöig sten hör till marken; trä hör till byggnaden. Varje upphöjd del ska ha ett synligt stöd.",
+    "Kollisionsytorna är speglade för lika avstånd. Små dekorationer kan skilja sidorna åt."
+  ],
+  "zones": [
+    { "name": "Västra förgården", "x": 0, "w": 420, "role": "Markspawns och öppen infart." },
+    { "name": "Västra uppgången", "x": 420, "w": 780, "role": "Klippa → träbalkong → tak." },
+    { "name": "Långhuset", "x": 1200, "w": 800, "role": "Bred takstrid, övre höjdled och fri passage på marken." },
+    { "name": "Östra uppgången", "x": 2000, "w": 780, "role": "Speglad väg till taket." },
+    { "name": "Östra förgården", "x": 2780, "w": 420, "role": "Markspawns och öppen infart." }
+  ],
+  "platforms": [
+    { "id": "courtyard", "label": "Mark", "x": 0, "y": 900, "w": 3200, "h": 200, "ground": true },
+    { "id": "west-low", "label": "V1", "name": "Västra klippan", "x": 460, "y": 760, "w": 360, "h": 18, "kind": "rock", "artH": 142, "role": "Första hoppsteget; klippans fot möter marken." },
+    { "id": "house-west-high", "label": "V2", "name": "Västra träbalkongen", "x": 850, "y": 630, "w": 280, "h": 18, "kind": "walkway", "role": "Andra hoppsteget; stolpar till marken och anslutning mot långhuset." },
+    { "id": "longhouse-roof", "label": "Tak", "name": "Långhustaket", "x": 1200, "y": 575, "w": 800, "h": 18, "roof": true, "role": "Huvudyta för strid på höjd; byggnaden och takankaret behålls." },
+    { "id": "roof-west-upper", "label": "V3", "name": "Västra trägalleriet", "x": 1260, "y": 420, "w": 250, "h": 18, "kind": "walkway", "role": "Övre väg; stolpar landar på långhustaket." },
+    { "id": "fortress-summit", "label": "Krön", "name": "Krönbryggan", "x": 1480, "y": 270, "w": 240, "h": 18, "kind": "walkway", "role": "Smal högpunkt; stolpar vilar på de två galleriernas inre ändar. Ingen powerup här." },
+    { "id": "roof-east-upper", "label": "Ö3", "name": "Östra trägalleriet", "x": 1690, "y": 420, "w": 250, "h": 18, "kind": "walkway", "role": "Övre väg; stolpar landar på långhustaket." },
+    { "id": "house-east-high", "label": "Ö2", "name": "Östra träbalkongen", "x": 2070, "y": 630, "w": 280, "h": 18, "kind": "walkway", "role": "Andra hoppsteget; stolpar till marken och anslutning mot långhuset." },
+    { "id": "east-low", "label": "Ö1", "name": "Östra klippan", "x": 2380, "y": 760, "w": 360, "h": 18, "kind": "rock", "artH": 142, "role": "Första hoppsteget; klippans fot möter marken." }
+  ],
+  "existingPieces": {
+    "courtyard": "Behåll den sammanhängande markytan vid y=900.",
+    "west-low": "Flytta inåt till x=460; markbunden klippa.",
+    "west-high": "Ta bort den fristående ishyllan.",
+    "house-west-low": "Ta bort det svävande skeppsdäcket.",
+    "house-west-high": "Ersätt runpelaren med träbalkong vid x=850.",
+    "longhouse-roof": "Behåll x=1200, y=575, bredd=800.",
+    "roof-west-upper": "Samordna till trägalleri vid x=1260, bredd=250, med stöd mot taket.",
+    "fortress-summit": "Ersätt svävande runblock med träbrygga; x=1480, bredd=240.",
+    "roof-east-upper": "Ersätt ishylla med trägalleri vid x=1690, bredd=250.",
+    "house-east-high": "Ersätt stenvalvet med träbalkong vid x=2070.",
+    "house-east-low": "Ta bort den extra klippan; dess roll tas av east-low.",
+    "east-high": "Ta bort det svävande skeppsdäcket.",
+    "east-low": "Ersätt träbryggan med markbunden klippa vid x=2380, bredd=360."
+  },
+  "art": {
+    "house": { "asset": "/assets/fjord/v1/longhouse.png", "x": 1100, "y": 533, "w": 1000, "h": 367 },
+    "floorRegions": [[-32, 452, "quay-ground"], [420, 2360, "ground"], [2780, 452, "quay-ground"]],
+    "supportRule": "Separate timber posts and braces behind fighters. Decorative only, no new collision walls. Use normal platform sprite proportions; do not stretch the walkway vertically to make posts.",
+    "supports": [
+      { "surfaceId": "house-west-high", "x": 870, "y": 646, "w": 18, "bottom": 900 },
+      { "surfaceId": "house-west-high", "x": 1106, "y": 646, "w": 18, "bottom": 900 },
+      { "surfaceId": "house-east-high", "x": 2076, "y": 646, "w": 18, "bottom": 900 },
+      { "surfaceId": "house-east-high", "x": 2312, "y": 646, "w": 18, "bottom": 900 },
+      { "surfaceId": "roof-west-upper", "x": 1276, "y": 436, "w": 16, "bottom": 575 },
+      { "surfaceId": "roof-west-upper", "x": 1478, "y": 436, "w": 16, "bottom": 575 },
+      { "surfaceId": "roof-east-upper", "x": 1706, "y": 436, "w": 16, "bottom": 575 },
+      { "surfaceId": "roof-east-upper", "x": 1908, "y": 436, "w": 16, "bottom": 575 },
+      { "surfaceId": "fortress-summit", "x": 1492, "y": 286, "w": 16, "bottom": 420 },
+      { "surfaceId": "fortress-summit", "x": 1692, "y": 286, "w": 16, "bottom": 420 }
+    ],
+    "decoration": "Fjord, isfall, båtar och runstenar i bakgrunden förblir scenery. Nya stora dekorationsobjekt ska inte likna fristående gångytor."
+  },
+  "spawns": {
+    "cleo": [{ "x": 75, "y": 856 }, { "x": 135, "y": 856 }, { "x": 195, "y": 856 }, { "x": 255, "y": 856 }],
+    "viking": [{ "x": 3095, "y": 856 }, { "x": 3035, "y": 856 }, { "x": 2975, "y": 856 }, { "x": 2915, "y": 856 }]
+  },
+  "powerupSpawns": [
+    { "x": 640, "y": 718, "surfaceId": "west-low" },
+    { "x": 920, "y": 858, "surfaceId": "courtyard" },
+    { "x": 1600, "y": 858, "surfaceId": "courtyard" },
+    { "x": 1600, "y": 533, "surfaceId": "longhouse-roof" },
+    { "x": 2280, "y": 858, "surfaceId": "courtyard" },
+    { "x": 2560, "y": 718, "surfaceId": "east-low" }
+  ],
+  "powerupRule": "Six candidate positions, selected by the existing random spawn logic; not six guaranteed simultaneous pickups. No pickup at team spawns or on the crown. Keep existing item kinds and timers.",
+  "routes": {
+    "west": [
+      { "from": "courtyard", "takeoffCenterX": 640, "to": "west-low", "landingCenterX": 640 },
+      { "from": "west-low", "takeoffCenterX": 790, "to": "house-west-high", "landingCenterX": 920 },
+      { "from": "house-west-high", "takeoffCenterX": 1100, "to": "longhouse-roof", "landingCenterX": 1260 },
+      { "from": "longhouse-roof", "takeoffCenterX": 1380, "to": "roof-west-upper", "landingCenterX": 1380 },
+      { "from": "roof-west-upper", "takeoffCenterX": 1475, "to": "fortress-summit", "landingCenterX": 1550 }
+    ],
+    "east": [
+      { "from": "courtyard", "takeoffCenterX": 2560, "to": "east-low", "landingCenterX": 2560 },
+      { "from": "east-low", "takeoffCenterX": 2410, "to": "house-east-high", "landingCenterX": 2280 },
+      { "from": "house-east-high", "takeoffCenterX": 2100, "to": "longhouse-roof", "landingCenterX": 1940 },
+      { "from": "longhouse-roof", "takeoffCenterX": 1820, "to": "roof-east-upper", "landingCenterX": 1820 },
+      { "from": "roof-east-upper", "takeoffCenterX": 1725, "to": "fortress-summit", "landingCenterX": 1650 }
+    ]
+  },
+  "implementationOrder": [
+    "Apply the collision layout, spawns and candidate pickup positions to shared/maps/frozen-fjord.js.",
+    "Review a graybox in training before final art: both complete routes, retreats and ground fighting.",
+    "Compose the stone and timber art. Add separate support-post artwork; preserve the longhouse roof anchor and one-way surfaces.",
+    "Change Fjord-specific assertions in test/wide-arenas.mjs: verify material roles, intentional mirrored distances and visible support rather than requiring six raised silhouettes and mostly asymmetric geometry. Keep other maps' checks.",
+    "Update the Frozen Fjord browser ascent to follow the relocated ledges; verify real keyboard movement, camera, shared screen, all modes and projectile/combat readability.",
+    "Rebuild only the affected previews and Fjord thumbnail, bump its cache version, and run map/asset/browser checks before considering deployment."
+  ],
+  "verification": {
+    "proposal": "Implemented and verified on 2026-12-05 with server simulation, real browser keyboard input and visual review of composed terrain and gameplay screenshots.",
+    "passed": [
+      "Both complete ascents from the courtyard to the crown, with normal jumps and walking between them; no state resets during either ascent.",
+      "Continuous courtyard traversal in both directions.",
+      "Drop-through from all eight raised surfaces.",
+      "Jump headroom; the minimum is 34 world units above the fighter at the crown jump apex.",
+      "All eight proposed fighter spawn points and all six pickup candidates stand over real surfaces.",
+      "Mirrored collision geometry gives equal nominal approach distances.",
+      "Both complete real-keyboard ascents in training, central descent, courtyard crossing, camera follow, shared-screen bounds and timber loading.",
+      "Standalone panorama, camera crops, background toggle, direct-file loading and mobile layout.",
+      "All five arenas pass the shared geometry/asset checks and browser training/preview checks.",
+      "Bot traversal reaches every raised platform from both sides; sustained Team Battle and FFA simulations pass for every fighter.",
+      "Match lifecycle, shared-seat contracts, generic item lifecycle and documentation-link checks pass."
+    ],
+    "geometryProbe": "test/frozen-fjord.mjs",
+    "browserScreenshots": "tmp/previews/frozen-fjord/",
+    "passedCommands": [
+      "node test/frozen-fjord.mjs",
+      "node test/maps.mjs",
+      "node test/wide-arenas.mjs",
+      "node test/browser-frozen-fjord.mjs",
+      "node test/browser-wide-arenas.mjs",
+      "node test/bot-ai.mjs",
+      "node test/matches.mjs",
+      "node test/powerup.mjs",
+      "node test/documentation-links.mjs"
+    ],
+    "testScope": "Targeted checks passed; the full npm test runner was not run. Browser checks used isolated temporary profile data and their own server processes.",
+    "fixtureCorrection": "The generic powerup lifecycle test now explicitly uses the classic MAP fixture, which has spare pickup candidates for its artificial all-six-slots expiration scenario. Production item logic and timers were not changed.",
+    "production": "No live data changed and no production server restarted.",
+    "unfinished": [
+      "Human multiplayer playtesting for camping, respawn pressure and combat balance. Automated traversal and mode simulations do not establish final balance."
+    ]
+  }
+}

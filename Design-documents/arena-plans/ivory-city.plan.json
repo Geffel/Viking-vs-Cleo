@@ -1,0 +1,147 @@
+{
+  "title": "Ivory City – stadsport, viadukt och marknadstorg",
+  "status": "implemented locally; not deployed",
+  "date": "2026-12-05",
+  "mapId": "ivory_city",
+  "coordinateSystem": "World units. x is the left edge; y is the walking surface, increasing downward. Spawn x/y are the fighter's top-left corner.",
+  "world": { "w": 3200, "h": 1100 },
+  "intent": [
+    "En sammanhållen stadsport är huvudbyggnad: två torn och ett valv bildar samma övre gångyta.",
+    "Väster: trädgårdsruin → viadukt → västra porttornet. Öster: trädgårdsruin → marknadstak → östra porttornet.",
+    "Marken är en sammanhängande gata. Torget under stadsporten är banans öppna centrala stridsrum.",
+    "Sju upphöjda byggdelar ersätter fjorton. De bildar fem upphöjda kollisionsplattformar: portens tre delar delar en kollisionsyta. Fyra gånghöjder inklusive mark räcker: 900, 760, 620 och 470.",
+    "Gångavstånden speglas för jämförbara uppgångar; stenviadukt och färgglad trämarknad ger sidorna olika identitet.",
+    "Varje upphöjd del har synlig kontakt med marken eller huvudbyggnaden. Stöd är dekor och får inte blockera spelare eller projektiler."
+  ],
+  "currentFindings": [
+    { "issue": "14 raised platforms at 13 distinct raised heights", "evidence": "shared/maps/ivory-city.js", "consequence": "Många separata småmål utan tydlig höjdhierarki." },
+    { "issue": "aqueduct-foot overlaps aqueduct by 190 units at only 30 units of vertical separation", "consequence": "Två nästan sammanfallande gångkanter gör viaduktens läsbarhet sämre." },
+    { "issue": "west-tower overlaps aqueduct by 190 units; watchtower lies inside watch-step horizontally", "consequence": "Torn och balkonger ser staplade genom varandra ut snarare än sammanbyggda." },
+    { "issue": "Detached west-balcony, bell-balcony, garden rubble and citadel column", "consequence": "Flera plattformar saknar synligt byggnadsstöd. Pelarfoten stannar högt över marken." },
+    { "issue": "13 pickup candidates distributed over many isolated landmarks", "consequence": "Belöningarnas platser förstärker den utspridda strukturen." }
+  ],
+  "zones": [
+    { "name": "Västra entrén", "x": 0, "w": 360, "role": "Öppen mark för spawns och infart." },
+    { "name": "Viadukten", "x": 360, "w": 740, "role": "Markbunden ruin och stenvalv som leder in mot stadsporten." },
+    { "name": "Stadsporten och torget", "x": 1100, "w": 1000, "role": "Två torn och centralt valv bildar en 1000 bred övre gång. Öppen gata under valvet." },
+    { "name": "Marknaden", "x": 2100, "w": 740, "role": "Trätak på stolpar och en låg trädgårdsruin. Samma hoppsteg som i väster." },
+    { "name": "Östra entrén", "x": 2840, "w": 360, "role": "Öppen mark för spawns och infart." }
+  ],
+  "pieces": [
+    { "id": "ground", "label": "Gata", "name": "Sammanhängande gata och torg", "x": 0, "y": 900, "w": 3200, "h": 200, "ground": true },
+    { "id": "west-garden", "label": "V1", "name": "Västra trädgårdsruinen", "x": 360, "y": 760, "w": 320, "h": 18, "kind": "rubble", "role": "Första hoppsteget. En låg mur/ruin vars fot möter marken." },
+    { "id": "aqueduct", "label": "V2", "name": "Viadukten", "x": 720, "y": 620, "w": 440, "h": 18, "kind": "arch", "role": "Andra hoppsteget. Valv på grundsocklar; dess inre 60 enheter ansluter till tornets sida." },
+    { "id": "west-tower", "label": "V3", "name": "Västra porttornet", "x": 1100, "y": 470, "w": 200, "h": 18, "kind": "tower", "role": "Tredje hoppsteget och västra änden av portgången. Tornkropp ända till gatan." },
+    { "id": "east-terrace", "label": "Port", "name": "Stadsportens valv", "x": 1300, "y": 470, "w": 600, "h": 18, "kind": "arch", "role": "Central gång mellan porttornen. Valvets öppning lämnar torget läsbart och öppet." },
+    { "id": "watchtower", "label": "Ö3", "name": "Östra porttornet", "x": 1900, "y": 470, "w": 200, "h": 18, "kind": "tower", "role": "Östra änden av samma portgång. Flyttas från kartans kant till stadsporten." },
+    { "id": "market-roof", "label": "Ö2", "name": "Marknadstaket", "x": 2040, "y": 620, "w": 440, "h": 18, "kind": "awning", "role": "Andra hoppsteget i öster. En sammanhållen marknadsbyggnad med trästolpar till gatan." },
+    { "id": "east-garden", "label": "Ö1", "name": "Östra trädgårdsruinen", "x": 2520, "y": 760, "w": 320, "h": 18, "kind": "rubble", "role": "Första hoppsteget i öster. Samma gångmått som västra ruinen, med annan växtlighet." }
+  ],
+  "platforms": [
+    { "id": "ground", "x": 0, "y": 900, "w": 3200, "h": 200, "ground": true },
+    { "id": "west-garden", "x": 360, "y": 760, "w": 320, "h": 18, "kind": "rubble" },
+    { "id": "aqueduct", "x": 720, "y": 620, "w": 440, "h": 18, "kind": "arch" },
+    { "id": "city-gate", "x": 1100, "y": 470, "w": 1000, "h": 18, "kind": "arch" },
+    { "id": "market-roof", "x": 2040, "y": 620, "w": 440, "h": 18, "kind": "awning" },
+    { "id": "east-garden", "x": 2520, "y": 760, "w": 320, "h": 18, "kind": "rubble" }
+  ],
+  "collisionPolicy": "pieces beskriver grafikens placerade gångkanter. platforms är den faktiska fysiklayouten. west-tower, east-terrace och watchtower målas separat men använder endast city-gate som gemensam kollisionsyta. Nuvarande dropThrough ignorerar en plattform åt gången; tre separata angränsande ytor kan fånga spelaren igen vid en skarv.",
+  "existingPieces": {
+    "ground": "Behåll den sammanhängande gångytan vid y=900; samordna markmaterialen.",
+    "west-garden": "Flytta från x=120 till x=360, bredda till 320. Bygg ner ruinens fot till marken.",
+    "aqueduct-foot": "Ta bort. Den nästan sammanfallande balkongen behövs inte när viadukten får en tydlig uppgång.",
+    "aqueduct": "Flytta till x=720, y=620, bredd=440. Anslut dess inre del till västra porttornet.",
+    "west-tower": "Flytta till x=1100, y=470, bredd=200. Ingår i stadsporten och möter mittvalvets gångkant utan glapp.",
+    "west-balcony": "Ta bort. Ingen ensam översta balkong ovanför viadukten.",
+    "citadel": "Ta bort den spelbara pelaren. Pelarmotivet får användas som tydligt icke-spelbar dekor i huvudbyggnaden.",
+    "gate": "Ta bort det 700 breda centrala markistaket. Öppna upp torget under stadsporten.",
+    "gate-balcony": "Ta bort. Ingen extra mellanhöjd inne i torgets luftutrymme.",
+    "east-terrace": "Flytta till x=1300, y=470, bredd=600. Blir mittvalvet mellan porttornen.",
+    "bell-balcony": "Ta bort. Ingen lös ruinbit ovanför stadsporten.",
+    "market-roof": "Flytta till x=2040, y=620, bredd=440. Samla all spelbar marknadsarkitektur här.",
+    "east-garden": "Flytta till x=2520, y=760, bredd=320. Markbunden entréruin.",
+    "watch-step": "Ta bort. Marknadstaket tar över dess roll som mellansteg.",
+    "watchtower": "Flytta till x=1900, y=470, bredd=200. Blir stadsportens östra torn."
+  },
+  "art": {
+    "floorRegions": [[-32, 752, "garden-ground"], [720, 1760, "ground"], [2480, 752, "garden-ground"]],
+    "supportRule": "Använd befintliga kappor/gångkanter med normala proportioner. Lägg till separata murpartier, socklar och stolpar där befintlig sprite är för kort; sträck inte hela spriten för att nå marken. Exakta spriteankare och verkligt synligt överhäng måste mätas när konsten byggs.",
+    "assemblies": [
+      { "pieceId": "west-garden", "surfaceId": "west-garden", "anchorBottom": 900, "treatment": "Låg sammanhängande mur/ruin, med rot och stenfot mot trädgårdsmarken. Ingen svävande undersida." },
+      { "pieceId": "aqueduct", "surfaceId": "aqueduct", "anchorBottom": 900, "treatment": "Valvets båda fötter står på stensocklar. Inneränden ansluter till porttornet i samma murverk." },
+      { "pieceId": "west-tower", "surfaceId": "city-gate", "anchorBottom": 900, "treatment": "Förläng tornets väggparti till marken. Behåll toppens skala. Dekorativ tornkropp bakom figurerna." },
+      { "pieceId": "east-terrace", "surfaceId": "city-gate", "anchorBottom": 900, "treatment": "Mittvalvet byggs ihop med tornen. Förläng de yttre valvfötterna med socklar, inte valvbildens hela höjd. Lämna x=1430–1770 öppet ner mot torgets mark." },
+      { "pieceId": "watchtower", "surfaceId": "city-gate", "anchorBottom": 900, "treatment": "Samma arkitektur och gånghöjd som västra porttornet, med små dekorativa skillnader." },
+      { "pieceId": "market-roof", "surfaceId": "market-roof", "anchorBottom": 900, "treatment": "Behåll markistygets normala höjd. Förläng separata trästolpar ner till marken, utan extra fristående markistak." },
+      { "pieceId": "east-garden", "surfaceId": "east-garden", "anchorBottom": 900, "treatment": "Sammanhängande låg ruin med stenfot mot trädgården. Annan vegetation än i väster." }
+    ],
+    "rendering": "Behåll one-way-kollision uppifrån och genomgång underifrån. Alla valvben, murar och stolpar är dekor bakom spelare/projektiler. En ljus genomgång i tornen behövs så att fri markpassage inte ser blockerad ut.",
+    "background": "Behåll panoramat med den avlägsna vita staden. Tonvärde och detaljkontrast måste skilja spelbara gångkanter från bergsstadens dekorativa broar."
+  },
+  "spawns": {
+    "cleo": [{ "x": 75, "y": 856 }, { "x": 135, "y": 856 }, { "x": 195, "y": 856 }, { "x": 255, "y": 856 }],
+    "viking": [{ "x": 3095, "y": 856 }, { "x": 3035, "y": 856 }, { "x": 2975, "y": 856 }, { "x": 2915, "y": 856 }]
+  },
+  "powerupSpawns": [
+    { "x": 520, "y": 718, "surfaceId": "west-garden" },
+    { "x": 940, "y": 578, "surfaceId": "aqueduct" },
+    { "x": 1600, "y": 858, "surfaceId": "ground" },
+    { "x": 1600, "y": 428, "surfaceId": "city-gate" },
+    { "x": 2260, "y": 578, "surfaceId": "market-roof" },
+    { "x": 2680, "y": 718, "surfaceId": "east-garden" }
+  ],
+  "powerupRule": "Sex möjliga slumpplatser, inte sex garanterade samtidiga föremål. Inga punkter på tornen eller vid lagspawns. Marktorget och portgången har var sin central punkt; befintliga typer och timers behålls.",
+  "routes": {
+    "west": [
+      { "from": "ground", "takeoffCenterX": 520, "to": "west-garden", "landingCenterX": 520 },
+      { "from": "west-garden", "takeoffCenterX": 640, "to": "aqueduct", "landingCenterX": 800 },
+      { "from": "aqueduct", "takeoffCenterX": 1080, "to": "city-gate", "landingCenterX": 1200 }
+    ],
+    "east": [
+      { "from": "ground", "takeoffCenterX": 2680, "to": "east-garden", "landingCenterX": 2680 },
+      { "from": "east-garden", "takeoffCenterX": 2560, "to": "market-roof", "landingCenterX": 2400 },
+      { "from": "market-roof", "takeoffCenterX": 2120, "to": "city-gate", "landingCenterX": 2000 }
+    ]
+  },
+  "routeRules": [
+    "Markvägen löper oavbrutet mellan båda entréerna och genom torget.",
+    "Båda uppgångarna kräver tre normala hopp: 140, 140 och 150 i höjd. Inga rörelseförmågor behövs.",
+    "De tre angränsande byggdelarna vid y=470 bildar en sammanhängande 1000 bred portgång, x=1100–2100. De använder en gemensam city-gate-kollision så att nedsläpp fungerar vid skarvarna. Kapporna måste mötas utan glapp eller dubbla visuella kanter.",
+    "Spelaren kan släppa igenom portgångens mitt till torget. Det finns ingen extra plattform som fångar spelaren mitt i fallet.",
+    "Portgångens längd kan gynna distansspel. Pröva särskilt eldgivning längs hela överkanten, spawntryck och om marktorgets föremål lockar ner spelare innan fler höjder övervägs."
+  ],
+  "implementationOrder": [
+    "Bygg först en enkel provbana med platforms, spawns och föremålspunkter i shared/maps/ivory-city.js. Separera portens tre grafiska bitar från dess gemensamma city-gate-kollision; wideMap har idag en grafisk del per upphöjd kollisionsyta.",
+    "Speltesta båda hela uppgångarna, markvägen, strid på portgången och nedsläpp till torget. Justera bredd och avstånd innan slutlig konst.",
+    "Bygg huvudportens torn och mittvalv som ett arkitektoniskt objekt, med separata murförlängningar och tydliga genomgångar vid marken.",
+    "Placera viadukt, marknad och entréruiner mot sina stöd. Kontrollera faktiska spriteöverhäng i kameran och med fullbreddsvy.",
+    "Ersätt Ivory City-specifika krav på minst sex upphöjda silhuetter och mestadels asymmetri i test/wide-arenas.mjs med kontroller för avsiktlig struktur, sammanhängande portgång och markbundna stöd. Behåll övriga kartors krav.",
+    "Uppdatera Ivory Citys browser-ascent i test/browser-wide-arenas.mjs: första och andra upphöjda ytan ligger nu med 40 enheters sidogap. Verifiera riktiga tangenttryck, kamera, delad skärm, träningsläge och matcher.",
+    "Bygg om bara berörda förhandsvisningar och Ivory Citys miniatyr/cacheversion. Kör kart-, fysik-, grafik- och browserverifiering före eventuell separat begärd driftsättning."
+  ],
+  "verification": {
+    "proposal": "Approved geometry implemented on 2026-12-05. Verified against the runtime map in simulation and real client/server browser sessions using isolated temporary data. Human multiplayer balance remains to be reviewed.",
+    "passed": [
+      "Båda hela uppgångarna från lagspawn till portgången med tre normala hopp och gång mellan hoppen; ingen teleportering eller återställning av hastighet under någon uppgång.",
+      "Fortsatt gång över båda grafiska skarvarna till motsatt torn, tillbaka till mitten och direkt nedsläpp till torget i samma körning.",
+      "Nedsläpp på och nära båda grafiska skarvarna med portens gemensamma kollisionsyta.",
+      "Fri markpassage åt båda håll, nedsläpp från samtliga fem upphöjda kollisionsplattformar och 234 enheters minsta takmarginal vid vanliga hopp.",
+      "Alla åtta lagspawnpunkter och sex föremålspunkter står över rätt yta. Gånggeometrin är speglad och markmaterialen täcker utan glapp.",
+      "Alla 15 befintliga ytor inklusive mark har ett explicit beslut om bevarande, flytt eller borttagning.",
+      "Sju normalt proportionerade grafiska gångkanter och elva separata stöd. Stödens kontakt med målade spritepixlar och med marken verifieras; stöden skapar inga kollisionsväggar.",
+      "Båda hela uppgångarna, gång över porten, direkt nedsläpp till torget samt nedsläpp vid båda grafiska skarvarna verifieras med riktiga tangenttryck genom klient och server.",
+      "Träningsläge, kameraföljning, delad kameras gränser och riktiga tvåklientsstarter i Team Battle och FFA passerar utan skriptfel eller saknade resurser.",
+      "Botarna når varje upphöjd plattform från båda sidor i den befintliga bot-ai-regressionen.",
+      "Kart-, plattforms-, rörelse-, förmåge-, wide-arenas-, ivory-city- och bot-ai-tester passerar. Ivory Citys browser-test och det riktade wide-arenas-browser-testet passerar.",
+      "Komponerad miniatyr och fristående förhandsvisning är ombyggda för Ivory City. Miniatyrens cacheversion är 5. Panorama, kamerautsitt, kollisionsöverlägg, file://-laddning och mobil layout är verifierade."
+    ],
+    "geometryProbe": "test/ivory-city.mjs",
+    "designGeometryReport": "tmp/plans/ivory-city/verification.json",
+    "visual": "public/wide-arenas-preview.html",
+    "visualCheck": "test/browser-ivory-city.mjs",
+    "screenshots": "tmp/previews/ivory-city/",
+    "unfinished": [
+      "Mänsklig flerspelargranskning av distansstrid längs portgången, spawntryck och balansen mellan portgång och marktorget. Automatiska spelbarhetstester ersätter inte denna finjustering."
+    ]
+  }
+}

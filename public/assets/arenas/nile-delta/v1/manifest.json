@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "source": "source-images/environments/wide-arenas-v1/nile-delta-terrain.png",
+  "sprites": {
+    "ground": {
+      "name": "ground",
+      "width": 1024,
+      "height": 224,
+      "walkY": 4,
+      "crop": {
+        "left": 70,
+        "top": 78,
+        "width": 1396,
+        "height": 255
+      }
+    },
+    "ledge": {
+      "name": "ledge",
+      "width": 480,
+      "height": 64,
+      "walkY": 3,
+      "crop": {
+        "left": 43,
+        "top": 458,
+        "width": 1058,
+        "height": 169
+      }
+    },
+    "feature": {
+      "name": "feature",
+      "width": 480,
+      "height": 112,
+      "walkY": 3,
+      "crop": {
+        "left": 43,
+        "top": 697,
+        "width": 1057,
+        "height": 298
+      }
+    }
+  }
+}

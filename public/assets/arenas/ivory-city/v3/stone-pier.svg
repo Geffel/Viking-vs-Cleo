@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="194" viewBox="0 0 112 194" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="stone" x2="1" y2="0">
+      <stop stop-color="#b5a590"/><stop offset=".12" stop-color="#e1d3b9"/>
+      <stop offset=".5" stop-color="#cbbba1"/><stop offset=".85" stop-color="#b4a38c"/><stop offset="1" stop-color="#8d8174"/>
+    </linearGradient>
+    <linearGradient id="foot" x2="0" y2="1"><stop stop-color="#dfd1b6"/><stop offset="1" stop-color="#9c927f"/></linearGradient>
+    <filter id="weathered" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".18 .24" numOctaves="3" seed="12"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer result="grain"><feFuncR type="linear" slope=".35" intercept=".8"/><feFuncG type="linear" slope=".35" intercept=".8"/><feFuncB type="linear" slope=".35" intercept=".8"/><feFuncA type="linear" slope="0" intercept="1"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" in2="grain" mode="multiply"/>
+      <feComposite in2="SourceAlpha" operator="in"/>
+    </filter>
+  </defs>
+  <g filter="url(#weathered)">
+  <path d="M5 0H107L104 55 106 103 104 158 109 194H3L8 158 6 103 8 55Z" fill="url(#stone)" stroke="#827867"/>
+  <g fill="none" stroke="#92816d" stroke-width="1.3" opacity=".8">
+    <path d="M7 25H105M7 53H105M7 81H105M7 109H105M7 137H105M7 165H105M43 0V25M77 25V53M37 53V81M71 81V109M40 109V137M78 137V165"/>
+  </g>
+  <g fill="none" stroke="#f1e4cb" stroke-width="1" opacity=".75">
+    <path d="M8 27H103M8 55H103M8 83H103M8 111H103M8 139H103M8 167H103M12 2V158"/>
+  </g>
+  <path d="M3 171H109V181H3ZM1 181H111V194H1Z" fill="url(#foot)" stroke="#9b8c76"/>
+  <path d="M19 48 24 56 21 68M86 113 81 120 84 127M50 145 47 153 53 157" fill="none" stroke="#a28e75"/>
+  <g fill="#dacaaf" opacity=".6"><path d="M16 8H32V15H16ZM59 60H73V65H59ZM23 119H37V124H23ZM83 143H94V151H83Z"/></g>
+  </g>
+</svg>

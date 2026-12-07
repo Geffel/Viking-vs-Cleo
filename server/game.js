@@ -1,6 +1,7 @@
 import {
   WORLD,
   PLAYER,
+  TICK_MS,
   MELEE,
   ABILITIES,
   ACTION_SLOTS,
@@ -33,9 +34,11 @@ import { extrapolatePlayer, samplePlayer, validView } from '../shared/netcode.js
 import * as Cleo from './cleo.js';
 import * as Viking from './viking.js';
 import { FIGHTER_IMPLEMENTATIONS } from './fighters.js';
+import { driveCombatBot, useBotAbility } from './bot-ai.js';
 import { clamp, overlaps, randInt, round, LONG_RANGE_FRAC, FULL_CHARGE_FRAC } from './combat-utils.js';
 import { updateKaida, parryKaida } from './kaida.js';
 import { updateDiora, updateDioraImpacts, updateDioraLink } from './diora.js';
+import * as Corvin from './corvin.js';
 import { addContribution, freshContribution, contributionPoints, seasonAt } from './contribution-points.js';
 
 let nextId = 1;
@@ -103,6 +106,7 @@ export class Game {
     this.dioraPanaceaImpacts = []; // avfyrade klot som delar ut effekt vid visuell traff
     this.nextPowerupId = 1;
     this.nextProjectileId = 1;
+    this.nextBoltId = 1;
     this.nextPowerupAt = this.now() + POWERUP.firstSpawnMs;
     this.firstKillDone = false;
     this.lightning = [];
@@ -211,6 +215,7 @@ export class Game {
       y: 0,
       vx: 0,
       vy: 0,
+      knockback: null,
       facing: 1,
       onGround: false,
       nextJumpAt: 0,
@@ -292,6 +297,8 @@ export class Game {
   }
 
   removePlayer(id) {
+    const p = this.players.get(id);
+    if (p) Corvin.clearPlayer(this, p);
     this.players.delete(id);
     this.projectiles = this.projectiles.filter((pr) => pr.ownerId !== id);
     this.iceSpikeWaves = this.iceSpikeWaves.filter((wave) => wave.ownerId !== id);
@@ -347,82 +354,13 @@ export class Game {
     p.input.right = p.patrol.dir > 0;
   }
 
-  /** Enkel avsiktligt billig AI: jagar narmaste fiende och slar sporadiskt. */
+  /** Role-aware decisions use the same authoritative actions as players. */
   driveCombatBot(p, t) {
-    if (t < p.stunnedUntil || t < p.pulledUntil || t < p.uppercutLaunchUntil) {
-      p.input.left = false;
-      p.input.right = false;
-      return;
-    }
-
-    let target = null;
-    let bestDistance = Infinity;
-    for (const other of this.players.values()) {
-      if (!this.isEnemy(p, other) || other.dead) continue;
-      const distance = Math.hypot(other.x - p.x, other.y - p.y);
-      if (distance < bestDistance) {
-        bestDistance = distance;
-        target = other;
-      }
-    }
-    if (!target) {
-      p.input.left = false;
-      p.input.right = false;
-      return;
-    }
-
-    const dx = target.x - p.x;
-    const closeEnough = Math.abs(dx) <= PERFORMANCE_TEST.engageDistance;
-    p.facing = dx < 0 ? -1 : 1;
-    p.input.left = !closeEnough && dx < 0;
-    p.input.right = !closeEnough && dx > 0;
-
-    // Sun fire ar en hold/release-formaga. Lat AI:n kanalisera olika lange sa
-    // bade den levande laddningseffekten och projektilvarianterna belastas.
-    if (p.channel?.id === 'sunFire') {
-      if (t >= p.botChannelReleaseAt) this.releaseAction(p, p.channel.slot);
-    } else if (t >= p.nextBotAbilityAt) {
-      this.useNextBotAbility(p, t);
-    }
-
-    // Hopp gor att bottarna sprider sig over plattformarna i stallet for att
-    // alltid bilda en enda klump pa marken.
-    if (p.onGround && (target.y < p.y - PLAYER.h || this.rng() < 0.003)) this.action(p, 'jump');
-
-    if (!p.channel && closeEnough && Math.abs(target.y - p.y) <= PLAYER.h * 1.35 && t >= p.nextBotActionAt) {
-      this.action(p, this.rng() < 0.5 ? MELEE_SLOTS[0] : MELEE_SLOTS[1]);
-      p.nextBotActionAt = t + this.botAttackDelay();
-    }
+    driveCombatBot(this, p, t);
   }
 
-  /** Roterar genom lagets formagor sa att aven dyra effekter alltid provas. */
   useNextBotAbility(p, t) {
-    const slots = Object.keys(ABILITIES[p.team] ?? {});
-    if (!slots.length) return false;
-
-    for (let offset = 0; offset < slots.length; offset++) {
-      const index = (p.botAbilityIndex + offset) % slots.length;
-      const slot = slots[index];
-      if (t < p.cd[slot]) continue;
-
-      const ability = ABILITIES[p.team][slot];
-      const usesBefore = p.stats.abilityUses[ability.id] ?? 0;
-      this.action(p, slot);
-      const used = (p.stats.abilityUses[ability.id] ?? 0) > usesBefore;
-      if (!used) continue;
-
-      p.botAbilityIndex = (index + 1) % slots.length;
-      p.nextBotAbilityAt = t + this.botAbilityDelay();
-      if (p.channel?.id === 'sunFire') {
-        const range = PERFORMANCE_TEST.sunFireChargeMaxMs - PERFORMANCE_TEST.sunFireChargeMinMs;
-        p.botChannelReleaseAt = t + PERFORMANCE_TEST.sunFireChargeMinMs + this.rng() * range;
-      }
-      return true;
-    }
-
-    // Alla slots ar pa cooldown. Prova snart igen utan att spinna varje tick.
-    p.nextBotAbilityAt = t + 250;
-    return false;
+    return useBotAbility(this, p, t);
   }
 
   botAttackDelay() {
@@ -489,12 +427,17 @@ export class Game {
   }
 
   resetPlayerAt(p, pt) {
+    Corvin.clearPlayer(this, p);
+    if (p.team === 'corvin') Corvin.fillChamber(this, p);
     p.kaida = null;
+    p.botTargetId = 0;
+    p.botChannelReleaseAt = 0;
     p.life = (p.life ?? 0) + 1;
     p.x = pt.x;
     p.y = pt.y;
     p.vx = 0;
     p.vy = 0;
+    p.knockback = null;
     p.hp = PLAYER.maxHp;
     p.dead = false;
     p.onGround = false;
@@ -567,6 +510,7 @@ export class Game {
     if (p.kaida && this.now() < p.kaida.until) return;
     if (kind === 'melee') kind = MELEE_SLOTS[0];
     const t = this.now();
+    if (p.corvin && Corvin.actionsLocked(p, t)) return;
     // Blink och Shield charge ar avsedda som utvagar ur stun. Ovriga actions
     // (och en uppercut-lansering, som inte ar en stun) ar fortfarande lasta.
     const actionAbility = ABILITY_SLOTS.includes(kind) ? ABILITIES[p.team][kind] : null;
@@ -586,6 +530,11 @@ export class Game {
     }
     if (MELEE_SLOTS.includes(kind)) {
       if (t < p.cd[kind]) return;
+      if (p.corvin && kind === 'm1') {
+        if (!Corvin.useBasicShot(this, p, t)) return;
+        for (const slot of MELEE_SLOTS) p.cd[slot] = t + MELEE.cooldown;
+        return;
+      }
       const rendered = view ? this.attackView(p, view, localPlayerIds, t) : null;
       // Invalid/stale views cannot fall back to a different, more favourable hit.
       if (view && !rendered) return;
@@ -628,13 +577,13 @@ export class Game {
       if (ability.id === 'windStep') {
         p.windStepRecharges = p.windStepRecharges.filter((readyAt) => readyAt > t);
         if (p.windStepRecharges.length >= ability.charges) return;
-      } else if (t < p.cd[kind]) return;
+      } else if (t < p.cd[kind] && !Corvin.canRecast(p, ability.id, t)) return;
       if (ability.id === 'sunFire') {
         if (this.startSunFire(p, kind, t)) this.noteAbilityUse(p, ability.id, t, { slot: kind, phase: 'start' });
         return;
       }
       const used = this.useAbility(p, ability.id, t, selfCast);
-      if (!used) return;
+      if (!used || used === 'pending' || used === 'recast') return;
       this.noteAbilityUse(p, ability.id, t, { slot: kind, ...(used === true ? {} : used) });
       if (ability.id === 'windStep') {
         p.windStepRecharges.push(t + this.abilityCooldown(ability));
@@ -720,6 +669,7 @@ export class Game {
       if (p.bot) this.driveBot(p, t);
       updateDiora(this, p, t);
       updateKaida(this, p, t);
+      if (p.corvin && t < p.pulledUntil) Corvin.interrupt(this, p, t);
       this.movePlayer(p, t);
       updateKaida(this, p, t, true);
     }
@@ -740,6 +690,7 @@ export class Game {
     this.updatePowerups(t);
     this.updateBurns(t);
     if (this.mapId === 'sakura_bridge') this.updateLightning(t);
+    Corvin.update(this, t);
   }
 
   // -------------------------------------------------------------- formagor
@@ -789,6 +740,7 @@ export class Game {
   }
 
   stun(target, durationMs, t, meta = {}) {
+    if (target.corvin) Corvin.interrupt(this, target, t);
     target.stunnedUntil = Math.max(target.stunnedUntil, t + durationMs);
     target.stunnedBy = meta.source?.id ?? target.stunnedBy ?? 0;
     target.stunnedCause = meta.cause ?? target.stunnedCause ?? '';
@@ -868,17 +820,21 @@ export class Game {
       const hit = this.projectileHit(pr, cfg);
       if (!hit) continue;
 
-      this.projectiles.splice(i, 1);
       const projectileMeta = {
         cause: pr.kind === 'crescent' ? 'crescentCut' : pr.kind === 'sun_fire' ? 'sunFire' : pr.kind === 'harpoon' ? 'harpoon' : 'axeThrow',
-        abilityId: pr.kind === 'crescent' ? 'crescentCut' : pr.kind === 'sun_fire' ? 'sunFire' : pr.kind === 'harpoon' ? 'lasso' : 'axeThrow',
+        abilityId: pr.deflected ? 'deflect' : pr.kind === 'crescent' ? 'crescentCut' : pr.kind === 'sun_fire' ? 'sunFire' : pr.kind === 'harpoon' ? 'lasso' : 'axeThrow',
+        incomingX: pr.vx,
+        reflect: defender => this.reflectProjectile(pr, defender, source, t),
         range: round(traveled),
         longRange: traveled >= cfg.maxRange * LONG_RANGE_FRAC,
         strength: pr.strength ? round(pr.strength) : 0,
         fullCharge: (pr.strength ?? 0) >= FULL_CHARGE_FRAC,
       };
 
-      if (this.negateIncomingAttack(hit, source, t, projectileMeta)) continue;
+      const protection = this.attackProtection(hit, source, t, projectileMeta);
+      if (protection === 'parried') continue;
+      this.projectiles.splice(i, 1);
+      if (protection) continue;
 
       // Harpunen skadar inte bara - den satter kroken och slapar in offret.
       if (pr.kind === 'harpoon') {
@@ -886,7 +842,8 @@ export class Game {
         continue;
       }
 
-      const dmg = randInt(cfg.damageMin, cfg.damageMax);
+      // Keep the cast's damage scale through reflection; never stack it on a parry.
+      const dmg = Math.round(randInt(cfg.damageMin, cfg.damageMax) * cfg.damageMul);
       const hitFx =
         pr.kind === 'crescent'
           ? { k: 'kaida_crescent_hit', id: hit.id, by: pr.ownerId, x: pr.x, y: pr.y, f: pr.f, team: pr.team }
@@ -896,6 +853,20 @@ export class Game {
       this.fx.push(hitFx);
       this.damage(hit, source, dmg, Math.sign(pr.vx) * cfg.knockbackX, cfg.knockbackY, t, projectileMeta);
     }
+  }
+
+  reflectProjectile(pr, defender, source, t) {
+    const speed = Math.hypot(pr.vx, pr.vy);
+    const dx = source.x + PLAYER.w / 2 - pr.x;
+    const dy = source.y + PLAYER.h / 2 - pr.y;
+    const distance = Math.hypot(dx, dy);
+    const vx = distance ? dx / distance * speed : -pr.vx;
+    const vy = distance ? dy / distance * speed : -pr.vy;
+    Object.assign(pr, {
+      ownerId: defender.id, team: defender.team, deflected: true,
+      vx, vy, f: Math.sign(vx) || defender.facing,
+      px: pr.x, py: pr.y, sx: pr.x, sy: pr.y, born: t,
+    });
   }
 
   projectileHit(pr, cfg) {
@@ -1135,10 +1106,21 @@ export class Game {
     // Reprisen satter farten mot fangaren och gar fore allt annat: den som
     // slapas in kan varken springa emot eller bromsas av stun-friktionen.
     const pulled = t < p.pulledUntil && this.applyPull(p, t);
-    const locked = dashing || charging || stunned || uppercutLaunched || pulled || dioraChanneling;
+    // Explicit mobility or another forced move replaces a timed knockback.
+    if (pulled || dashing || charging || uppercutLaunched) p.knockback = null;
+    const knockback = p.knockback;
+    const locked = dashing || charging || stunned || uppercutLaunched || pulled || dioraChanneling || !!knockback;
 
     if (pulled) {
       // applyPull har redan satt vx och facing mot fangaren - ror dem inte.
+    } else if (knockback) {
+      // Integrate an easing curve so input, slows and ground friction cannot
+      // erase the shove. Its total distance is independent of update timing.
+      const progress = clamp((t - knockback.startedAt) / knockback.durationMs, 0, 1);
+      const moved = knockback.distance * progress * (2 - progress);
+      p.vx = moved - knockback.moved;
+      knockback.moved = moved;
+      if (p.input.left !== p.input.right) p.facing = p.input.left ? -1 : 1;
     } else if (!locked) {
       const dir = (p.input.right ? 1 : 0) - (p.input.left ? 1 : 0);
       const channelMul = p.channel?.id === 'sunFire' ? ABILITY_TUNING.sunFire.moveSpeedMul : 1;
@@ -1146,7 +1128,9 @@ export class Game {
       const colaMul = t < p.colaUntil ? COLA_BUFF.mul : 1;
       const dioraMul = t < p.dioraBuffUntil ? ABILITY_TUNING.diora.tonicMul : 1;
       const reelMul = Viking.isReeling(this, p, t) ? ABILITY_TUNING.lasso.pullerMoveMul : 1;
-      const speedMul = channelMul * iceSlowMul * colaMul * dioraMul * reelMul * (p.speedMul ?? 1);
+      const slowMul = Corvin.slowUntil(p) > t ? Math.min(iceSlowMul, ABILITY_TUNING.corvin.quickBolt.speedMul) : iceSlowMul;
+      const corvinMul = p.corvin?.ultUntil > t ? ABILITY_TUNING.corvin.constellationBreak.speedMul : 1;
+      const speedMul = channelMul * slowMul * colaMul * dioraMul * reelMul * corvinMul * (p.speedMul ?? 1);
       const maxSpeed = PLAYER.maxSpeed * speedMul;
       if (dir !== 0) {
         const baseAccel = p.onGround ? PLAYER.accel : PLAYER.airAccel;
@@ -1176,9 +1160,15 @@ export class Game {
     if (p.x < 0) {
       p.x = 0;
       p.vx = 0;
+      p.knockback = null;
     }
     if (p.x + PLAYER.w > this.world.w) {
       p.x = this.world.w - PLAYER.w;
+      p.vx = 0;
+      p.knockback = null;
+    }
+    if (knockback && t >= knockback.startedAt + knockback.durationMs) {
+      p.knockback = null;
       p.vx = 0;
     }
 
@@ -1302,6 +1292,7 @@ export class Game {
         }
         this.finisherEffects(p, target, combo, t);
       }
+      if (p.team === 'kaida') amount = Math.round(amount * ABILITY_TUNING.kaida.meleeDamageMul);
       const meleeAudio = this.meleeAudioMeta(p, s.slot, combo, t);
       const hitMeta = {
         cause: 'melee',
@@ -1482,7 +1473,11 @@ export class Game {
   }
 
   negateIncomingAttack(target, source, t, meta = {}) {
-    if (target.dead) return true;
+    return !!this.attackProtection(target, source, t, meta);
+  }
+
+  attackProtection(target, source, t, meta) {
+    if (target.dead) return 'dead';
     if (t < target.invulnUntil) {
       this.fx.push({ k: 'block', id: target.id, x: target.x + PLAYER.w / 2, y: target.y + PLAYER.h / 2 });
       this.stat('protected_hit', {
@@ -1491,9 +1486,9 @@ export class Game {
         cause: meta.cause ?? 'unknown',
         abilityId: meta.abilityId ?? null,
       });
-      return true;
+      return 'protected';
     }
-    if (parryKaida(this, target, source, t, meta)) return true;
+    if (parryKaida(this, target, source, t, meta)) return 'parried';
     if (!this.isEnemy(source, target) || !this.hasPowerShield(target, t)) return false;
 
     target.shieldCharges--;
@@ -1515,7 +1510,7 @@ export class Game {
       fullSet: target.shieldSetBlocks >= ABILITY_TUNING.powerShield.charges,
       left: target.shieldCharges,
     });
-    return true;
+    return 'shielded';
   }
 
   /** Power shield kan inte leva vidare mellan tickar eller pa en sen traff. */
@@ -1536,7 +1531,8 @@ export class Game {
 
   damage(target, source, amount, kx, ky, t, meta = {}) {
     if (!source) return;
-    if (this.negateIncomingAttack(target, source, t, meta)) return;
+    const protection = meta.protectionChecked ? null : this.attackProtection(target, source, t, meta);
+    if (protection) return protection;
 
     const hpBefore = target.hp;
     const noDamageModifiers = !!meta.noDamageModifiers;
@@ -1566,14 +1562,14 @@ export class Game {
     }
 
     // Traff i ryggen (angriparen ar pa targetens baksida) gor extra skada.
-    const fromBehind = !noDamageModifiers && (source.x - target.x) * target.facing < 0;
+    const fromBehind = !noDamageModifiers && !meta.noCritOrBackstab && (source.x - target.x) * target.facing < 0;
     if (fromBehind) {
       amount = Math.round(amount * BACKSTAB.mul);
       withoutDiora = Math.round(withoutDiora * BACKSTAB.mul);
     }
 
     // Kritisk traff sist av allt, sa att den forstarker allt annat.
-    const crit = !noDamageModifiers && this.rng() < CRIT.chance;
+    const crit = !noDamageModifiers && !meta.noCritOrBackstab && this.rng() < CRIT.chance;
     if (crit) {
       amount = Math.round(amount * CRIT.mul);
       withoutDiora = Math.round(withoutDiora * CRIT.mul);
@@ -1601,7 +1597,7 @@ export class Game {
         team: target.team,
       });
       if (target.dioraShieldHp <= 0) target.dioraShieldUntil = 0;
-      if (amount <= 0) return;
+      if (amount <= 0) return 'absorbed';
     }
 
     target.hp -= amount;
@@ -1633,6 +1629,10 @@ export class Game {
     if (!meta.noKnockback) {
       target.vx = kx;
       target.vy = ky;
+      target.knockback = meta.knockbackMs > 0 && kx ? {
+        startedAt: t, durationMs: meta.knockbackMs,
+        distance: kx * meta.knockbackMs / (2 * TICK_MS), moved: 0,
+      } : null;
       target.onGround = false;
       target.slamming = false;
     }
@@ -1718,6 +1718,7 @@ export class Game {
         comboName: meta.comboName ?? null,
       });
     }
+    return 'hit';
   }
 
   kill(victim, killerId, meta = {}) {
@@ -1725,12 +1726,14 @@ export class Game {
     const t = this.now();
     const victimHadBerserk = t < victim.berserkUntil;
     victim.dead = true;
+    Corvin.clearPlayer(this, victim);
     victim.kaida = null;
     victim.hp = 0;
     victim.deaths++;
     victim.stats.deaths++;
     victim.respawnAt = this.now() + PLAYER.respawnMs;
     victim.slamming = false;
+    victim.knockback = null;
     victim.uppercutLaunchUntil = 0;
     victim.uppercutLaunchedBy = 0;
     victim.swing = null;
@@ -1853,6 +1856,8 @@ export class Game {
         de: p.deaths,
         rs: p.dead ? Math.max(0, p.respawnAt - t) : 0,
         cd: cooldownSnapshot(p, t),
+        ...(p.team === 'corvin' ? { cv: Corvin.playerSnapshot(this, p, t) } : {}),
+        ...(Corvin.slowUntil(p) > t ? { viperSlowMs: Math.ceil(Corvin.slowUntil(p) - t) } : {}),
       });
     }
 
@@ -1875,6 +1880,7 @@ export class Game {
     const seq = ++this.snapshotSeq;
     this.viewHistory.set(seq, { time: t, players: new Map(players.map((p) => [p.i, {
       i: p.i, life: p.life, x: p.x, y: p.y, vx: p.vx, vy: p.vy, f: p.f, d: p.d,
+      ...(p.cv ? { cv: { stepSeq: p.cv.stepSeq } } : {}),
     }])) });
     for (const [id, frame] of this.viewHistory) {
       if (t - frame.time <= LAGCOMP.historyMs) break;
@@ -1885,6 +1891,8 @@ export class Game {
           .sort((a, b) => b.kills - a.kills || a.deaths - b.deaths || a.name.localeCompare(b.name))
       : [];
     const snap = { t: 'state', gameId: this.gameId, seq, simTime: t, tick: this.tick, players, score: this.score, individualScore, fx: this.fx, feed: this.feed, events: this.events, pu, pr };
+    const bolts = Corvin.boltSnapshot(this);
+    if (bolts.length) snap.bolts = bolts;
     this.fx = [];
     this.feed = [];
     this.events = [];
@@ -1946,6 +1954,7 @@ function projectileConfig(pr) {
     h: pr.h ?? base.h,
     damageMin: pr.damageMin ?? base.damageMin,
     damageMax: pr.damageMax ?? base.damageMax,
+    damageMul: pr.damageMul ?? 1,
     knockbackX: pr.knockbackX ?? base.knockbackX,
     knockbackY: pr.knockbackY ?? base.knockbackY,
     rotationSpeed: pr.rotationSpeed ?? base.rotationSpeed ?? 0,

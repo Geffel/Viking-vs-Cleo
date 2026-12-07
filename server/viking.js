@@ -156,7 +156,7 @@ export function harpoonConnect(g, target, source, pr, cfg, t) {
   const traveled = Math.hypot(pr.x - pr.sx, pr.y - pr.sy);
   g.damage(target, source, randInt(cfg.damageMin, cfg.damageMax), 0, 0, t, {
     cause: 'harpoon',
-    abilityId: 'lasso',
+    abilityId: pr.deflected ? 'deflect' : 'lasso',
     noKnockback: true,
     range: round(traveled),
     longRange: traveled >= cfg.maxRange * LONG_RANGE_FRAC,

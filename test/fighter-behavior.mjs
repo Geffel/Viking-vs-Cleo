@@ -6,6 +6,11 @@ import { readFile } from 'node:fs/promises';
 import { ABILITIES, FIGHTER_IDS, GAME_MODES, PLAYER, TICK_MS } from '../shared/constants.js';
 
 const fixtureUrl = new URL('./fixtures/fighter-behavior.json', import.meta.url);
+const reviewedBaseline = JSON.parse(await readFile(fixtureUrl, 'utf8'));
+// This characterizes the roster present when the reviewed fixture was captured.
+// Additive fighters have their own behavior tests; never expand or regenerate
+// these legacy scenarios merely because FIGHTERS acquires another entry.
+const baselineFighters = FIGHTER_IDS.filter(id => reviewedBaseline.cases.some(c => c.name.startsWith(`${id}/`)));
 const START = 100000;
 const SEED = 0x5eed1234;
 const scenarios = [];
@@ -32,7 +37,7 @@ function cast(c, slot) {
   }
 }
 
-for (const fighter of FIGHTER_IDS) {
+for (const fighter of baselineFighters) {
   for (const slot of Object.keys(ABILITIES[fighter])) {
     for (const mode of ['team-right', 'team-left', 'ffa']) {
       add(`${fighter}/${slot}/${mode}`, fighter, c => {
@@ -123,7 +128,7 @@ for (const [fighter, slot] of [['cleo', 'a4'], ['kaida', 'a5'], ['diora', 'a5']]
   }
 }
 
-for (const fighter of FIGHTER_IDS) {
+for (const fighter of baselineFighters) {
   add(`${fighter}/death-respawn-reset`, fighter, c => {
     c.ally.x = 1000;
     c.g.action(c.actor, fighter === 'cleo' ? 'a3' : fighter === 'viking' ? 'a3' : 'a5');
@@ -188,7 +193,7 @@ add('kaida/falling-star-height', 'kaida', c => {
   c.advance(400); c.mark('dive');
   c.advance(1400); c.mark('landing');
 });
-for (const fighter of FIGHTER_IDS) {
+for (const fighter of baselineFighters) {
   add(`${fighter}/training-cooldown`, fighter, c => {
     c.g.abilityCooldownCap = 5000;
     const slot = fighter === 'cleo' ? 'a4' : 'a5';
@@ -367,7 +372,7 @@ async function collect() {
 if (process.argv.includes('--record')) {
   process.stdout.write(JSON.stringify(await collect()) + '\n');
 } else {
-  const expected = JSON.parse(await readFile(fixtureUrl, 'utf8'));
+  const expected = reviewedBaseline;
   const actual = await collect();
   assert.equal(actual.format, expected.format, 'baseline format');
   assert.equal(actual.seed, expected.seed, 'baseline random seed');

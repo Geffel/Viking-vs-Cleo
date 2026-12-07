@@ -46,9 +46,18 @@ for (const map of MAPS) {
     const bridge = layout.platforms.find((pl) => pl.bridge);
     check('Sakura Bridge: bron ar enda plattformen over ravinen', !!bridge && layout.platforms.every((pl) => pl === bridge || pl.x + pl.w <= bridge.x || pl.x >= bridge.x + bridge.w));
     check('Sakura Bridge: lagen spawnar pa varsin sida', !!bridge && layout.spawns.cleo.every((p) => p.x < bridge.x) && layout.spawns.viking.every((p) => p.x > bridge.x + bridge.w));
-    check('Sakura Bridge: alla kollisionsytor tacks av bild', layout.platforms.every((pl) => layout.terrain.some((piece) => piece.x <= pl.x && piece.x + piece.w >= pl.x + pl.w)));
+    check('Sakura Bridge: alla kollisionsytor tacks av bild', layout.platforms.every((pl) => {
+      const intervals = layout.terrain.filter(piece => piece.surfaceId === pl.id)
+        .map(piece => [piece.x, piece.x + piece.w]).sort((a,b) => a[0] - b[0]);
+      let coveredTo = pl.x;
+      for (const [left, right] of intervals) {
+        if (left > coveredTo + 1) return false;
+        coveredTo = Math.max(coveredTo, right);
+      }
+      return coveredTo >= pl.x + pl.w;
+    }));
     check('Sakura Bridge: marken gar utanfor kartkanten', layout.terrain.some((piece) => piece.x < 0) && layout.terrain.some((piece) => piece.x + piece.w > world.w));
-    check('Sakura Bridge: marken tacker brons infastningar', layout.terrain.some((piece) => piece.asset.endsWith('/ground.png') && piece.x < bridge.x && piece.x + piece.w > bridge.x + 20) && layout.terrain.some((piece) => piece.asset.endsWith('/ground.png') && piece.x < bridge.x + bridge.w - 20 && piece.x + piece.w > bridge.x + bridge.w));
+    check('Sakura Bridge: marken tacker brons infastningar', layout.terrain.some((piece) => piece.surfaceId === 'west-bank' && piece.x < bridge.x && piece.x + piece.w > bridge.x + 20) && layout.terrain.some((piece) => piece.surfaceId === 'east-bank' && piece.x < bridge.x + bridge.w - 20 && piece.x + piece.w > bridge.x + bridge.w));
     check('Sakura Bridge: alla terrangbilder finns', layout.terrain.every((piece) => existsSync(fileURLToPath(new URL(`../public${piece.asset}`, import.meta.url)))));
     for (const [direction, start, target] of [['hoger', 1280, 1900], ['vanster', 1890, 1290]]) {
       let now = 100000;

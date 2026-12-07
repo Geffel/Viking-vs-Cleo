@@ -4,7 +4,7 @@
 // pa senaste bilden sa att inputen kanns direkt.
 
 // Playback and authoritative melee reconstruction share the same sampling rules.
-import { INTERP_MS, TICK_MS } from '/shared/constants.js';
+import { ABILITIES, INTERP_MS, TICK_MS } from '/shared/constants.js';
 import { SNAP_DIST, LOCAL_EXTRAP_MS, samplePlayer, extrapolatePlayer } from '/shared/netcode.js';
 export { INTERP_MS };
 
@@ -270,6 +270,10 @@ export class Net {
     this.send({ t: 'trainingSwitchCharacter', character });
   }
 
+  setTrainingBotCount(count) {
+    this.send({ t: 'setTrainingBotCount', count });
+  }
+
   startMatch() {
     this.send({ t: 'startMatch' });
   }
@@ -309,12 +313,13 @@ export class Net {
     const players = new Map();
     for (const p of msg.players) players.set(p.i, p);
     const projectiles = msg.pr ?? [];
+    const bolts = msg.bolts ?? [];
 
     // Arrival time estimates playback delay only. Interpolation uses the
     // server's timestamps, so packet jitter cannot stretch movement segments.
     const simTime = msg.simTime ?? time;
     this.playbackOffset = Math.min(this.playbackOffset ?? Infinity, time - simTime);
-    this.latest = { time, simTime, seq: msg.seq, gameId: msg.gameId, players, projectiles };
+    this.latest = { time, simTime, seq: msg.seq, gameId: msg.gameId, players, projectiles, bolts };
     this.setLeaderboard(msg.lb ?? this.leaderboard);
     this.powerups = msg.pu ?? [];
     this.projectiles = projectiles;
@@ -440,18 +445,56 @@ export class Net {
     const out = [];
 
     const localIds = new Set(this.localPlayerIds());
+    // Keep ownership transfers involving a local seat immediate, even when
+    // playback still precedes the shot's spawn. Otherwise a fast return can
+    // disappear or be drawn again as the old owner's delayed projectile.
+    const locallyOwned = new Set();
+    for (const buffered of this.buffer) {
+      if (buffered.simTime < a.simTime) continue;
+      for (const pr of buffered.projectiles ?? []) if (localIds.has(pr.o)) locallyOwned.add(pr.i);
+    }
+    const immediateIds = new Set((this.latest?.projectiles ?? [])
+      .filter(pr => localIds.has(pr.o) || locallyOwned.has(pr.i))
+      .map(pr => pr.i));
 
     for (const pr of a.projectiles ?? []) {
-      if (localIds.has(pr.o)) continue;
+      if (localIds.has(pr.o) || immediateIds.has(pr.i)) continue;
       const next = b?.projectiles?.find((p) => p.i === pr.i);
       out.push(next ? lerpProjectile(pr, next, alpha) : pr);
     }
 
     const latestAgeMs = this.latest ? performance.now() - this.latest.time : 0;
     for (const pr of this.latest?.projectiles ?? []) {
-      if (localIds.has(pr.o)) out.push(extrapolateProjectile(pr, latestAgeMs));
+      if (immediateIds.has(pr.i)) out.push(extrapolateProjectile(pr, latestAgeMs));
     }
     return out;
+  }
+
+  sampleCorvinBolts() {
+    const frame = this.renderFrame();
+    if (!frame) return [];
+    const { a, b, alpha } = frame;
+    const latest = this.latest;
+    if (!a.bolts?.length && !latest.bolts?.length) return [];
+
+    const localIds = new Set(this.localPlayerIds());
+    const nextById = new Map((b.bolts ?? []).map(bolt => [bolt.id, bolt]));
+    const visible = (a.bolts ?? []).filter(bolt => !localIds.has(bolt.ownerId))
+      .map(bolt => blendCorvinBolt(bolt, nextById.get(bolt.id), alpha));
+
+    // Keep local bolt states on the latest snapshot. Smooth travel over one
+    // snapshot interval and snap lodgement, warning, return and reload changes.
+    const previous = this.buffer.at(-2);
+    const previousById = new Map((previous?.bolts ?? []).map(bolt => [bolt.id, bolt]));
+    const localAlpha = clamp01((performance.now() - latest.time) / Math.max(1, latest.simTime - (previous?.simTime ?? latest.simTime)));
+    for (const bolt of latest.bolts ?? []) {
+      if (!localIds.has(bolt.ownerId)) continue;
+      const prior = previousById.get(bolt.id);
+      const sampled = prior?.state === bolt.state && prior.returnKind === bolt.returnKind && bolt.state !== 'lodged'
+        ? blendCorvinBolt(prior, bolt, localAlpha) : bolt;
+      visible.push(sampled);
+    }
+    return visible;
   }
 
   setLeaderboard(entries) {
@@ -774,11 +817,22 @@ function byteLength(value) {
 function actionForFx(fx) {
   if (fx?.k === 'swing') return fx.slot ?? 'melee';
   if (fx?.k === 'jump') return 'jump';
+  if (fx?.k === 'corvin_fire' && fx.abilityId === 'basicBolt') return 'm1';
+  if (fx?.k === 'corvin_cast' || fx?.k === 'corvin_break') {
+    return Object.keys(ABILITIES.corvin).find(slot => ABILITIES.corvin[slot].id === fx.abilityId) ?? null;
+  }
   return FX_ACTIONS[fx?.team]?.[fx?.k] ?? null;
+}
+
+function blendCorvinBolt(a, b, alpha) {
+  if (b && a.deflectedById !== b.deflectedById) return b;
+  if (!b || a.state === 'lodged' || (b.state !== a.state && b.state !== 'lodged')) return a;
+  return { ...a, x: a.x + (b.x - a.x) * alpha, y: a.y + (b.y - a.y) * alpha };
 }
 
 function lerpProjectile(a, b, alpha) {
   if (!b) return a;
+  if (a.o !== b.o) return b;
   if (Math.hypot(b.x - a.x, b.y - a.y) > SNAP_DIST) return b;
   return {
     ...a,

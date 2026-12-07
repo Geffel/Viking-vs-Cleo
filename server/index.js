@@ -524,6 +524,19 @@ function handleMessage(ws, msg) {
       sendMatch(match);
       break;
     }
+    case 'setTrainingBotCount': {
+      const result = requireMatch(ws);
+      if (!result) return;
+      const previousCount = result.trainingBotCount;
+      const { match, error } = matches.setTrainingBotCount(result.id, ws.sessionId, msg.count);
+      if (error) {
+        send(ws, { t: 'appError', message: error });
+        return;
+      }
+      if (previousCount !== match.trainingBotCount) syncTrainingBot(match);
+      sendMatch(match);
+      break;
+    }
     case 'trainingSwitchCharacter': {
       const result = requireMatch(ws);
       if (!result) return;
@@ -930,6 +943,22 @@ function isSoloTestMatch(match) {
   return isTrainingMatch(match) || isPerformanceTestMatch(match);
 }
 
+/** Samma fighterrotation och supporttackning for traning och prestandatest. */
+function combatBotRoster(count) {
+  const roster = Array.from({ length: count }, (_, index) => ({
+    character: FIGHTER_IDS[index % FIGHTER_IDS.length],
+    battleTeam: TEAM_IDS[index % TEAM_IDS.length],
+  }));
+  if (count >= TEAM_IDS.length) {
+    // Behall rotationen, men ersatt en bot om ett lag saknar Diora.
+    for (const battleTeam of TEAM_IDS) {
+      const teammates = roster.filter((bot) => bot.battleTeam === battleTeam);
+      if (!teammates.some((bot) => bot.character === 'diora')) teammates[0].character = 'diora';
+    }
+  }
+  return roster;
+}
+
 /** Skapar den valda maxlasten och fordelar lagen och startpositionerna. */
 function syncPerformanceBots(match, matchGame = matchGames.get(match.id)) {
   if (!matchGame) return [];
@@ -941,10 +970,9 @@ function syncPerformanceBots(match, matchGame = matchGames.get(match.id)) {
     PERFORMANCE_TEST.minBots,
     Math.min(PERFORMANCE_TEST.maxBots, Math.round(Number(match.maxBots) || PERFORMANCE_TEST.defaultBots)),
   );
+  const roster = combatBotRoster(count);
   const bots = [];
-  for (let index = 0; index < count; index++) {
-    const character = FIGHTER_IDS[index % FIGHTER_IDS.length];
-    const battleTeam = TEAM_IDS[index % TEAM_IDS.length];
+  for (const [index, { character, battleTeam }] of roster.entries()) {
     const bot = matchGame.addBot(character, { combat: true, index, battleTeam });
     const fraction = count === 1 ? 0.5 : index / (count - 1);
     bot.x = 80 + fraction * (matchGame.world.w - 160);
@@ -956,9 +984,10 @@ function syncPerformanceBots(match, matchGame = matchGames.get(match.id)) {
 }
 
 /**
- * Ser till att den vanliga fiendedockan finns i arenan. Diora far dessutom en
+ * Fordelar stridsbottar pa bada lagen, eller en passiv fiendedocka vid antal 0.
+ * En ensam stridsbot ar alltid en fiende. Diora far en
  * skadad, stationar lagkamrat inom lankradie sa healing, barriar och buff kan
- * provas. Kors bade nar matchen startar och vid karaktarsbyte.
+ * provas. Kors vid matchstart, karaktarsbyte och andrat botantal.
  */
 function syncTrainingBot(match, matchGame = matchGames.get(match.id)) {
   if (!matchGame) return null;
@@ -969,7 +998,25 @@ function syncTrainingBot(match, matchGame = matchGames.get(match.id)) {
 
   const hero = [...matchGame.players.values()][0];
   if (!hero) return null;
-  const enemy = matchGame.addBot(oppositeTeam(hero.team), { battleTeam: oppositeTeam(hero.battleTeam) });
+  let firstBot = null;
+  if (match.trainingBotCount > 0) {
+    const roster = combatBotRoster(match.trainingBotCount);
+    for (const [index, { character, battleTeam }] of roster.entries()) {
+      const bot = matchGame.addBot(character, {
+        combat: true,
+        index,
+        battleTeam: roster.length === 1 ? oppositeTeam(hero.battleTeam) : battleTeam,
+        name: `Training Bot ${index + 1}`,
+      });
+      const fraction = match.trainingBotCount === 1 ? 0.5 : index / (match.trainingBotCount - 1);
+      bot.x = 80 + fraction * (matchGame.world.w - 160);
+      bot.y = 80 + (index % 3) * 65;
+      bot.history.length = 0;
+      firstBot ??= bot;
+    }
+  } else {
+    firstBot = matchGame.addBot(oppositeTeam(hero.team), { battleTeam: oppositeTeam(hero.battleTeam) });
+  }
   if (hero.team === 'diora') {
     const friendly = matchGame.addBot('cleo', {
       battleTeam: hero.battleTeam,
@@ -983,7 +1030,7 @@ function syncTrainingBot(match, matchGame = matchGames.get(match.id)) {
     friendly.invulnUntil = 0;
     friendly.history.length = 0;
   }
-  return enemy;
+  return firstBot;
 }
 
 function oppositeTeam(team) {

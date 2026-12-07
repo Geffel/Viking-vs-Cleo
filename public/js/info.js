@@ -24,6 +24,7 @@ import {
 } from '/shared/constants.js';
 import { inputCap, keycapFor, onBindingsChange, padLabel } from '/js/keybinds.js';
 import { abilityForPosition, onAbilityOrderChange } from '/js/ability-layout.js';
+import { CORVIN_PLAYSTYLE, fighterPresentationAsset } from '/js/fighter-presentation.js';
 
 // Sekunder i klartext: "2 seconds", "1.5 seconds". Ingen spelare tanker i ms.
 const sec = (ms) => {
@@ -92,7 +93,7 @@ function controlsHtml() {
     { keyboard: [keycapFor('left'), keycapFor('right')], gamepad: [padLabel('left')], label: 'Move' },
     { keyboard: [keycapFor('jump')], gamepad: [padLabel('jump')], label: 'Jump' },
     { keyboard: [keycapFor('drop')], gamepad: [padLabel('drop')], label: 'Drop' },
-    { keyboard: MELEE_BINDS.map((bind) => keycapFor(bind.slot)), gamepad: MELEE_BINDS.map((bind) => padLabel(bind.slot)), label: 'Melee' },
+    { keyboard: MELEE_BINDS.map((bind) => keycapFor(bind.slot)), gamepad: MELEE_BINDS.map((bind) => padLabel(bind.slot)), label: 'Q / E attacks' },
     { keyboard: ABILITY_BINDS.map((bind) => keycapFor(bind.slot)), gamepad: ABILITY_BINDS.map((bind) => padLabel(bind.slot)), label: 'Abilities' },
   ];
 
@@ -120,7 +121,7 @@ function comboEffect(combo) {
   if (combo.knockback && combo.knockback.y < MELEE.knockbackY) parts.push('launches them into the air');
   if (combo.stunMs) parts.push(`freezes them for ${sec(combo.stunMs)}`);
   if (combo.healSelf) parts.push(`heals you ${combo.healSelf}`);
-  if (combo.refundCooldown) parts.push('melee ready again instantly');
+  if (combo.refundCooldown) parts.push('Q and E ready again instantly');
   return parts.join(' &middot; ');
 }
 
@@ -152,7 +153,7 @@ function gameplayHtml() {
     [
       '🥊',
       'Combos',
-      `Land your two melee attacks in one of the orders below and the last hit does something extra. Only landed hits count - swing and miss, or let more than ${sec(
+      `Land Q and E in one of the orders below and the last hit does something extra. Corvin's Q shot counts only from melee range. Only landed hits count - swing and miss, or let more than ${sec(
         COMBO.windowMs,
       )} pass between hits, and the chain starts over. The HUD tracks how far along you are and what to press next.`,
     ],
@@ -290,7 +291,7 @@ export function abilityText(id) {
     case 'panacea':
       return `Stand still and channel four light orbs over ${sec(t.diora.panaceaDurationMs)}. Each orb heals ${t.diora.panaceaHeal} HP through a green link or deals ${t.diora.panaceaDamage} damage through a red link.`;
     default:
-      return Object.values(ABILITIES.kaida).find(ability => ability.id === id)?.desc ?? '';
+      return Object.values(ABILITIES).flatMap(Object.values).find(ability => ability.id === id)?.desc ?? '';
   }
 }
 
@@ -299,6 +300,7 @@ function abilitiesHtml() {
     .map((team) => {
       const ab = ABILITIES[team];
       const melee = MELEE_ATTACKS[team];
+      const meleeMul = team === 'kaida' ? ABILITY_TUNING.kaida.meleeDamageMul : 1;
       const rows = [
       ];
       for (const bind of MELEE_BINDS) {
@@ -306,7 +308,9 @@ function abilitiesHtml() {
         rows.push({
           slot: bind.slot,
           info,
-          text: `${info.name} hits whatever is ${reach(MELEE.reach)}, for ${MELEE.damageMin}-${MELEE.damageMax} damage. It shares melee timing with your other close-range move, so you choose the attack without doubling the speed.`,
+          text: team === 'corvin' && bind.slot === 'm1'
+            ? `Fire a fast rune bolt up to ${ABILITY_TUNING.corvin.basicBolt.range} px for ${ABILITY_TUNING.corvin.basicBolt.damageMin}-${ABILITY_TUNING.corvin.basicBolt.damageMax} damage. It uses one loaded bolt. A hit from melee range counts toward Q/E combos. Q and E share a cooldown.`
+            : `${info.name} hits whatever is ${reach(MELEE.reach)}, for ${Math.round(MELEE.damageMin * meleeMul)}-${Math.round(MELEE.damageMax * meleeMul)} damage. It shares melee timing with your other close-range move, so you choose the attack without doubling the speed.`,
           name: info.name,
         });
       }
@@ -318,7 +322,8 @@ function abilitiesHtml() {
 
       return `
         <div class="ab-team ${team}">
-          <h3><img src="${team === 'kaida' ? '/assets/kaida/ui-v2/showcase.png' : team === 'diora' ? '/assets/diora/showcase.png' : `/assets/${team}/idle.png`}" alt="" />${TEAMS[team].name}</h3>
+          <h3><img src="${fighterPresentationAsset(team)}" alt="" />${TEAMS[team].name}</h3>
+          ${team === 'corvin' ? `<p>${CORVIN_PLAYSTYLE}</p>` : ''}
           <ul class="ab-list">
             ${rows
               .map(

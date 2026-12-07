@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="sv">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breda arenor · Viking vs Cleo</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;background:#10171e;color:#edf1e9;font:16px system-ui,sans-serif}
+  main{max-width:1648px;margin:auto;padding:28px 24px}h1{font-size:28px;margin:0 0 8px}p{color:#acbabd;margin:0 0 24px}
+  nav,.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px}
+  button{font:inherit;background:#202e38;border:1px solid #475b67;color:inherit;border-radius:8px;padding:10px 18px;cursor:pointer}
+  button[aria-pressed=true]{background:#cfdfae;color:#17221e;border-color:#cfdfae}
+  label{display:flex;gap:8px;align-items:center}input{accent-color:#cfe2b0}input[type=range]{width:min(440px,65vw)}
+  canvas{display:block;width:100%;height:auto;border-radius:10px;background:#1a2934;border:1px solid #354550}
+  .caption{margin-top:12px;font-size:14px;color:#acbabd}.camera[hidden]{display:none}
+</style>
+<main>
+  <h1>Breda arenor</h1>
+  <p>Fem egna vägar genom fjord, skog, stad, tempel och körsbärsträd. Välj en karta och utforska den.</p>
+  <nav aria-label="Välj karta" id="maps"></nav>
+  <div class="controls">
+    <label><input id="overview" type="checkbox" checked>Hela kartan</label>
+    <label><input id="surfaces" type="checkbox">Visa gångytor</label>
+    <label class="camera" hidden>Kamera <input id="position" type="range" min="800" max="2400" value="1600" step="10"></label>
+  </div>
+  <canvas id="arena" aria-label="Förhandsvisning av arenan"></canvas>
+  <p class="caption" id="caption"></p>
+</main>
+<script>
+const maps = /* MAP_DATA */;
+const canvas=document.querySelector('#arena'),ctx=canvas.getContext('2d');
+const overview=document.querySelector('#overview'),surfaces=document.querySelector('#surfaces'),position=document.querySelector('#position');
+const cache=new Map();let selected=maps[0],generation=0;
+function load(src){if(!cache.has(src))cache.set(src,new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=src;}));return cache.get(src);}
+async function draw(){
+  const version=++generation,map=selected,layout=map.layout;
+  const images=await Promise.all([load(map.asset),...layout.terrain.map(p=>load(p.asset))]);
+  if(version!==generation)return;
+  canvas.width=overview.checked?3200:1600;canvas.height=overview.checked?1100:900;
+  ctx.translate(overview.checked?0:800-Number(position.value),overview.checked?0:-100);
+  ctx.drawImage(images[0],0,0,3200,1100);
+  layout.terrain.forEach((p,i)=>{ctx.save();ctx.translate(p.x+(p.flipX?p.w:0),p.y);ctx.scale(p.flipX?-1:1,1);ctx.drawImage(images[i+1],0,0,p.w,p.h);ctx.restore();});
+  if(surfaces.checked){ctx.strokeStyle='#ffed93';ctx.lineWidth=3;for(const p of layout.platforms){ctx.beginPath();for(let x=p.x;x<=p.x+p.w;x+=1){const t=(x-p.x)/p.w,y=p.y-(p.archRise||0)*4*t*(1-t);if(x===p.x)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();}}
+  document.querySelector('#caption').textContent=map.name+' · 3200 × 1100 · '+layout.platforms.filter(p=>!p.ground).length+' upphöjda plattformar';
+}
+for(const map of maps){const button=document.createElement('button');button.textContent=map.name;button.setAttribute('aria-pressed',String(map===selected));button.onclick=()=>{selected=map;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));draw();};document.querySelector('#maps').append(button);}
+overview.onchange=()=>{document.querySelector('.camera').hidden=overview.checked;draw();};surfaces.onchange=draw;position.oninput=draw;draw();
+</script>
+</html>

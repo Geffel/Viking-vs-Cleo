@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/css/style.css?v=15" />
+    <link rel="stylesheet" href="/css/style.css?v=19" />
   </head>
   <body>
     <div id="stage">
@@ -57,11 +57,18 @@
             </button>
             <button type="button" data-training-character="kaida"><img src="/assets/kaida/ui-v2/showcase.png" alt="" /><span>Kaida</span></button>
             <button type="button" data-training-character="diora"><img src="/assets/diora/showcase.png" alt="" /><span>Diora</span></button>
+            <button type="button" data-training-character="corvin"><img src="/assets/corvin/showcase.png" alt="" /><span>Corvin</span></button>
             <button type="button" data-training-character="viking">
               <img src="/assets/viking/idle.png" alt="" />
               <span>Viking</span>
             </button>
           </div>
+          <form id="training-bots-form" class="training-bots" autocomplete="off">
+            <label for="training-bot-count">Combat bots (total)</label>
+            <input id="training-bot-count" type="number" min="0" max="50" step="1" value="0" inputmode="numeric" aria-describedby="training-bots-hint" required />
+            <button type="submit">Apply</button>
+            <small id="training-bots-hint">Both teams | 0 = training dummy</small>
+          </form>
         </div>
 
         <div id="hud" hidden></div>
@@ -191,7 +198,7 @@
               <button id="open-achievements" type="button">Achievements</button>
               <button id="open-settings" type="button">Settings</button>
               <button id="create-match" type="button">Create match</button>
-              <button id="training-mode" type="button" title="Practice solo against a training dummy">Training mode</button>
+              <button id="training-mode" type="button" title="Practice solo against a training dummy or combat bots">Training mode</button>
               <button id="performance-mode" type="button" title="Run a visual bot and network load test" hidden>Performance test</button>
             </div>
           </div>
@@ -423,6 +430,12 @@
                   <span class="selected-mark">&#9670; Selected</span>
                   <span class="seat-markers" aria-hidden="true"></span>
                 </button>
+                <button class="character-option corvin" type="button" data-character="corvin">
+                  <img src="/assets/corvin/showcase.png" alt="" />
+                  <span class="character-name">Corvin</span>
+                  <span class="selected-mark">&#9670; Selected</span>
+                  <span class="seat-markers" aria-hidden="true"></span>
+                </button>
                 <button class="character-option viking" type="button" data-character="viking">
                   <img src="/assets/viking/idle.png" alt="" />
                   <span class="character-name">Viking</span>
@@ -430,6 +443,8 @@
                   <span class="seat-markers" aria-hidden="true"></span>
                 </button>
               </div>
+              <div id="shared-seat-locks" class="shared-seat-locks" role="group" aria-label="Lock in fighters" hidden></div>
+              <div id="shared-seat-hint" class="shared-seat-hint" hidden>P1: mouse · P2–P4: stick / D-pad · A / X: select · B: unlock / back</div>
               <div class="match-actions">
                 <button id="ready-toggle" type="button">Ready up</button>
                 <button id="start-match" type="button" hidden>Start match</button>
@@ -451,6 +466,7 @@
             <div class="map-vote-list" id="map-vote-list"></div>
             <div class="map-vote-foot">
               <div class="map-timer-bar"><i></i></div>
+              <div id="shared-map-locks" class="shared-seat-locks" role="group" aria-label="Lock in arenas" hidden></div>
               <button id="map-lock" type="button">Lock in</button>
             </div>
           </div>
@@ -515,7 +531,7 @@
       <div class="instructions-body">
         <section id="instructions-panel-gameplay" class="instructions-panel" role="tabpanel" aria-labelledby="instructions-tab-gameplay">
           <div class="instructions-panel-heading"><div><div class="instructions-eyebrow">Know the rules</div><h2>Gameplay</h2></div></div>
-          <p class="instructions-gameplay-intro">These damage bonuses apply to both fighters and can turn any opening into a much bigger hit.</p>
+          <p class="instructions-gameplay-intro">These damage bonuses apply across the roster and can turn any opening into a much bigger hit.</p>
           <div class="instructions-gameplay-grid" id="instructions-gameplay"></div>
         </section>
 
@@ -527,6 +543,7 @@
               <button id="instructions-fighter-viking" type="button" data-help-team="viking" aria-pressed="false"><img src="/assets/viking/idle.png" alt="" /><span>Viking</span></button>
               <button id="instructions-fighter-kaida" type="button" data-help-team="kaida" aria-pressed="false"><img src="/assets/kaida/ui-v2/showcase.png" alt="" /><span>Kaida</span></button>
               <button id="instructions-fighter-diora" type="button" data-help-team="diora" aria-pressed="false"><img src="/assets/diora/showcase.png" alt="" /><span>Diora</span></button>
+              <button id="instructions-fighter-corvin" type="button" data-help-team="corvin" aria-pressed="false"><img src="/assets/corvin/showcase.png" alt="" /><span>Corvin</span></button>
             </div>
           </div>
           <div class="instructions-movement" id="instructions-basics"></div>
@@ -563,6 +580,6 @@
 
     <div id="conn" hidden>Connecting...</div>
 
-    <script type="module" src="/js/main.js?v=18"></script>
+    <script type="module" src="/js/main.js?v=21"></script>
   </body>
 </html>

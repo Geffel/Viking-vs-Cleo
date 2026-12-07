@@ -78,7 +78,7 @@ async function seedAuthenticatedProfiles(dataDir, names, legacyNames = []) {
       seen: 0,
       killsAgainst: {},
       deathsBy: {},
-      teamPlayMs: { cleo: 0, viking: 0 },
+      teamPlayMs: seed.teamPlayMs ?? { cleo: 0, viking: 0 },
       stats: seed.stats,
       achievements: { unlocked: {} },
     })),
@@ -123,6 +123,7 @@ function profileSeed(value) {
     name: String(value?.name || 'Test Fighter'),
     points: Math.max(0, Number(value?.points) || 0),
     playMs: Math.max(0, Number(value?.playMs) || 0),
+    teamPlayMs: value?.teamPlayMs,
     stats: value?.stats ?? {},
   };
 }

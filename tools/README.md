@@ -16,6 +16,25 @@ build:
   files.
 - node tools/preview-arena.mjs writes an ignored platform preview under
   tmp/previews/.
+- node tools/prepare-wide-arenas.mjs exports 40 modular terrain pieces for all
+  five maps, measured walking spans, wide backgrounds and composed reviews.
+  It calls prepare-terrain-pieces.mjs first, then rebuilds the standalone
+  viewer at public/wide-arenas-preview.html and the Fjord preview image.
+  Atlas sources and prompts are in source-images/environments/terrain-v2/;
+  backdrop sources remain in source-images/environments/wide-arenas-v1/.
+  Run npm run thumbs after layout changes to refresh the map vote cards.
+  For a layout-only change, set MAP_ID=fjord before running this tool and
+  prepare-map-thumbs.mjs to rebuild only Fjord's composition and thumbnail.
+  The combined viewer still includes all maps. The targeted build reuses
+  the existing measured terrain kit instead of regenerating other assets.
+  Use MAP_ID=ivory_city for the city gatehouse layout. Its seven foreground
+  caps share five raised collision surfaces; the three gatehouse caps use
+  one collider so drop-through works at their seams. Separate stone bases,
+  retaining walls and timber posts live in public/assets/arenas/ivory-city/v3/.
+  These SVG supports are maintained directly and are not atlas-generated.
+  node test/ivory-city.mjs verifies the approved placement, complete routes,
+  seam drops and support contacts; node test/browser-ivory-city.mjs checks
+  real keyboard routes, camera, voting art and Team Battle/FFA loading.
 - node tools/faststart-instruction-video.mjs rewrites
   public/assets/instruction-video.mp4 to move its MP4 metadata to the front.
   Run it only when deliberately replacing that video.

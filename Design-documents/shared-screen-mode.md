@@ -16,6 +16,22 @@ That fits the current game well because the arena is already rendered as one ful
 - match locking
 - disabling stats/achievements completely for this mode
 
+## Selection controls
+
+- P1 uses the mouse. P2–P4 each move a free pointer with their controller's
+  left stick or D-pad. Every pointer and selection marker has a distinct
+  seat color and a P1–P4 label.
+- A / Cross or X / Square selects the button under that player's pointer.
+  LB / RB also selects a battle team. Controllers cannot activate another
+  player's Lock in button or the host's menu controls.
+- Every player has a Lock in button for their fighter. The host can start
+  only after at least two connected players have chosen and locked in.
+  Changing fighter/team or disconnecting clears that player's lock.
+  B / Circle unlocks, then clears the fighter, then leaves the local seat.
+- Arena clicks choose a draft for that seat; its own Lock in button submits
+  the vote. The existing map-vote timer and host tie-break still apply.
+- A new round keeps seats and fighters, and requires fresh confirmations.
+
 ## Goals
 
 - Host can create a normal match using their usual name.

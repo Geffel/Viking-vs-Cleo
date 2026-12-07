@@ -5813,7 +5813,7 @@
           "label": "100ms",
           "at": 100,
           "frames": 7,
-          "sha256": "6c7afef1e221ab20c97e3a69ac26254455ba55e815c8b067ccd4f0a5f287133f",
+          "sha256": "c67e39e68a1b0c38b82fc83b44971bc9ef5fa4e84dea33dc4e23fa5ef9085cf7",
           "players": [
             {
               "i": 1,
@@ -5821,12 +5821,12 @@
               "cd": {"a1":5900}
             },
             {"i":2},
-            {"i":3,"x":505.73,"vx":2.82,"hp":279}
+            {"i":3,"x":505.73,"vx":2.82,"hp":274}
           ],
           "stats": [
-            {"id":1,"hits":1,"critHits":1,"damageDealt":21,"firstDamageAt":100066.66666666667,"quickDamageHits":1},
+            {"id":1,"hits":1,"critHits":1,"damageDealt":26,"firstDamageAt":100066.66666666667,"quickDamageHits":1},
             {"id":2},
-            {"id":3,"damageTaken":21}
+            {"id":3,"damageTaken":26}
           ],
           "events": [
             {
@@ -5838,10 +5838,10 @@
               "cause": "crescentCut",
               "abilityId": "crescentCut",
               "meleeSlot": null,
-              "amount": 21,
-              "actualDamage": 21,
+              "amount": 26,
+              "actualDamage": 26,
               "hpBefore": 300,
-              "hpAfter": 279,
+              "hpAfter": 274,
               "killed": false,
               "crit": true,
               "backstab": false,
@@ -5868,7 +5868,7 @@
           ],
           "fx": [
             {"at":66.66666666666667,"k":"kaida_crescent_hit","id":3,"by":1,"x":496,"y":678,"f":1,"team":"kaida"},
-            {"at":66.66666666666667,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"kaida","dmg":21,"cr":1,"cause":"crescentCut","abilityId":"crescentCut","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+            {"at":66.66666666666667,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"kaida","dmg":26,"cr":1,"cause":"crescentCut","abilityId":"crescentCut","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
           ],
           "feed": []
         },
@@ -5876,7 +5876,7 @@
           "label": "1600ms",
           "at": 1600,
           "frames": 91,
-          "sha256": "ff843c5c4fc197c34718b7290b1daa8c3a6861eeaab3401bc3c34bea387fdb02",
+          "sha256": "e0886a6e851070a74acac696be6bfff6d029633ba85191f1c22a362e00018093",
           "players": [
             {
               "i": 1,
@@ -5899,7 +5899,7 @@
           "label": "5200ms",
           "at": 5200,
           "frames": 217,
-          "sha256": "8b03fde5e63eacf89ea1c80ec10eda400a4aa0ac78b8834ffac4ff59b936da62",
+          "sha256": "51c77459685284c9722881675661038dd7c60bfbbe50ca14dc64a18f43b9897b",
           "players": [
             {
               "i": 1,
@@ -5965,7 +5965,7 @@
           "label": "100ms",
           "at": 100,
           "frames": 7,
-          "sha256": "842f8ad6f747641600a966020de365656b921c878c2386a1aa13b1590a6dd376",
+          "sha256": "06a9981e59d3250febfbc137718ff141002b42e0538845c37d4f3c1cabb2fee5",
           "players": [
             {
               "i": 1,
@@ -5973,12 +5973,12 @@
               "cd": {"a1":5900}
             },
             {"i":2},
-            {"i":3,"x":994.27,"vx":-2.82,"hp":279}
+            {"i":3,"x":994.27,"vx":-2.82,"hp":274}
           ],
           "stats": [
-            {"id":1,"hits":1,"critHits":1,"damageDealt":21,"firstDamageAt":100066.66666666667,"quickDamageHits":1},
+            {"id":1,"hits":1,"critHits":1,"damageDealt":26,"firstDamageAt":100066.66666666667,"quickDamageHits":1},
             {"id":2},
-            {"id":3,"damageTaken":21}
+            {"id":3,"damageTaken":26}
           ],
           "events": [
             {
@@ -5990,10 +5990,10 @@
               "cause": "crescentCut",
               "abilityId": "crescentCut",
               "meleeSlot": null,
-              "amount": 21,
-              "actualDamage": 21,
+              "amount": 26,
+              "actualDamage": 26,
               "hpBefore": 300,
-              "hpAfter": 279,
+              "hpAfter": 274,
               "killed": false,
               "crit": true,
               "backstab": false,
@@ -6020,7 +6020,7 @@
           ],
           "fx": [
             {"at":66.66666666666667,"k":"kaida_crescent_hit","id":3,"by":1,"x":1034,"y":678,"f":-1,"team":"kaida"},
-            {"at":66.66666666666667,"k":"hit","id":3,"by":1,"x":1015,"y":678,"f":-1,"team":"kaida","dmg":21,"cr":1,"cause":"crescentCut","abilityId":"crescentCut","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+            {"at":66.66666666666667,"k":"hit","id":3,"by":1,"x":1015,"y":678,"f":-1,"team":"kaida","dmg":26,"cr":1,"cause":"crescentCut","abilityId":"crescentCut","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
           ],
           "feed": []
         },
@@ -6028,7 +6028,7 @@
           "label": "1600ms",
           "at": 1600,
           "frames": 91,
-          "sha256": "14aa45df39b84d771dd1b0bc8e803ae33879b51a7242b5a72459b6cecf673d15",
+          "sha256": "03e98eaa2203d012a9ae596a3a16e896355997b083a3c77ba8b22f5c10dfa743",
           "players": [
             {
               "i": 1,
@@ -6051,7 +6051,7 @@
           "label": "5200ms",
           "at": 5200,
           "frames": 217,
-          "sha256": "bfffaec7e405253afe27a4f060f5c5a4548e7894108285fd4cb2eea22d79ae52",
+          "sha256": "c824ade4788e73bac9f7361c161fd84bb4b53d15d137e4c3a9e22ef48627a045",
           "players": [
             {
               "i": 1,
@@ -6117,19 +6117,19 @@
           "label": "100ms",
           "at": 100,
           "frames": 7,
-          "sha256": "2021f853a41c8b0564a375f4fee85da0afe84497f33130ec0a7f6a9fb6039254",
+          "sha256": "b3433ad20e6a8c24a2ad90bdaa07b783e0ed77e708e44268366ec93892ad2d70",
           "players": [
             {
               "i": 1,
               "ka": {"slot":"a1","frame":1,"preparing":false},
               "cd": {"a1":5900}
             },
-            {"i":2,"x":461.77,"vx":1.67,"hp":98},
+            {"i":2,"x":461.77,"vx":1.67,"hp":91},
             {"i":3}
           ],
           "stats": [
-            {"id":1,"hits":1,"critHits":1,"backstabHits":1,"damageDealt":32,"firstDamageAt":100016.66666666667,"quickDamageHits":1},
-            {"id":2,"damageTaken":32},
+            {"id":1,"hits":1,"critHits":1,"backstabHits":1,"damageDealt":39,"firstDamageAt":100016.66666666667,"quickDamageHits":1},
+            {"id":2,"damageTaken":39},
             {"id":3}
           ],
           "events": [
@@ -6142,10 +6142,10 @@
               "cause": "crescentCut",
               "abilityId": "crescentCut",
               "meleeSlot": null,
-              "amount": 32,
-              "actualDamage": 32,
+              "amount": 39,
+              "actualDamage": 39,
               "hpBefore": 130,
-              "hpAfter": 98,
+              "hpAfter": 91,
               "killed": false,
               "crit": true,
               "backstab": true,
@@ -6172,7 +6172,7 @@
           ],
           "fx": [
             {"at":16.666666666666668,"k":"kaida_crescent_hit","id":2,"by":1,"x":454,"y":678,"f":1,"team":"kaida"},
-            {"at":16.666666666666668,"k":"hit","id":2,"by":1,"x":465,"y":678,"f":1,"team":"kaida","dmg":32,"cr":1,"cause":"crescentCut","abilityId":"crescentCut","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+            {"at":16.666666666666668,"k":"hit","id":2,"by":1,"x":465,"y":678,"f":1,"team":"kaida","dmg":39,"cr":1,"cause":"crescentCut","abilityId":"crescentCut","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
           ],
           "feed": []
         },
@@ -6180,7 +6180,7 @@
           "label": "1600ms",
           "at": 1600,
           "frames": 91,
-          "sha256": "70ec2f6a166db04c500ae6a63d00a0ba2e84cdccc34216046523fc39c610e3df",
+          "sha256": "dbae822f8879f2a1fbbc70b10b37d8f57252c843676539b286ae38ebc24e9136",
           "players": [
             {
               "i": 1,
@@ -6203,7 +6203,7 @@
           "label": "5200ms",
           "at": 5200,
           "frames": 217,
-          "sha256": "c3253f4093e5865943e14d9d8ec4b6f80c46e083cce2fae17937cd81574e56a8",
+          "sha256": "15beba3983ed949f37a55de2abea3330034b3cdc68cff4c9dbc2777b55ff6a0a",
           "players": [
             {
               "i": 1,
@@ -6612,7 +6612,7 @@
           "label": "100ms",
           "at": 100,
           "frames": 7,
-          "sha256": "77b5a2e2d1ab8b8879f93d2e6d13e3b1f96ab6f670a7091ea137a4e7b2df2d80",
+          "sha256": "4102fa9fa90809e7faed32b73467db03e28a176887063ee7be96d2681fe4bf71",
           "players": [
             {
               "i": 1,
@@ -6623,12 +6623,12 @@
               "cd": {"a3":29900}
             },
             {"i":2},
-            {"i":3,"x":503.82,"y":654.04,"vx":1.88,"vy":-0.64,"hp":292,"g":0}
+            {"i":3,"x":503.82,"y":654.04,"vx":1.88,"vy":-0.64,"hp":290,"g":0}
           ],
           "stats": [
-            {"id":1,"hits":1,"damageDealt":8,"firstDamageAt":100083.33333333333,"quickDamageHits":1},
+            {"id":1,"hits":1,"damageDealt":10,"firstDamageAt":100083.33333333333,"quickDamageHits":1},
             {"id":2},
-            {"id":3,"damageTaken":8}
+            {"id":3,"damageTaken":10}
           ],
           "events": [
             {
@@ -6640,10 +6640,10 @@
               "cause": "windStep",
               "abilityId": "windStep",
               "meleeSlot": null,
-              "amount": 8,
-              "actualDamage": 8,
+              "amount": 10,
+              "actualDamage": 10,
               "hpBefore": 300,
-              "hpAfter": 292,
+              "hpAfter": 290,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -6669,7 +6669,7 @@
             }
           ],
           "fx": [
-            {"at":83.33333333333334,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"kaida","dmg":8,"cr":0,"cause":"windStep","abilityId":"windStep","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+            {"at":83.33333333333334,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"kaida","dmg":10,"cr":0,"cause":"windStep","abilityId":"windStep","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
           ],
           "feed": []
         },
@@ -6677,7 +6677,7 @@
           "label": "1600ms",
           "at": 1600,
           "frames": 91,
-          "sha256": "314fa658d5708825a48106e01926b01c5b48d7812b0900b706aa032d6599d1c6",
+          "sha256": "c1ed340940f63a3befe14db403be08ea29b04c647d6dccb3708c5003b17132cd",
           "players": [
             {
               "i": 1,
@@ -6703,7 +6703,7 @@
           "label": "5200ms",
           "at": 5200,
           "frames": 217,
-          "sha256": "0238210e8c3ec01c4490f17b6e5e08da88924ba6737f6909ca0a438b4e998f44",
+          "sha256": "73b70c00d676d937fede1e6558fc2de3edc79ac35ad62de8d657ba65011d4fdc",
           "players": [
             {
               "i": 1,
@@ -6770,7 +6770,7 @@
           "label": "100ms",
           "at": 100,
           "frames": 7,
-          "sha256": "57161c6f6b7d99eafb17dfaedb1158954164eee488eaa6ee119214b2ec66e78c",
+          "sha256": "11870113cf1b3352416e4ec4508beca94d26796e87a0503cff7d3abb4e035b23",
           "players": [
             {
               "i": 1,
@@ -6781,12 +6781,12 @@
               "cd": {"a3":29900}
             },
             {"i":2},
-            {"i":3,"x":996.18,"y":654.04,"vx":-1.88,"vy":-0.64,"hp":292,"g":0}
+            {"i":3,"x":996.18,"y":654.04,"vx":-1.88,"vy":-0.64,"hp":290,"g":0}
           ],
           "stats": [
-            {"id":1,"hits":1,"damageDealt":8,"firstDamageAt":100083.33333333333,"quickDamageHits":1},
+            {"id":1,"hits":1,"damageDealt":10,"firstDamageAt":100083.33333333333,"quickDamageHits":1},
             {"id":2},
-            {"id":3,"damageTaken":8}
+            {"id":3,"damageTaken":10}
           ],
           "events": [
             {
@@ -6798,10 +6798,10 @@
               "cause": "windStep",
               "abilityId": "windStep",
               "meleeSlot": null,
-              "amount": 8,
-              "actualDamage": 8,
+              "amount": 10,
+              "actualDamage": 10,
               "hpBefore": 300,
-              "hpAfter": 292,
+              "hpAfter": 290,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -6827,7 +6827,7 @@
             }
           ],
           "fx": [
-            {"at":83.33333333333334,"k":"hit","id":3,"by":1,"x":1015,"y":678,"f":-1,"team":"kaida","dmg":8,"cr":0,"cause":"windStep","abilityId":"windStep","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+            {"at":83.33333333333334,"k":"hit","id":3,"by":1,"x":1015,"y":678,"f":-1,"team":"kaida","dmg":10,"cr":0,"cause":"windStep","abilityId":"windStep","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
           ],
           "feed": []
         },
@@ -6835,7 +6835,7 @@
           "label": "1600ms",
           "at": 1600,
           "frames": 91,
-          "sha256": "8347a1c5c89c59f6d67b937e366294fd350d8217a680d754f478b9e326f82442",
+          "sha256": "65b8928e41bff5a2d22c89e0e31d45b85ac152136320da833ecc068a2c3e984d",
           "players": [
             {
               "i": 1,
@@ -6861,7 +6861,7 @@
           "label": "5200ms",
           "at": 5200,
           "frames": 217,
-          "sha256": "14882da156d056affe9bd23b163e3e0dc03a2d758d1c7fe8f0c5ce5baa8b44d1",
+          "sha256": "5ad0e57f776c0feb5dfb29958ac5441687e1f0222c24a310e17a36b3965bda40",
           "players": [
             {
               "i": 1,
@@ -6928,7 +6928,7 @@
           "label": "100ms",
           "at": 100,
           "frames": 7,
-          "sha256": "6033307a10ffd51bdaed94f9085d1114a5c7878827f0c113a69de860b0a290a7",
+          "sha256": "48b32aa09bdff462c117e78d9859bbcaec4d03ee64bc4185064c05cebe1f69de",
           "players": [
             {
               "i": 1,
@@ -6938,12 +6938,12 @@
               "ds": 1,
               "cd": {"a3":29900}
             },
-            {"i":2,"x":460.58,"vx":1.44,"hp":118},
+            {"i":2,"x":460.58,"vx":1.44,"hp":115},
             {"i":3}
           ],
           "stats": [
-            {"id":1,"hits":1,"backstabHits":1,"damageDealt":12,"firstDamageAt":100016.66666666667,"quickDamageHits":1},
-            {"id":2,"damageTaken":12},
+            {"id":1,"hits":1,"backstabHits":1,"damageDealt":15,"firstDamageAt":100016.66666666667,"quickDamageHits":1},
+            {"id":2,"damageTaken":15},
             {"id":3}
           ],
           "events": [
@@ -6956,10 +6956,10 @@
               "cause": "windStep",
               "abilityId": "windStep",
               "meleeSlot": null,
-              "amount": 12,
-              "actualDamage": 12,
+              "amount": 15,
+              "actualDamage": 15,
               "hpBefore": 130,
-              "hpAfter": 118,
+              "hpAfter": 115,
               "killed": false,
               "crit": false,
               "backstab": true,
@@ -6985,7 +6985,7 @@
             }
           ],
           "fx": [
-            {"at":16.666666666666668,"k":"hit","id":2,"by":1,"x":465,"y":678,"f":1,"team":"kaida","dmg":12,"cr":0,"cause":"windStep","abilityId":"windStep","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+            {"at":16.666666666666668,"k":"hit","id":2,"by":1,"x":465,"y":678,"f":1,"team":"kaida","dmg":15,"cr":0,"cause":"windStep","abilityId":"windStep","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
           ],
           "feed": []
         },
@@ -6993,7 +6993,7 @@
           "label": "1600ms",
           "at": 1600,
           "frames": 91,
-          "sha256": "f912b42de0b75fe9891a2ff2a7263715ea846c4dbe4af8193643ff5a6f2e4c56",
+          "sha256": "f7f17cee607a0de6d47f64d0c6018476db59241ea7bbcc8cab42e69a4d93b124",
           "players": [
             {
               "i": 1,
@@ -7019,7 +7019,7 @@
           "label": "5200ms",
           "at": 5200,
           "frames": 217,
-          "sha256": "f05499e6e8c894ccd6dd2a7edba32910f4c25c1c5d834751ca214d9067673e03",
+          "sha256": "7a3c97cb795706b046cffa0806360cc4b49469390b97077e185574910b671e16",
           "players": [
             {
               "i": 1,
@@ -7112,7 +7112,7 @@
           "label": "1600ms",
           "at": 1600,
           "frames": 91,
-          "sha256": "3e6c3cb342fbc60d9e62617612e7629eabc30b58976615b69bcba9f65222ba3d",
+          "sha256": "72336707d958b552de8954a3cad3187fdb1b2001b525179525cf15a984edc0b9",
           "players": [
             {
               "i": 1,
@@ -7124,12 +7124,12 @@
               "cd": {"a4":11400}
             },
             {"i":2},
-            {"i":3,"x":513.4,"hp":294}
+            {"i":3,"x":513.4,"hp":293}
           ],
           "stats": [
-            {"id":1,"hits":1,"damageDealt":6,"firstDamageAt":100233.33333333333,"quickDamageHits":1},
+            {"id":1,"hits":1,"damageDealt":7,"firstDamageAt":100233.33333333333,"quickDamageHits":1},
             {"id":2},
-            {"id":3,"damageTaken":6}
+            {"id":3,"damageTaken":7}
           ],
           "events": [
             {
@@ -7141,10 +7141,10 @@
               "cause": "fallingStar",
               "abilityId": "fallingStar",
               "meleeSlot": null,
-              "amount": 6,
-              "actualDamage": 6,
+              "amount": 7,
+              "actualDamage": 7,
               "hpBefore": 300,
-              "hpAfter": 294,
+              "hpAfter": 293,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -7170,7 +7170,7 @@
             }
           ],
           "fx": [
-            {"at":233.33333333333334,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"kaida","dmg":6,"cr":0,"cause":"fallingStar","abilityId":"fallingStar","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":233.33333333333334,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"kaida","dmg":7,"cr":0,"cause":"fallingStar","abilityId":"fallingStar","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
             {"at":233.33333333333334,"k":"kaida_impact","id":1,"x":447,"y":700,"f":1,"team":"kaida"}
           ],
           "feed": []
@@ -7179,7 +7179,7 @@
           "label": "5200ms",
           "at": 5200,
           "frames": 217,
-          "sha256": "bd330387a893ad5963258d5a841f33a94c2db88ec6f83b904addfdba0335af4b",
+          "sha256": "9e0c6b8fb265c5cacd9b1cd8ffb7bfc62c2f55eddc4b945b3c7daf8e0bbc26c3",
           "players": [
             {
               "i": 1,
@@ -7272,7 +7272,7 @@
           "label": "1600ms",
           "at": 1600,
           "frames": 91,
-          "sha256": "0ae86091307202cd8545f71b901cf95244358b08102fd40e8db3f7b07124f476",
+          "sha256": "70334869a6d0220039cdabb716f19698d7b33818e9a1fb99e76f446cd382e9c7",
           "players": [
             {
               "i": 1,
@@ -7284,12 +7284,12 @@
               "cd": {"a4":11400}
             },
             {"i":2},
-            {"i":3,"x":986.6,"hp":294}
+            {"i":3,"x":986.6,"hp":293}
           ],
           "stats": [
-            {"id":1,"hits":1,"damageDealt":6,"firstDamageAt":100233.33333333333,"quickDamageHits":1},
+            {"id":1,"hits":1,"damageDealt":7,"firstDamageAt":100233.33333333333,"quickDamageHits":1},
             {"id":2},
-            {"id":3,"damageTaken":6}
+            {"id":3,"damageTaken":7}
           ],
           "events": [
             {
@@ -7301,10 +7301,10 @@
               "cause": "fallingStar",
               "abilityId": "fallingStar",
               "meleeSlot": null,
-              "amount": 6,
-              "actualDamage": 6,
+              "amount": 7,
+              "actualDamage": 7,
               "hpBefore": 300,
-              "hpAfter": 294,
+              "hpAfter": 293,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -7330,7 +7330,7 @@
             }
           ],
           "fx": [
-            {"at":233.33333333333334,"k":"hit","id":3,"by":1,"x":1015,"y":678,"f":-1,"team":"kaida","dmg":6,"cr":0,"cause":"fallingStar","abilityId":"fallingStar","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":233.33333333333334,"k":"hit","id":3,"by":1,"x":1015,"y":678,"f":-1,"team":"kaida","dmg":7,"cr":0,"cause":"fallingStar","abilityId":"fallingStar","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
             {"at":233.33333333333334,"k":"kaida_impact","id":1,"x":1083,"y":700,"f":-1,"team":"kaida"}
           ],
           "feed": []
@@ -7339,7 +7339,7 @@
           "label": "5200ms",
           "at": 5200,
           "frames": 217,
-          "sha256": "8d7e93460518389ae90401424d025aff10052bf8cd38b33d8dbc5ec87e55d6e8",
+          "sha256": "2c87cfe00aeef48506a1110c0f097a9bbfd336aeb8679074aea0011626a1d6e5",
           "players": [
             {
               "i": 1,
@@ -7432,7 +7432,7 @@
           "label": "1600ms",
           "at": 1600,
           "frames": 91,
-          "sha256": "602d86228f40c077ebdf11524015f6f5bcdd9728ad65b4aa9ad68566bcfdd7c8",
+          "sha256": "101a286d1d0b736be637c823b16fff8d9164f81089fe30d6f012dd391d6984ad",
           "players": [
             {
               "i": 1,
@@ -7443,13 +7443,13 @@
               "ka": null,
               "cd": {"a4":11400}
             },
-            {"i":2,"x":461.81,"hp":101},
-            {"i":3,"x":513.4,"hp":294}
+            {"i":2,"x":461.81,"hp":95},
+            {"i":3,"x":513.4,"hp":293}
           ],
           "stats": [
-            {"id":1,"hits":2,"backstabHits":1,"damageDealt":35,"firstDamageAt":100200,"quickDamageHits":2},
-            {"id":2,"damageTaken":29},
-            {"id":3,"damageTaken":6}
+            {"id":1,"hits":2,"backstabHits":1,"damageDealt":42,"firstDamageAt":100200,"quickDamageHits":2},
+            {"id":2,"damageTaken":35},
+            {"id":3,"damageTaken":7}
           ],
           "events": [
             {
@@ -7461,10 +7461,10 @@
               "cause": "fallingStar",
               "abilityId": "fallingStar",
               "meleeSlot": null,
-              "amount": 29,
-              "actualDamage": 29,
+              "amount": 35,
+              "actualDamage": 35,
               "hpBefore": 130,
-              "hpAfter": 101,
+              "hpAfter": 95,
               "killed": false,
               "crit": false,
               "backstab": true,
@@ -7497,10 +7497,10 @@
               "cause": "fallingStar",
               "abilityId": "fallingStar",
               "meleeSlot": null,
-              "amount": 6,
-              "actualDamage": 6,
+              "amount": 7,
+              "actualDamage": 7,
               "hpBefore": 300,
-              "hpAfter": 294,
+              "hpAfter": 293,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -7526,8 +7526,8 @@
             }
           ],
           "fx": [
-            {"at":200,"k":"hit","id":2,"by":1,"x":465,"y":678,"f":1,"team":"kaida","dmg":29,"cr":0,"cause":"fallingStar","abilityId":"fallingStar","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
-            {"at":233.33333333333334,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"kaida","dmg":6,"cr":0,"cause":"fallingStar","abilityId":"fallingStar","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":200,"k":"hit","id":2,"by":1,"x":465,"y":678,"f":1,"team":"kaida","dmg":35,"cr":0,"cause":"fallingStar","abilityId":"fallingStar","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":233.33333333333334,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"kaida","dmg":7,"cr":0,"cause":"fallingStar","abilityId":"fallingStar","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
             {"at":233.33333333333334,"k":"kaida_impact","id":1,"x":447,"y":700,"f":1,"team":"kaida"}
           ],
           "feed": []
@@ -7536,7 +7536,7 @@
           "label": "5200ms",
           "at": 5200,
           "frames": 217,
-          "sha256": "2efc3f423ef9e7bc005fab051d5a0f01d92fb6965a7499edca9e747c41ddfe4a",
+          "sha256": "67037cd02117f0c4defbd3511448746ab4509a98038d2bb9939af1e2a4d9d3b8",
           "players": [
             {
               "i": 1,
@@ -7625,7 +7625,7 @@
           "label": "1600ms",
           "at": 1600,
           "frames": 91,
-          "sha256": "72f3ccd570d2edce853a3afbf1a3a312fe50567e183b084d5dfe6dd4f97c411f",
+          "sha256": "716cc5e1f5253f50882285356327e59f81cd959fd490028cc866434023603c60",
           "players": [
             {
               "i": 1,
@@ -7635,12 +7635,12 @@
               "cd": {"a5":28400}
             },
             {"i":2},
-            {"i":3,"x":626.78,"hp":254}
+            {"i":3,"x":626.78,"hp":245}
           ],
           "stats": [
-            {"id":1,"hits":1,"damageDealt":46,"firstDamageAt":100916.66666666667,"quickDamageHits":1},
+            {"id":1,"hits":1,"damageDealt":55,"firstDamageAt":100916.66666666667,"quickDamageHits":1},
             {"id":2},
-            {"id":3,"damageTaken":46}
+            {"id":3,"damageTaken":55}
           ],
           "events": [
             {
@@ -7652,10 +7652,10 @@
               "cause": "silentHorizon",
               "abilityId": "silentHorizon",
               "meleeSlot": null,
-              "amount": 46,
-              "actualDamage": 46,
+              "amount": 55,
+              "actualDamage": 55,
               "hpBefore": 300,
-              "hpAfter": 254,
+              "hpAfter": 245,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -7682,7 +7682,7 @@
           ],
           "fx": [
             {"at":900,"k":"kaida_horizon","id":1,"x":415,"y":678,"f":1,"team":"kaida"},
-            {"at":916.6666666666667,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"kaida","dmg":46,"cr":0,"cause":"silentHorizon","abilityId":"silentHorizon","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+            {"at":916.6666666666667,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"kaida","dmg":55,"cr":0,"cause":"silentHorizon","abilityId":"silentHorizon","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
           ],
           "feed": []
         },
@@ -7690,7 +7690,7 @@
           "label": "5200ms",
           "at": 5200,
           "frames": 217,
-          "sha256": "43380253c55c7ef5a1e0734157664041b761af56226d059be953e9774115549c",
+          "sha256": "d38f55bbb8d60c9b7a9974dedc29a3c209f1baf995c368a4df827c8c323f0a7a",
           "players": [
             {
               "i": 1,
@@ -7779,7 +7779,7 @@
           "label": "1600ms",
           "at": 1600,
           "frames": 91,
-          "sha256": "d3502f4f38e397d0b00832875eaa1a54be4186365c692195603a71db662df69d",
+          "sha256": "471b5a258f3aec53c4647d80f44fe2626973899f11332f60f1025dc3976cc467",
           "players": [
             {
               "i": 1,
@@ -7789,12 +7789,12 @@
               "cd": {"a5":28400}
             },
             {"i":2},
-            {"i":3,"x":873.22,"hp":254}
+            {"i":3,"x":873.22,"hp":245}
           ],
           "stats": [
-            {"id":1,"hits":1,"damageDealt":46,"firstDamageAt":100916.66666666667,"quickDamageHits":1},
+            {"id":1,"hits":1,"damageDealt":55,"firstDamageAt":100916.66666666667,"quickDamageHits":1},
             {"id":2},
-            {"id":3,"damageTaken":46}
+            {"id":3,"damageTaken":55}
           ],
           "events": [
             {
@@ -7806,10 +7806,10 @@
               "cause": "silentHorizon",
               "abilityId": "silentHorizon",
               "meleeSlot": null,
-              "amount": 46,
-              "actualDamage": 46,
+              "amount": 55,
+              "actualDamage": 55,
               "hpBefore": 300,
-              "hpAfter": 254,
+              "hpAfter": 245,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -7836,7 +7836,7 @@
           ],
           "fx": [
             {"at":900,"k":"kaida_horizon","id":1,"x":1115,"y":678,"f":-1,"team":"kaida"},
-            {"at":916.6666666666667,"k":"hit","id":3,"by":1,"x":1015,"y":678,"f":-1,"team":"kaida","dmg":46,"cr":0,"cause":"silentHorizon","abilityId":"silentHorizon","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+            {"at":916.6666666666667,"k":"hit","id":3,"by":1,"x":1015,"y":678,"f":-1,"team":"kaida","dmg":55,"cr":0,"cause":"silentHorizon","abilityId":"silentHorizon","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
           ],
           "feed": []
         },
@@ -7844,7 +7844,7 @@
           "label": "5200ms",
           "at": 5200,
           "frames": 217,
-          "sha256": "662840375c2a31c029c865f348100b47c0c73a1af7b65a87e9e41757aaff15da",
+          "sha256": "a697297b5b4963196191710401dd61506176840061cef29da9781c0c0d1db479",
           "players": [
             {
               "i": 1,
@@ -7933,7 +7933,7 @@
           "label": "1600ms",
           "at": 1600,
           "frames": 91,
-          "sha256": "aabe036b378bd158779515b371f4a0c0c8391653b273664236a46539b74222d9",
+          "sha256": "3fe45ec20cbc13d60f4d8b98e80122b1275f4766496afd87687c47b88d953a4f",
           "players": [
             {
               "i": 1,
@@ -7942,13 +7942,13 @@
               "ds": 0,
               "cd": {"a5":28400}
             },
-            {"i":2,"x":576.78,"hp":61},
-            {"i":3,"x":626.78,"hp":255}
+            {"i":2,"x":576.78,"hp":47},
+            {"i":3,"x":626.78,"hp":246}
           ],
           "stats": [
-            {"id":1,"hits":2,"backstabHits":1,"damageDealt":114,"firstDamageAt":100900,"quickDamageHits":2},
-            {"id":2,"damageTaken":69},
-            {"id":3,"damageTaken":45}
+            {"id":1,"hits":2,"backstabHits":1,"damageDealt":137,"firstDamageAt":100900,"quickDamageHits":2},
+            {"id":2,"damageTaken":83},
+            {"id":3,"damageTaken":54}
           ],
           "events": [
             {
@@ -7960,10 +7960,10 @@
               "cause": "silentHorizon",
               "abilityId": "silentHorizon",
               "meleeSlot": null,
-              "amount": 69,
-              "actualDamage": 69,
+              "amount": 83,
+              "actualDamage": 83,
               "hpBefore": 130,
-              "hpAfter": 61,
+              "hpAfter": 47,
               "killed": false,
               "crit": false,
               "backstab": true,
@@ -7996,10 +7996,10 @@
               "cause": "silentHorizon",
               "abilityId": "silentHorizon",
               "meleeSlot": null,
-              "amount": 45,
-              "actualDamage": 45,
+              "amount": 54,
+              "actualDamage": 54,
               "hpBefore": 300,
-              "hpAfter": 255,
+              "hpAfter": 246,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -8026,8 +8026,8 @@
           ],
           "fx": [
             {"at":900,"k":"kaida_horizon","id":1,"x":415,"y":678,"f":1,"team":"kaida"},
-            {"at":900,"k":"hit","id":2,"by":1,"x":465,"y":678,"f":1,"team":"kaida","dmg":69,"cr":0,"cause":"silentHorizon","abilityId":"silentHorizon","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
-            {"at":916.6666666666667,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"kaida","dmg":45,"cr":0,"cause":"silentHorizon","abilityId":"silentHorizon","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+            {"at":900,"k":"hit","id":2,"by":1,"x":465,"y":678,"f":1,"team":"kaida","dmg":83,"cr":0,"cause":"silentHorizon","abilityId":"silentHorizon","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":916.6666666666667,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"kaida","dmg":54,"cr":0,"cause":"silentHorizon","abilityId":"silentHorizon","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
           ],
           "feed": []
         },
@@ -8035,7 +8035,7 @@
           "label": "5200ms",
           "at": 5200,
           "frames": 217,
-          "sha256": "f0c44b712c70b4960e93d272458d8fde58ccda52e51490c6d9ab0a3d00f10444",
+          "sha256": "09ef70de18ff545166c81d0d3e6d37177eca543108887aef550702c761695640",
           "players": [
             {
               "i": 1,
@@ -8087,7 +8087,7 @@
           "label": "hit",
           "at": 100,
           "frames": 7,
-          "sha256": "4bd2dc7b2a9d7420cf0d97be41393047c4f1ff47a6932ec9779f3628d4310110",
+          "sha256": "a62caf037fb53eb462c2cf02fd0e90720902fb630b1b607159dbaae1f78642ec",
           "players": [
             {
               "i": 1,
@@ -8098,12 +8098,12 @@
               "cd": {"m1":150,"m2":150}
             },
             {"i":2},
-            {"i":3,"x":443.88,"y":654.48,"vx":3.88,"vy":-1.52,"hp":294,"g":0}
+            {"i":3,"x":443.88,"y":654.48,"vx":3.88,"vy":-1.52,"hp":293,"g":0}
           ],
           "stats": [
-            {"id":1,"hits":1,"damageDealt":6,"firstDamageAt":100083.33333333333,"quickDamageHits":1},
+            {"id":1,"hits":1,"damageDealt":7,"firstDamageAt":100083.33333333333,"quickDamageHits":1},
             {"id":2},
-            {"id":3,"damageTaken":6}
+            {"id":3,"damageTaken":7}
           ],
           "events": [
             {
@@ -8115,10 +8115,10 @@
               "cause": "melee",
               "abilityId": null,
               "meleeSlot": "m1",
-              "amount": 6,
-              "actualDamage": 6,
+              "amount": 7,
+              "actualDamage": 7,
               "hpBefore": 300,
-              "hpAfter": 294,
+              "hpAfter": 293,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -8144,7 +8144,7 @@
             }
           ],
           "fx": [
-            {"at":83.33333333333334,"k":"hit","id":3,"by":1,"x":455,"y":678,"f":1,"team":"kaida","dmg":6,"cr":0,"cause":"melee","abilityId":null,"meleeSlot":"m1","comboId":null,"comboName":null,"comboStep":1,"axeStep":1}
+            {"at":83.33333333333334,"k":"hit","id":3,"by":1,"x":455,"y":678,"f":1,"team":"kaida","dmg":7,"cr":0,"cause":"melee","abilityId":null,"meleeSlot":"m1","comboId":null,"comboName":null,"comboStep":1,"axeStep":1}
           ],
           "feed": []
         },
@@ -8152,7 +8152,7 @@
           "label": "recovery",
           "at": 600,
           "frames": 31,
-          "sha256": "56d77b37b9eb1c795bed39519f4c1c8d0e8025ab149cf48c583cdc44ac3f3310",
+          "sha256": "bc49a5d31bb6e4efcde02ecb600af1a730789040e8466c56a3b4bef3e319f521",
           "players": [
             {
               "i": 1,
@@ -8205,7 +8205,7 @@
           "label": "hit",
           "at": 100,
           "frames": 7,
-          "sha256": "f27214debbae0c0fc69f47ecd8e851128eefe87c3511b95f56221908e7e3e1c7",
+          "sha256": "4f22789495678e379bab6a0b848b35e0683223bb1eda2419bee82f47c2e1ca22",
           "players": [
             {
               "i": 1,
@@ -8216,12 +8216,12 @@
               "cd": {"m1":150,"m2":150}
             },
             {"i":2},
-            {"i":3,"x":1056.12,"y":654.48,"vx":-3.88,"vy":-1.52,"hp":294,"g":0}
+            {"i":3,"x":1056.12,"y":654.48,"vx":-3.88,"vy":-1.52,"hp":293,"g":0}
           ],
           "stats": [
-            {"id":1,"hits":1,"damageDealt":6,"firstDamageAt":100083.33333333333,"quickDamageHits":1},
+            {"id":1,"hits":1,"damageDealt":7,"firstDamageAt":100083.33333333333,"quickDamageHits":1},
             {"id":2},
-            {"id":3,"damageTaken":6}
+            {"id":3,"damageTaken":7}
           ],
           "events": [
             {
@@ -8233,10 +8233,10 @@
               "cause": "melee",
               "abilityId": null,
               "meleeSlot": "m1",
-              "amount": 6,
-              "actualDamage": 6,
+              "amount": 7,
+              "actualDamage": 7,
               "hpBefore": 300,
-              "hpAfter": 294,
+              "hpAfter": 293,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -8262,7 +8262,7 @@
             }
           ],
           "fx": [
-            {"at":83.33333333333334,"k":"hit","id":3,"by":1,"x":1075,"y":678,"f":-1,"team":"kaida","dmg":6,"cr":0,"cause":"melee","abilityId":null,"meleeSlot":"m1","comboId":null,"comboName":null,"comboStep":1,"axeStep":1}
+            {"at":83.33333333333334,"k":"hit","id":3,"by":1,"x":1075,"y":678,"f":-1,"team":"kaida","dmg":7,"cr":0,"cause":"melee","abilityId":null,"meleeSlot":"m1","comboId":null,"comboName":null,"comboStep":1,"axeStep":1}
           ],
           "feed": []
         },
@@ -8270,7 +8270,7 @@
           "label": "recovery",
           "at": 600,
           "frames": 31,
-          "sha256": "fdb1fee1d657e56b4f1ce38e25a70dedbce7b6dd8cd8d149a018d289a64b8ee1",
+          "sha256": "91edfc8327110a53db05fa02def094b3007d12de7b096ef327dc230506b944a0",
           "players": [
             {
               "i": 1,
@@ -8323,7 +8323,7 @@
           "label": "hit",
           "at": 100,
           "frames": 7,
-          "sha256": "79fa1b26efbef56bd59ca53458a219da978c6d610388035952d380af8e096c58",
+          "sha256": "2774fdfdc9ee161d9cea11feeb9b23af7363e80c11df5a5c0523116561df61bc",
           "players": [
             {
               "i": 1,
@@ -8334,12 +8334,12 @@
               "cd": {"m1":150,"m2":150}
             },
             {"i":2},
-            {"i":3,"x":443.88,"y":654.48,"vx":3.88,"vy":-1.52,"hp":294,"g":0}
+            {"i":3,"x":443.88,"y":654.48,"vx":3.88,"vy":-1.52,"hp":293,"g":0}
           ],
           "stats": [
-            {"id":1,"hits":1,"damageDealt":6,"firstDamageAt":100083.33333333333,"quickDamageHits":1},
+            {"id":1,"hits":1,"damageDealt":7,"firstDamageAt":100083.33333333333,"quickDamageHits":1},
             {"id":2},
-            {"id":3,"damageTaken":6}
+            {"id":3,"damageTaken":7}
           ],
           "events": [
             {
@@ -8351,10 +8351,10 @@
               "cause": "melee",
               "abilityId": null,
               "meleeSlot": "m1",
-              "amount": 6,
-              "actualDamage": 6,
+              "amount": 7,
+              "actualDamage": 7,
               "hpBefore": 300,
-              "hpAfter": 294,
+              "hpAfter": 293,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -8380,7 +8380,7 @@
             }
           ],
           "fx": [
-            {"at":83.33333333333334,"k":"hit","id":3,"by":1,"x":455,"y":678,"f":1,"team":"kaida","dmg":6,"cr":0,"cause":"melee","abilityId":null,"meleeSlot":"m1","comboId":null,"comboName":null,"comboStep":1,"axeStep":1}
+            {"at":83.33333333333334,"k":"hit","id":3,"by":1,"x":455,"y":678,"f":1,"team":"kaida","dmg":7,"cr":0,"cause":"melee","abilityId":null,"meleeSlot":"m1","comboId":null,"comboName":null,"comboStep":1,"axeStep":1}
           ],
           "feed": []
         },
@@ -8388,7 +8388,7 @@
           "label": "recovery",
           "at": 600,
           "frames": 31,
-          "sha256": "d920c5d992df42120a01e1ee2a91a039666bc5bca77f589f41cc0ef3857dbda4",
+          "sha256": "3ad9932e69ddaa09c24d5f351c0a042f1fe6baf83383d5814100c0aa17c664a6",
           "players": [
             {
               "i": 1,
@@ -8441,7 +8441,7 @@
           "label": "hit",
           "at": 100,
           "frames": 7,
-          "sha256": "a929ce5c594a35f0dd949e58d43280d15808c5eb59388056ebf406de44932da9",
+          "sha256": "2bb81b87dabf754573d3f97773f6aefe8536f1c500ccec9b49f2f2c813bdd24f",
           "players": [
             {
               "i": 1,
@@ -8452,12 +8452,12 @@
               "cd": {"m1":150,"m2":150}
             },
             {"i":2},
-            {"i":3,"x":443.88,"y":654.48,"vx":3.88,"vy":-1.52,"hp":294,"g":0}
+            {"i":3,"x":443.88,"y":654.48,"vx":3.88,"vy":-1.52,"hp":293,"g":0}
           ],
           "stats": [
-            {"id":1,"hits":1,"damageDealt":6,"firstDamageAt":100083.33333333333,"quickDamageHits":1},
+            {"id":1,"hits":1,"damageDealt":7,"firstDamageAt":100083.33333333333,"quickDamageHits":1},
             {"id":2},
-            {"id":3,"damageTaken":6}
+            {"id":3,"damageTaken":7}
           ],
           "events": [
             {
@@ -8469,10 +8469,10 @@
               "cause": "melee",
               "abilityId": null,
               "meleeSlot": "m2",
-              "amount": 6,
-              "actualDamage": 6,
+              "amount": 7,
+              "actualDamage": 7,
               "hpBefore": 300,
-              "hpAfter": 294,
+              "hpAfter": 293,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -8498,7 +8498,7 @@
             }
           ],
           "fx": [
-            {"at":83.33333333333334,"k":"hit","id":3,"by":1,"x":455,"y":678,"f":1,"team":"kaida","dmg":6,"cr":0,"cause":"melee","abilityId":null,"meleeSlot":"m2","comboId":null,"comboName":null,"comboStep":1,"axeStep":0}
+            {"at":83.33333333333334,"k":"hit","id":3,"by":1,"x":455,"y":678,"f":1,"team":"kaida","dmg":7,"cr":0,"cause":"melee","abilityId":null,"meleeSlot":"m2","comboId":null,"comboName":null,"comboStep":1,"axeStep":0}
           ],
           "feed": []
         },
@@ -8506,7 +8506,7 @@
           "label": "recovery",
           "at": 600,
           "frames": 31,
-          "sha256": "7552fca7b5f0be5fd25bffbe62b6189e6360571f59d3621f1e11913d334ba3e3",
+          "sha256": "0e2b65f2267796f7f48a76e4c42888d8118e01a6fce8e042cef7f232f3f195fa",
           "players": [
             {
               "i": 1,
@@ -8559,7 +8559,7 @@
           "label": "hit",
           "at": 100,
           "frames": 7,
-          "sha256": "41851755455334c1434e95dbb720b38900328288a9c24c8f2022209b6756c119",
+          "sha256": "4e247a3c3423282cf5c9d1f53a2e5719d94d876c117be25483ed927709932d7e",
           "players": [
             {
               "i": 1,
@@ -8570,12 +8570,12 @@
               "cd": {"m1":150,"m2":150}
             },
             {"i":2},
-            {"i":3,"x":1056.12,"y":654.48,"vx":-3.88,"vy":-1.52,"hp":294,"g":0}
+            {"i":3,"x":1056.12,"y":654.48,"vx":-3.88,"vy":-1.52,"hp":293,"g":0}
           ],
           "stats": [
-            {"id":1,"hits":1,"damageDealt":6,"firstDamageAt":100083.33333333333,"quickDamageHits":1},
+            {"id":1,"hits":1,"damageDealt":7,"firstDamageAt":100083.33333333333,"quickDamageHits":1},
             {"id":2},
-            {"id":3,"damageTaken":6}
+            {"id":3,"damageTaken":7}
           ],
           "events": [
             {
@@ -8587,10 +8587,10 @@
               "cause": "melee",
               "abilityId": null,
               "meleeSlot": "m2",
-              "amount": 6,
-              "actualDamage": 6,
+              "amount": 7,
+              "actualDamage": 7,
               "hpBefore": 300,
-              "hpAfter": 294,
+              "hpAfter": 293,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -8616,7 +8616,7 @@
             }
           ],
           "fx": [
-            {"at":83.33333333333334,"k":"hit","id":3,"by":1,"x":1075,"y":678,"f":-1,"team":"kaida","dmg":6,"cr":0,"cause":"melee","abilityId":null,"meleeSlot":"m2","comboId":null,"comboName":null,"comboStep":1,"axeStep":0}
+            {"at":83.33333333333334,"k":"hit","id":3,"by":1,"x":1075,"y":678,"f":-1,"team":"kaida","dmg":7,"cr":0,"cause":"melee","abilityId":null,"meleeSlot":"m2","comboId":null,"comboName":null,"comboStep":1,"axeStep":0}
           ],
           "feed": []
         },
@@ -8624,7 +8624,7 @@
           "label": "recovery",
           "at": 600,
           "frames": 31,
-          "sha256": "168ff36cd48c4f42c6078b15fed633d119710da31ce28c63d2461cc4e4cce7c6",
+          "sha256": "a3edde2ce438778cb9269f3f326fa5c4759059d579481ca6ee7ed57b046589b5",
           "players": [
             {
               "i": 1,
@@ -8677,7 +8677,7 @@
           "label": "hit",
           "at": 100,
           "frames": 7,
-          "sha256": "0fef85d3a1fec42a81583145c16f22d991dff5b67e248981ad66295ffbbdd194",
+          "sha256": "a6d9f9c9fac7e1d9dd4a7256421bb1274e51348199ca89808411f60a8b9e74c5",
           "players": [
             {
               "i": 1,
@@ -8688,12 +8688,12 @@
               "cd": {"m1":150,"m2":150}
             },
             {"i":2},
-            {"i":3,"x":443.88,"y":654.48,"vx":3.88,"vy":-1.52,"hp":294,"g":0}
+            {"i":3,"x":443.88,"y":654.48,"vx":3.88,"vy":-1.52,"hp":293,"g":0}
           ],
           "stats": [
-            {"id":1,"hits":1,"damageDealt":6,"firstDamageAt":100083.33333333333,"quickDamageHits":1},
+            {"id":1,"hits":1,"damageDealt":7,"firstDamageAt":100083.33333333333,"quickDamageHits":1},
             {"id":2},
-            {"id":3,"damageTaken":6}
+            {"id":3,"damageTaken":7}
           ],
           "events": [
             {
@@ -8705,10 +8705,10 @@
               "cause": "melee",
               "abilityId": null,
               "meleeSlot": "m2",
-              "amount": 6,
-              "actualDamage": 6,
+              "amount": 7,
+              "actualDamage": 7,
               "hpBefore": 300,
-              "hpAfter": 294,
+              "hpAfter": 293,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -8734,7 +8734,7 @@
             }
           ],
           "fx": [
-            {"at":83.33333333333334,"k":"hit","id":3,"by":1,"x":455,"y":678,"f":1,"team":"kaida","dmg":6,"cr":0,"cause":"melee","abilityId":null,"meleeSlot":"m2","comboId":null,"comboName":null,"comboStep":1,"axeStep":0}
+            {"at":83.33333333333334,"k":"hit","id":3,"by":1,"x":455,"y":678,"f":1,"team":"kaida","dmg":7,"cr":0,"cause":"melee","abilityId":null,"meleeSlot":"m2","comboId":null,"comboName":null,"comboStep":1,"axeStep":0}
           ],
           "feed": []
         },
@@ -8742,7 +8742,7 @@
           "label": "recovery",
           "at": 600,
           "frames": 31,
-          "sha256": "42d840532d321fc561813ce4ed7c17bed39e9c99460429cd29672ce6fc493ebc",
+          "sha256": "a9503a36b399ee29d0f88769184adcd3f41b6f51bb4a424f789fc9cae8f864ba",
           "players": [
             {
               "i": 1,
@@ -12489,12 +12489,13 @@
           "label": "impact",
           "at": 1200,
           "frames": 19,
-          "sha256": "97b861a8e2a7c3e5a07f3af245ff971777528da4244306a2eccff14c3e52f45b",
+          "sha256": "37a9a304f7918866c3c6ee7c08953cc117550a47976aa972cf0c4a665a340b33",
           "players": [
             {
               "i": 1,
-              "x": 392.79,
-              "hp": 180,
+              "x": 317.27,
+              "vx": -2.49,
+              "hp": 119,
               "cd": {"a4":29700}
             },
             {"i":2},
@@ -12505,9 +12506,9 @@
             }
           ],
           "stats": [
-            {"id":1,"damageTaken":10},
+            {"id":1,"damageTaken":71},
             {"id":2},
-            {"id":3,"hits":1,"damageDealt":10,"firstDamageAt":100916.66666666667,"quickDamageHits":1}
+            {"id":3,"hits":2,"critHits":1,"damageDealt":71,"firstDamageAt":100916.66666666667,"quickDamageHits":2}
           ],
           "events": [
             {
@@ -12519,10 +12520,10 @@
               "cause": "deflect",
               "abilityId": "deflect",
               "meleeSlot": null,
-              "amount": 10,
-              "actualDamage": 10,
+              "amount": 12,
+              "actualDamage": 12,
               "hpBefore": 190,
-              "hpAfter": 180,
+              "hpAfter": 178,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -12545,11 +12546,49 @@
               "fullCharge": false,
               "comboId": null,
               "comboName": null
+            },
+            {
+              "at": 950,
+              "k": "hit",
+              "t": 100950,
+              "player": {"playerId":3,"profileId":0,"team":"kaida","battleTeam":"viking","name":"Enemy"},
+              "target": {"playerId":1,"profileId":0,"team":"cleo","battleTeam":"cleo","name":"Actor"},
+              "cause": "sunFire",
+              "abilityId": "deflect",
+              "meleeSlot": null,
+              "amount": 59,
+              "actualDamage": 59,
+              "hpBefore": 178,
+              "hpAfter": 119,
+              "killed": false,
+              "crit": true,
+              "backstab": false,
+              "targetWasStunned": true,
+              "targetStunnedBy": 3,
+              "targetStunnedCause": "deflect",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 31.36,
+              "longRange": false,
+              "strength": 0.41,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
             }
           ],
           "fx": [
             {"at":916.6666666666666,"k":"kaida_deflect","id":3,"x":475,"y":678,"f":-1,"team":"kaida"},
-            {"at":916.6666666666666,"k":"hit","id":1,"by":3,"x":415,"y":678,"f":-1,"team":"kaida","dmg":10,"cr":0,"cause":"deflect","abilityId":"deflect","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+            {"at":916.6666666666666,"k":"hit","id":1,"by":3,"x":415,"y":678,"f":-1,"team":"kaida","dmg":12,"cr":0,"cause":"deflect","abilityId":"deflect","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":950,"k":"sun_fire_hit","x":442.2520842963791,"y":671.1966427855847,"team":"kaida","s":0.4090909090909091},
+            {"at":950,"k":"hit","id":1,"by":3,"x":410.0368,"y":678,"f":-1,"team":"kaida","dmg":59,"cr":1,"cause":"sunFire","abilityId":"deflect","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
           ],
           "feed": []
         },
@@ -12557,10 +12596,12 @@
           "label": "finished",
           "at": 6400,
           "frames": 313,
-          "sha256": "3e9fc77cfcbbe7aaca27e70e930d07c10f43cd4392129d879b3bdc7fc5b59c3c",
+          "sha256": "3bc50e72b8539d92283e6dd4cc50ea2d1360162aaf8cb523e878b433460c52ef",
           "players": [
             {
               "i": 1,
+              "x": 304.5,
+              "vx": 0,
               "cd": {"a4":24500}
             },
             {"i":2},
@@ -13770,12 +13811,13 @@
           "label": "impact",
           "at": 300,
           "frames": 19,
-          "sha256": "e94dd07695006c45f73509962ce2e0daa0e2f8fde3648bea433351173c105d3a",
+          "sha256": "b2ff90a677db373383f3c01160177b0c65ea527d889d946f4dbf5039b1c849ed",
           "players": [
             {
               "i": 1,
-              "x": 392.79,
-              "hp": 180,
+              "x": 339.68,
+              "vx": -1.41,
+              "hp": 136,
               "cd": {"a1":3200}
             },
             {"i":2},
@@ -13786,9 +13828,9 @@
             }
           ],
           "stats": [
-            {"id":1,"damageTaken":10},
+            {"id":1,"damageTaken":54},
             {"id":2},
-            {"id":3,"hits":1,"damageDealt":10,"firstDamageAt":100016.66666666667,"quickDamageHits":1}
+            {"id":3,"hits":2,"critHits":1,"damageDealt":54,"firstDamageAt":100016.66666666667,"quickDamageHits":2}
           ],
           "events": [
             {
@@ -13800,10 +13842,10 @@
               "cause": "deflect",
               "abilityId": "deflect",
               "meleeSlot": null,
-              "amount": 10,
-              "actualDamage": 10,
+              "amount": 12,
+              "actualDamage": 12,
               "hpBefore": 190,
-              "hpAfter": 180,
+              "hpAfter": 178,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -13826,11 +13868,49 @@
               "fullCharge": false,
               "comboId": null,
               "comboName": null
+            },
+            {
+              "at": 33.333333333333336,
+              "k": "hit",
+              "t": 100033.33333333333,
+              "player": {"playerId":3,"profileId":0,"team":"kaida","battleTeam":"viking","name":"Enemy"},
+              "target": {"playerId":1,"profileId":0,"team":"viking","battleTeam":"cleo","name":"Actor"},
+              "cause": "axeThrow",
+              "abilityId": "deflect",
+              "meleeSlot": null,
+              "amount": 42,
+              "actualDamage": 42,
+              "hpBefore": 178,
+              "hpAfter": 136,
+              "killed": false,
+              "crit": true,
+              "backstab": false,
+              "targetWasStunned": true,
+              "targetStunnedBy": 3,
+              "targetStunnedCause": "deflect",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 18,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
             }
           ],
           "fx": [
             {"at":16.666666666666668,"k":"kaida_deflect","id":3,"x":475,"y":678,"f":-1,"team":"kaida"},
-            {"at":16.666666666666668,"k":"hit","id":1,"by":3,"x":415,"y":678,"f":-1,"team":"kaida","dmg":10,"cr":0,"cause":"deflect","abilityId":"deflect","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+            {"at":16.666666666666668,"k":"hit","id":1,"by":3,"x":415,"y":678,"f":-1,"team":"kaida","dmg":12,"cr":0,"cause":"deflect","abilityId":"deflect","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":33.333333333333336,"k":"axe_hit","id":1,"by":3,"pr":1,"x":447.0444403180621,"y":675.7440714016085,"team":"kaida"},
+            {"at":33.333333333333336,"k":"hit","id":1,"by":3,"x":412.36,"y":677.68,"f":-1,"team":"kaida","dmg":42,"cr":1,"cause":"axeThrow","abilityId":"deflect","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
           ],
           "feed": []
         },
@@ -13838,10 +13918,12 @@
           "label": "finished",
           "at": 5500,
           "frames": 313,
-          "sha256": "d6590bf55399850bb4aba45e6447c7307ced5f410afadc99adec42808172e786",
+          "sha256": "f3cdc86d763f4c66c78b61d43ba4e812a8780653f7daa5cfedda1e7cc834a74c",
           "players": [
             {
               "i": 1,
+              "x": 332.54,
+              "vx": 0,
               "cd": {}
             },
             {"i":2},
@@ -14410,13 +14492,13 @@
           "label": "impact",
           "at": 300,
           "frames": 19,
-          "sha256": "c3577e9d2605dcd05db8bd6cd0d66ed966c39bf503654b83d5ae9a37ba06fa2e",
+          "sha256": "cfeceb33262b7156875619dca0d2536a9bd6ee65c0c0bc7f6bf20c3d79c6a8e5",
           "players": [
             {
               "i": 1,
               "x": 404.5,
               "vx": 0,
-              "hp": 180,
+              "hp": 178,
               "sc": 0,
               "ds": 0,
               "cd": {"a2":7700}
@@ -14429,9 +14511,9 @@
             }
           ],
           "stats": [
-            {"id":1,"damageTaken":10},
+            {"id":1,"damageTaken":12},
             {"id":2},
-            {"id":3,"hits":1,"damageDealt":10,"firstDamageAt":100016.66666666667,"quickDamageHits":1}
+            {"id":3,"hits":1,"damageDealt":12,"firstDamageAt":100016.66666666667,"quickDamageHits":1}
           ],
           "events": [
             {
@@ -14443,10 +14525,10 @@
               "cause": "deflect",
               "abilityId": "deflect",
               "meleeSlot": null,
-              "amount": 10,
-              "actualDamage": 10,
+              "amount": 12,
+              "actualDamage": 12,
               "hpBefore": 190,
-              "hpAfter": 180,
+              "hpAfter": 178,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -14473,7 +14555,7 @@
           ],
           "fx": [
             {"at":16.666666666666668,"k":"kaida_deflect","id":3,"x":475,"y":678,"f":-1,"team":"kaida"},
-            {"at":16.666666666666668,"k":"hit","id":1,"by":3,"x":422,"y":678,"f":-1,"team":"kaida","dmg":10,"cr":0,"cause":"deflect","abilityId":"deflect","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+            {"at":16.666666666666668,"k":"hit","id":1,"by":3,"x":422,"y":678,"f":-1,"team":"kaida","dmg":12,"cr":0,"cause":"deflect","abilityId":"deflect","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
           ],
           "feed": []
         },
@@ -14481,7 +14563,7 @@
           "label": "finished",
           "at": 5500,
           "frames": 313,
-          "sha256": "55b0d91e0a05d818fdb190373d8f812f62a1911936d8acc7304af67c71aabec0",
+          "sha256": "9a280cbac4d8c8ba1510a17bf7693ac7e611bf236e3487fdff68658fc1da7e0f",
           "players": [
             {
               "i": 1,
@@ -15058,12 +15140,12 @@
           "label": "impact",
           "at": 300,
           "frames": 19,
-          "sha256": "bc0c61a8f75f464d62db37c2852d3ccb5625eeb79a13ad553854a0743f340165",
+          "sha256": "20aeea6eaab5f25a9c7d5f25f5b2e5def22750d998f5f59ccacd382e17402d32",
           "players": [
             {
               "i": 1,
-              "x": 392.79,
-              "hp": 180,
+              "x": 427.4,
+              "hp": 163,
               "cd": {"a4":8700}
             },
             {"i":2},
@@ -15074,9 +15156,9 @@
             }
           ],
           "stats": [
-            {"id":1,"damageTaken":10},
+            {"id":1,"damageTaken":27},
             {"id":2},
-            {"id":3,"hits":1,"damageDealt":10,"firstDamageAt":100016.66666666667,"quickDamageHits":1}
+            {"id":3,"hits":2,"critHits":1,"damageDealt":27,"firstDamageAt":100016.66666666667,"quickDamageHits":2}
           ],
           "events": [
             {
@@ -15088,10 +15170,10 @@
               "cause": "deflect",
               "abilityId": "deflect",
               "meleeSlot": null,
-              "amount": 10,
-              "actualDamage": 10,
+              "amount": 12,
+              "actualDamage": 12,
               "hpBefore": 190,
-              "hpAfter": 180,
+              "hpAfter": 178,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -15114,11 +15196,57 @@
               "fullCharge": false,
               "comboId": null,
               "comboName": null
+            },
+            {
+              "at": 33.333333333333336,
+              "k": "hit",
+              "t": 100033.33333333333,
+              "player": {"playerId":3,"profileId":0,"team":"kaida","battleTeam":"viking","name":"Enemy"},
+              "target": {"playerId":1,"profileId":0,"team":"viking","battleTeam":"cleo","name":"Actor"},
+              "cause": "harpoon",
+              "abilityId": "deflect",
+              "meleeSlot": null,
+              "amount": 15,
+              "actualDamage": 15,
+              "hpBefore": 178,
+              "hpAfter": 163,
+              "killed": false,
+              "crit": true,
+              "backstab": false,
+              "targetWasStunned": true,
+              "targetStunnedBy": 3,
+              "targetStunnedCause": "deflect",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 11,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            },
+            {
+              "at": 33.333333333333336,
+              "k": "harpoon_pull",
+              "t": 100033.33333333333,
+              "player": {"playerId":3,"profileId":0,"team":"kaida","battleTeam":"viking","name":"Enemy"},
+              "target": {"playerId":1,"profileId":0,"team":"viking","battleTeam":"cleo","name":"Actor"},
+              "durationMs": 900
             }
           ],
           "fx": [
             {"at":16.666666666666668,"k":"kaida_deflect","id":3,"x":475,"y":678,"f":-1,"team":"kaida"},
-            {"at":16.666666666666668,"k":"hit","id":1,"by":3,"x":415,"y":678,"f":-1,"team":"kaida","dmg":10,"cr":0,"cause":"deflect","abilityId":"deflect","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+            {"at":16.666666666666668,"k":"hit","id":1,"by":3,"x":415,"y":678,"f":-1,"team":"kaida","dmg":12,"cr":0,"cause":"deflect","abilityId":"deflect","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":33.333333333333336,"k":"lasso_hit","x":445.0403169375651,"y":675.4209288873114,"team":"kaida"},
+            {"at":33.333333333333336,"k":"hit","id":1,"by":3,"x":412.36,"y":677.68,"f":1,"team":"kaida","dmg":15,"cr":1,"cause":"harpoon","abilityId":"deflect","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
           ],
           "feed": []
         },
@@ -15126,7 +15254,7 @@
           "label": "finished",
           "at": 5500,
           "frames": 313,
-          "sha256": "63c6a886dd76ef325438ac0a2b1332fd67d2366655671814d7570b9ff00b4002",
+          "sha256": "873df986a9bd6336bd0976f666cb7b2ac711d9e98d2d6a7089c416fe5ca92698",
           "players": [
             {
               "i": 1,
@@ -16256,12 +16384,12 @@
           "label": "impact",
           "at": 300,
           "frames": 19,
-          "sha256": "60f4711ff6df51dbb4f08869aa34812e49b962555c5fed88f41208671b559658",
+          "sha256": "e9efb9a24017d5c4411c69faf14e52db769796d4169c7b26ecfb462570b2dd91",
           "players": [
             {
               "i": 1,
-              "x": 392.79,
-              "hp": 180,
+              "x": 387.82,
+              "hp": 152,
               "ka": null,
               "cd": {"a1":5700}
             },
@@ -16273,9 +16401,9 @@
             }
           ],
           "stats": [
-            {"id":1,"damageTaken":10},
+            {"id":1,"damageTaken":38},
             {"id":2},
-            {"id":3,"hits":1,"damageDealt":10,"firstDamageAt":100016.66666666667,"quickDamageHits":1}
+            {"id":3,"hits":2,"critHits":1,"damageDealt":38,"firstDamageAt":100016.66666666667,"quickDamageHits":2}
           ],
           "events": [
             {
@@ -16287,10 +16415,10 @@
               "cause": "deflect",
               "abilityId": "deflect",
               "meleeSlot": null,
-              "amount": 10,
-              "actualDamage": 10,
+              "amount": 12,
+              "actualDamage": 12,
               "hpBefore": 190,
-              "hpAfter": 180,
+              "hpAfter": 178,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -16313,11 +16441,49 @@
               "fullCharge": false,
               "comboId": null,
               "comboName": null
+            },
+            {
+              "at": 50,
+              "k": "hit",
+              "t": 100050,
+              "player": {"playerId":3,"profileId":0,"team":"kaida","battleTeam":"viking","name":"Enemy"},
+              "target": {"playerId":1,"profileId":0,"team":"kaida","battleTeam":"cleo","name":"Actor"},
+              "cause": "crescentCut",
+              "abilityId": "deflect",
+              "meleeSlot": null,
+              "amount": 26,
+              "actualDamage": 26,
+              "hpBefore": 178,
+              "hpAfter": 152,
+              "killed": false,
+              "crit": true,
+              "backstab": false,
+              "targetWasStunned": true,
+              "targetStunnedBy": 3,
+              "targetStunnedCause": "deflect",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 28,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
             }
           ],
           "fx": [
             {"at":16.666666666666668,"k":"kaida_deflect","id":3,"x":475,"y":678,"f":-1,"team":"kaida"},
-            {"at":16.666666666666668,"k":"hit","id":1,"by":3,"x":415,"y":678,"f":-1,"team":"kaida","dmg":10,"cr":0,"cause":"deflect","abilityId":"deflect","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+            {"at":16.666666666666668,"k":"hit","id":1,"by":3,"x":415,"y":678,"f":-1,"team":"kaida","dmg":12,"cr":0,"cause":"deflect","abilityId":"deflect","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":50,"k":"kaida_crescent_hit","id":1,"by":3,"x":426,"y":678,"f":-1,"team":"kaida"},
+            {"at":50,"k":"hit","id":1,"by":3,"x":410.0368,"y":678,"f":-1,"team":"kaida","dmg":26,"cr":1,"cause":"crescentCut","abilityId":"deflect","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
           ],
           "feed": []
         },
@@ -16325,7 +16491,7 @@
           "label": "finished",
           "at": 5500,
           "frames": 313,
-          "sha256": "6c188db77d4d6d0561cb16e0ea5ad23374b79aa8414420014f77bbdf48293453",
+          "sha256": "6cefd2ac4784fb882f125efaceb39877ad18cd18a71305f38ef1a0b51f847fe7",
           "players": [
             {
               "i": 1,
@@ -16438,7 +16604,7 @@
           "label": "impact",
           "at": 300,
           "frames": 19,
-          "sha256": "007c9904ee8084570878a7d96f180384029d9683afb96f9a138862dd1e770bb3",
+          "sha256": "ab394b81cecda9ef872f519022069716c65dcef252369ab3cd4b44df033c06cc",
           "players": [
             {
               "i": 1,
@@ -16448,7 +16614,7 @@
             {"i":2},
             {
               "i": 3,
-              "dh": 9,
+              "dh": 4,
               "cd": {"a2":9700}
             }
           ],
@@ -16460,7 +16626,7 @@
           "events": [],
           "fx": [
             {"at":16.666666666666668,"k":"kaida_crescent_hit","id":3,"by":1,"x":454,"y":678,"f":1,"team":"kaida"},
-            {"at":16.666666666666668,"k":"diora_barrier_hit","id":3,"by":1,"x":475,"y":678,"amount":21,"left":9,"team":"diora"}
+            {"at":16.666666666666668,"k":"diora_barrier_hit","id":3,"by":1,"x":475,"y":678,"amount":26,"left":4,"team":"diora"}
           ],
           "feed": []
         },
@@ -16468,7 +16634,7 @@
           "label": "finished",
           "at": 5500,
           "frames": 313,
-          "sha256": "d5bb874a21496782566f32e1753e909d46357d7c3bd154fb56247eb688c36f1e",
+          "sha256": "24bbe1e0f76b45992971559688cbdceb025a4201a7f215f853d3f827bdfa7ef4",
           "players": [
             {
               "i": 1,
@@ -16854,7 +17020,7 @@
           "label": "impact",
           "at": 300,
           "frames": 19,
-          "sha256": "eadbe5db0b24085946615d09a013477517eec9b638c9259927c5145847eefae7",
+          "sha256": "fe00e3a2afdddfa021004783334e19bdb584bd43af6d4ed1393324db5753ef99",
           "players": [
             {
               "i": 1,
@@ -16865,16 +17031,16 @@
             {"i":2},
             {
               "i": 3,
-              "hp": 292,
+              "hp": 290,
               "ka": {"slot":"a2","frame":1,"preparing":false},
               "ds": 1,
               "cd": {"a2":8700}
             }
           ],
           "stats": [
-            {"id":1,"hits":1,"damageDealt":8,"firstDamageAt":100033.33333333333,"quickDamageHits":1},
+            {"id":1,"hits":1,"damageDealt":10,"firstDamageAt":100033.33333333333,"quickDamageHits":1},
             {"id":2},
-            {"id":3,"damageTaken":8}
+            {"id":3,"damageTaken":10}
           ],
           "events": [
             {
@@ -16886,10 +17052,10 @@
               "cause": "windStep",
               "abilityId": "windStep",
               "meleeSlot": null,
-              "amount": 8,
-              "actualDamage": 8,
+              "amount": 10,
+              "actualDamage": 10,
               "hpBefore": 300,
-              "hpAfter": 292,
+              "hpAfter": 290,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -16915,7 +17081,7 @@
             }
           ],
           "fx": [
-            {"at":33.333333333333336,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"kaida","dmg":8,"cr":0,"cause":"windStep","abilityId":"windStep","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+            {"at":33.333333333333336,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"kaida","dmg":10,"cr":0,"cause":"windStep","abilityId":"windStep","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
           ],
           "feed": []
         },
@@ -16923,7 +17089,7 @@
           "label": "finished",
           "at": 5500,
           "frames": 313,
-          "sha256": "fa811dd961f5aa8b4546f6013b84f7a464c25462b3b3f6a0a734be0066eebf8b",
+          "sha256": "ec404553cffa72a96b4aaf550d101020250580dbb7600087fd725818f7318169",
           "players": [
             {
               "i": 1,
@@ -17040,7 +17206,7 @@
           "label": "impact",
           "at": 300,
           "frames": 19,
-          "sha256": "60ff82a26d73d78cef829c587518fdec40d74517c6002ea935bc28cd17ed7fba",
+          "sha256": "a893d6b4d1a1a634cd32dea25d64b868b962e6407c6f054410ba3169e6eec661",
           "players": [
             {
               "i": 1,
@@ -17051,7 +17217,7 @@
             {"i":2},
             {
               "i": 3,
-              "dh": 22,
+              "dh": 20,
               "cd": {"a2":9700}
             }
           ],
@@ -17062,7 +17228,7 @@
           ],
           "events": [],
           "fx": [
-            {"at":33.333333333333336,"k":"diora_barrier_hit","id":3,"by":1,"x":475,"y":678,"amount":8,"left":22,"team":"diora"}
+            {"at":33.333333333333336,"k":"diora_barrier_hit","id":3,"by":1,"x":475,"y":678,"amount":10,"left":20,"team":"diora"}
           ],
           "feed": []
         },
@@ -17070,7 +17236,7 @@
           "label": "finished",
           "at": 5500,
           "frames": 313,
-          "sha256": "953e7c8cd6d0ce9b03183eed0e3aecca18dad448e37a29195053130a0edad906",
+          "sha256": "134e6a5f5bf3cd4d1799ae425005bb60fbe1f4e66c3a1e133ee697a61578eeb9",
           "players": [
             {
               "i": 1,
@@ -17465,7 +17631,7 @@
           "label": "impact",
           "at": 300,
           "frames": 19,
-          "sha256": "a360f9c33d48dc1da6e70a89148096f9530f76fc68e01ed6c2573e9c73d8cd46",
+          "sha256": "68808bc0f3cbed5cda6e31e63a4634616f246447dcc6175e128a49d303e86171",
           "players": [
             {
               "i": 1,
@@ -17478,16 +17644,16 @@
             {"i":2},
             {
               "i": 3,
-              "hp": 281,
+              "hp": 277,
               "ka": {"slot":"a2","frame":1,"preparing":false},
               "ds": 1,
               "cd": {"a2":8700}
             }
           ],
           "stats": [
-            {"id":1,"hits":1,"damageDealt":19,"firstDamageAt":100216.66666666667,"quickDamageHits":1},
+            {"id":1,"hits":1,"damageDealt":23,"firstDamageAt":100216.66666666667,"quickDamageHits":1},
             {"id":2},
-            {"id":3,"damageTaken":19}
+            {"id":3,"damageTaken":23}
           ],
           "events": [
             {
@@ -17499,10 +17665,10 @@
               "cause": "fallingStar",
               "abilityId": "fallingStar",
               "meleeSlot": null,
-              "amount": 19,
-              "actualDamage": 19,
+              "amount": 23,
+              "actualDamage": 23,
               "hpBefore": 300,
-              "hpAfter": 281,
+              "hpAfter": 277,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -17528,7 +17694,7 @@
             }
           ],
           "fx": [
-            {"at":216.66666666666669,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"kaida","dmg":19,"cr":0,"cause":"fallingStar","abilityId":"fallingStar","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":216.66666666666669,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"kaida","dmg":23,"cr":0,"cause":"fallingStar","abilityId":"fallingStar","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
             {"at":233.33333333333334,"k":"kaida_impact","id":1,"x":447,"y":700,"f":1,"team":"kaida"}
           ],
           "feed": []
@@ -17537,7 +17703,7 @@
           "label": "finished",
           "at": 5500,
           "frames": 313,
-          "sha256": "390664530dd66264ca70b8b850413431032b1df1144f7f1c14057f9c24c437d6",
+          "sha256": "c32f4ea97300a61c6c183028cf53782da57588f823dfe58cf093d0973f8c74e1",
           "players": [
             {
               "i": 1,
@@ -17655,7 +17821,7 @@
           "label": "impact",
           "at": 300,
           "frames": 19,
-          "sha256": "73a90d4855cfe730cfce328a54fc6afac993368008a4439d3681792758e637dc",
+          "sha256": "bce5a5efe742a60bab5854b6a1683412d4526f663126a1289ad8a2efed8cd8d0",
           "players": [
             {
               "i": 1,
@@ -17668,7 +17834,7 @@
             {"i":2},
             {
               "i": 3,
-              "dh": 11,
+              "dh": 7,
               "cd": {"a2":9700}
             }
           ],
@@ -17679,7 +17845,7 @@
           ],
           "events": [],
           "fx": [
-            {"at":216.66666666666669,"k":"diora_barrier_hit","id":3,"by":1,"x":475,"y":678,"amount":19,"left":11,"team":"diora"},
+            {"at":216.66666666666669,"k":"diora_barrier_hit","id":3,"by":1,"x":475,"y":678,"amount":23,"left":7,"team":"diora"},
             {"at":233.33333333333334,"k":"kaida_impact","id":1,"x":447,"y":700,"f":1,"team":"kaida"}
           ],
           "feed": []
@@ -17688,7 +17854,7 @@
           "label": "finished",
           "at": 5500,
           "frames": 313,
-          "sha256": "fb0fe1d8677f3e70c1523e9e9268713c0436852dfcdae56b352dd108e59d5c25",
+          "sha256": "e6105d364a3bc1004a5dcce43e1da3f9a95d1337b9a9aa7bd217664154e89221",
           "players": [
             {
               "i": 1,
@@ -18120,7 +18286,7 @@
           "label": "impact",
           "at": 1150,
           "frames": 19,
-          "sha256": "8533f969ab62b8273fabcf8907752fe390ab72082b6f59730db843102ac05191",
+          "sha256": "9abc088ef11f69054eb3b4530c0816ecba5ca42063aa81a80eb370defb2d576f",
           "players": [
             {
               "i": 1,
@@ -18132,16 +18298,16 @@
             {"i":2},
             {
               "i": 3,
-              "hp": 254,
+              "hp": 245,
               "ka": {"slot":"a2","frame":1,"preparing":false},
               "ds": 1,
               "cd": {"a2":8700}
             }
           ],
           "stats": [
-            {"id":1,"hits":1,"damageDealt":46,"firstDamageAt":100900,"quickDamageHits":1},
+            {"id":1,"hits":1,"damageDealt":55,"firstDamageAt":100900,"quickDamageHits":1},
             {"id":2},
-            {"id":3,"damageTaken":46}
+            {"id":3,"damageTaken":55}
           ],
           "events": [
             {
@@ -18153,10 +18319,10 @@
               "cause": "silentHorizon",
               "abilityId": "silentHorizon",
               "meleeSlot": null,
-              "amount": 46,
-              "actualDamage": 46,
+              "amount": 55,
+              "actualDamage": 55,
               "hpBefore": 300,
-              "hpAfter": 254,
+              "hpAfter": 245,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -18183,7 +18349,7 @@
           ],
           "fx": [
             {"at":900,"k":"kaida_horizon","id":1,"x":415,"y":678,"f":1,"team":"kaida"},
-            {"at":900,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"kaida","dmg":46,"cr":0,"cause":"silentHorizon","abilityId":"silentHorizon","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+            {"at":900,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"kaida","dmg":55,"cr":0,"cause":"silentHorizon","abilityId":"silentHorizon","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
           ],
           "feed": []
         },
@@ -18191,7 +18357,7 @@
           "label": "finished",
           "at": 6350,
           "frames": 313,
-          "sha256": "e8ebee8dfefc02233bc65b6ae59f1b605ad72261b69bc2b7bd0ff947015b3f1a",
+          "sha256": "7d252f8409aa3ce11f6c39400653a65dff7c31e49f151103a3464b6ffd4fb1ee",
           "players": [
             {
               "i": 1,
@@ -18334,7 +18500,7 @@
           "label": "finished",
           "at": 5500,
           "frames": 313,
-          "sha256": "c8cb34689371970a4a57ff09789a68c4ca595366f9b2bc5e96b65f2c756496ea",
+          "sha256": "31f4528691388c9427b9611500312dae1e7cf2f3c85abee2f00ed390506cdbc2",
           "players": [
             {
               "i": 1,
@@ -18347,15 +18513,15 @@
             {
               "i": 3,
               "x": 586.78,
-              "hp": 284,
+              "hp": 275,
               "dh": 0,
               "cd": {"a2":4500}
             }
           ],
           "stats": [
-            {"id":1,"hits":1,"damageDealt":16,"firstDamageAt":100900,"quickDamageHits":1},
+            {"id":1,"hits":1,"damageDealt":25,"firstDamageAt":100900,"quickDamageHits":1},
             {"id":2},
-            {"id":3,"damageTaken":16}
+            {"id":3,"damageTaken":25}
           ],
           "events": [
             {
@@ -18367,10 +18533,10 @@
               "cause": "silentHorizon",
               "abilityId": "silentHorizon",
               "meleeSlot": null,
-              "amount": 16,
-              "actualDamage": 16,
+              "amount": 25,
+              "actualDamage": 25,
               "hpBefore": 300,
-              "hpAfter": 284,
+              "hpAfter": 275,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -18398,7 +18564,7 @@
           "fx": [
             {"at":900,"k":"kaida_horizon","id":1,"x":415,"y":678,"f":1,"team":"kaida"},
             {"at":900,"k":"diora_barrier_hit","id":3,"by":1,"x":475,"y":678,"amount":30,"left":0,"team":"diora"},
-            {"at":900,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"kaida","dmg":16,"cr":0,"cause":"silentHorizon","abilityId":"silentHorizon","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+            {"at":900,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"kaida","dmg":25,"cr":0,"cause":"silentHorizon","abilityId":"silentHorizon","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
           ],
           "feed": []
         }
@@ -20972,7 +21138,7 @@
           "label": "recovered",
           "at": 5300,
           "frames": 307,
-          "sha256": "0fcabfdb1ced217ce8e147c280a5a670aed73f6f4bafdc126c937a6ca1b78e5a",
+          "sha256": "027b6e6f83a55a058752c82a8847ce7358b3d2ab54695dc8029ea1a4b6a0391d",
           "players": [
             {
               "i": 1,
@@ -20980,12 +21146,12 @@
               "cd": {"a5":9817}
             },
             {"i":2},
-            {"i":3,"x":478.83,"hp":294}
+            {"i":3,"x":478.83,"hp":293}
           ],
           "stats": [
-            {"id":1,"hits":1,"damageDealt":6,"firstDamageAt":100283.33333333333,"quickDamageHits":1},
+            {"id":1,"hits":1,"damageDealt":7,"firstDamageAt":100283.33333333333,"quickDamageHits":1},
             {"id":2},
-            {"id":3,"damageTaken":6}
+            {"id":3,"damageTaken":7}
           ],
           "events": [
             {
@@ -20997,10 +21163,10 @@
               "cause": "melee",
               "abilityId": null,
               "meleeSlot": "m1",
-              "amount": 6,
-              "actualDamage": 6,
+              "amount": 7,
+              "actualDamage": 7,
               "hpBefore": 300,
-              "hpAfter": 294,
+              "hpAfter": 293,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -21026,7 +21192,7 @@
             }
           ],
           "fx": [
-            {"at":283.33333333333337,"k":"hit","id":3,"by":1,"x":455,"y":678,"f":1,"team":"kaida","dmg":6,"cr":0,"cause":"melee","abilityId":null,"meleeSlot":"m1","comboId":null,"comboName":null,"comboStep":1,"axeStep":1}
+            {"at":283.33333333333337,"k":"hit","id":3,"by":1,"x":455,"y":678,"f":1,"team":"kaida","dmg":7,"cr":0,"cause":"melee","abilityId":null,"meleeSlot":"m1","comboId":null,"comboName":null,"comboStep":1,"axeStep":1}
           ],
           "feed": []
         }
@@ -23292,7 +23458,7 @@
           "label": "attempt-2",
           "at": 500,
           "frames": 31,
-          "sha256": "8fb3b05d7bf4f5075fcbcf0749793404830b32840c0a821be738857040165a14",
+          "sha256": "de157c098f10bd2c54cad320f54fd0bd24ebc14b15673f1e905859c718038dc2",
           "players": [
             {
               "i": 1,
@@ -23301,19 +23467,19 @@
               "cd": {"a3":29500}
             },
             {"i":2},
-            {"i":3,"x":517.88,"hp":292}
+            {"i":3,"x":517.88,"hp":290}
           ],
           "stats": [
             {
               "id": 1,
               "hits": 1,
-              "damageDealt": 8,
+              "damageDealt": 10,
               "abilityUses": {"windStep":2},
               "firstDamageAt": 100083.33333333333,
               "quickDamageHits": 1
             },
             {"id":2},
-            {"id":3,"damageTaken":8}
+            {"id":3,"damageTaken":10}
           ],
           "events": [
             {
@@ -23325,10 +23491,10 @@
               "cause": "windStep",
               "abilityId": "windStep",
               "meleeSlot": null,
-              "amount": 8,
-              "actualDamage": 8,
+              "amount": 10,
+              "actualDamage": 10,
               "hpBefore": 300,
-              "hpAfter": 292,
+              "hpAfter": 290,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -23364,7 +23530,7 @@
             }
           ],
           "fx": [
-            {"at":83.33333333333334,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"kaida","dmg":8,"cr":0,"cause":"windStep","abilityId":"windStep","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":83.33333333333334,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"kaida","dmg":10,"cr":0,"cause":"windStep","abilityId":"windStep","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
             {"at":500,"k":"kaida_cast","id":1,"slot":"a3","x":605,"y":678,"f":1,"team":"kaida"}
           ],
           "feed": []
@@ -23373,7 +23539,7 @@
           "label": "attempt-3",
           "at": 1000,
           "frames": 31,
-          "sha256": "de37e755f5fe63f2e9ce49bbc7f472d7b999462c6d4078dac385271a280f5dbf",
+          "sha256": "b1cc847e77512f96b31ef61b1e026d6d83a715f7b7c9f925341299fcc9b081a6",
           "players": [
             {
               "i": 1,
@@ -23413,7 +23579,7 @@
           "label": "attempt-4",
           "at": 1500,
           "frames": 31,
-          "sha256": "d4c7c64c0b2e095194038cde445ce410181f0f925c331469f1ae4d1658247484",
+          "sha256": "2adc08099751f55af0e3a5c7e6c82c19d036ef0e8f1576090ee506fc4b51059b",
           "players": [
             {
               "i": 1,
@@ -23437,7 +23603,7 @@
           "label": "first-recharge",
           "at": 30000,
           "frames": 1711,
-          "sha256": "b65482913a4ec4f9ec4c3fddf81c8f5e555e6e9f52d8a0dc3ba95d943522b42a",
+          "sha256": "460cfc26bc80de02119384c2724d397cce0fa0f39b6fe47e77de23ec1a8784d6",
           "players": [
             {
               "i": 1,
@@ -23460,7 +23626,7 @@
           "label": "reuse",
           "at": 30000,
           "frames": 1,
-          "sha256": "53f1ebca018e4caba031f0eabc9345b36223b3447d0982d1d3e338490dedf715",
+          "sha256": "5bc54bfdd5d4029616c9956dd0ff0ccd679ea0c0aec85b8e3ad313c3b6dfb631",
           "players": [
             {
               "i": 1,
@@ -23499,7 +23665,7 @@
           "label": "other-recharges",
           "at": 31500,
           "frames": 91,
-          "sha256": "e7a22cd9cb64aec5d0a78ce68b6da24baec1a1c0fcd0eaa22bf292a2e72ca421",
+          "sha256": "919c7b32253cbd9e4f82808becd8ea463a0d2f0c66d0255527539985e352be00",
           "players": [
             {
               "i": 1,
@@ -23668,7 +23834,7 @@
           "label": "landing",
           "at": 1800,
           "frames": 85,
-          "sha256": "e826bd8dd38b9f6104792d380503c2c60fcf0013f9d0697b2c1166fa08cdaab7",
+          "sha256": "d0b947fca5aac4576e6b826a50b39013cfadd7e3bff0e4cb73a79dcc805cbd7e",
           "players": [
             {
               "i": 1,
@@ -23682,12 +23848,12 @@
               "cd": {"a4":11200}
             },
             {"i":2},
-            {"i":3,"x":521.81,"hp":238}
+            {"i":3,"x":521.81,"hp":226}
           ],
           "stats": [
-            {"id":1,"hits":1,"backstabHits":1,"damageDealt":62,"firstDamageAt":100433.33333333333,"quickDamageHits":1},
+            {"id":1,"hits":1,"backstabHits":1,"damageDealt":74,"firstDamageAt":100433.33333333333,"quickDamageHits":1},
             {"id":2},
-            {"id":3,"damageTaken":62}
+            {"id":3,"damageTaken":74}
           ],
           "events": [
             {
@@ -23699,10 +23865,10 @@
               "cause": "fallingStar",
               "abilityId": "fallingStar",
               "meleeSlot": null,
-              "amount": 62,
-              "actualDamage": 62,
+              "amount": 74,
+              "actualDamage": 74,
               "hpBefore": 300,
-              "hpAfter": 238,
+              "hpAfter": 226,
               "killed": false,
               "crit": false,
               "backstab": true,
@@ -23728,7 +23894,7 @@
             }
           ],
           "fx": [
-            {"at":433.3333333333333,"k":"hit","id":3,"by":1,"x":525,"y":678,"f":1,"team":"kaida","dmg":62,"cr":0,"cause":"fallingStar","abilityId":"fallingStar","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":433.3333333333333,"k":"hit","id":3,"by":1,"x":525,"y":678,"f":1,"team":"kaida","dmg":74,"cr":0,"cause":"fallingStar","abilityId":"fallingStar","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
             {"at":466.6666666666667,"k":"kaida_impact","id":1,"x":559,"y":700,"f":1,"team":"kaida"}
           ],
           "feed": []
@@ -24257,7 +24423,7 @@
           "label": "ready",
           "at": 5000,
           "frames": 301,
-          "sha256": "b64db0c250f5eb01c490f64c0fc0a047c47ede183b93c399dd78e0fbb56b8b61",
+          "sha256": "78864994cf253eebcad9ef01eb74500bf2021864612e007091cac73e0cf28469",
           "players": [
             {
               "i": 1,
@@ -24266,12 +24432,12 @@
               "cd": {}
             },
             {"i":2},
-            {"i":3,"x":626.78,"hp":254}
+            {"i":3,"x":626.78,"hp":245}
           ],
           "stats": [
-            {"id":1,"hits":1,"damageDealt":46,"firstDamageAt":100916.66666666667,"quickDamageHits":1},
+            {"id":1,"hits":1,"damageDealt":55,"firstDamageAt":100916.66666666667,"quickDamageHits":1},
             {"id":2},
-            {"id":3,"damageTaken":46}
+            {"id":3,"damageTaken":55}
           ],
           "events": [
             {
@@ -24283,10 +24449,10 @@
               "cause": "silentHorizon",
               "abilityId": "silentHorizon",
               "meleeSlot": null,
-              "amount": 46,
-              "actualDamage": 46,
+              "amount": 55,
+              "actualDamage": 55,
               "hpBefore": 300,
-              "hpAfter": 254,
+              "hpAfter": 245,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -24313,7 +24479,7 @@
           ],
           "fx": [
             {"at":900.0000000000001,"k":"kaida_horizon","id":1,"x":415,"y":678,"f":1,"team":"kaida"},
-            {"at":916.6666666666667,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"kaida","dmg":46,"cr":0,"cause":"silentHorizon","abilityId":"silentHorizon","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+            {"at":916.6666666666667,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"kaida","dmg":55,"cr":0,"cause":"silentHorizon","abilityId":"silentHorizon","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
           ],
           "feed": []
         },
@@ -24321,7 +24487,7 @@
           "label": "cast",
           "at": 5000,
           "frames": 1,
-          "sha256": "48b4da6f05742c9ca6945ee9dbb3f2e5be7d834be70909bb5c95ca04287eecdc",
+          "sha256": "f869efd8a05ec03befc440c4a8f9c583faaf230c45c74ba56b6dd6d5b8324bf1",
           "players": [
             {
               "i": 1,
@@ -24360,7 +24526,7 @@
           "label": "reuse",
           "at": 6500,
           "frames": 91,
-          "sha256": "c642af7fc74d8e829b2a4983cff74c54b25e24a0302d0b990bd9b947c755a645",
+          "sha256": "0c6b392e897f1369f6381bebe1d239d81be1f07d357190e39cd243a7a88375bb",
           "players": [
             {
               "i": 1,
@@ -24626,7 +24792,7 @@
           "label": "buffed-hit",
           "at": 100,
           "frames": 7,
-          "sha256": "ba391530d7f0b2c1e386f1e20f195b1abbb8daf068a2ecbff3e0a2b459ee4064",
+          "sha256": "2cf77a794d6f770c684c21f87f7e08207f43822aaf8c459020728b267c18b386",
           "players": [
             {
               "i": 1,
@@ -24641,12 +24807,12 @@
               "cw": 1383,
               "cd": {"m1":150,"m2":150}
             },
-            {"i":3,"x":503.88,"y":654.48,"vx":3.88,"vy":-1.52,"hp":293,"g":0,"dt":2,"dl":2}
+            {"i":3,"x":503.88,"y":654.48,"vx":3.88,"vy":-1.52,"hp":292,"g":0,"dt":2,"dl":2}
           ],
           "stats": [
             {"id":1},
-            {"id":2,"hits":1,"damageDealt":7,"firstDamageAt":100083.33333333333,"quickDamageHits":1},
-            {"id":3,"damageTaken":7}
+            {"id":2,"hits":1,"damageDealt":8,"firstDamageAt":100083.33333333333,"quickDamageHits":1},
+            {"id":3,"damageTaken":8}
           ],
           "events": [
             {
@@ -24658,10 +24824,10 @@
               "cause": "melee",
               "abilityId": null,
               "meleeSlot": "m1",
-              "amount": 7,
-              "actualDamage": 7,
+              "amount": 8,
+              "actualDamage": 8,
               "hpBefore": 300,
-              "hpAfter": 293,
+              "hpAfter": 292,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -24688,7 +24854,7 @@
           ],
           "fx": [
             {"at":16.666666666666668,"k":"swing","id":2,"x":475,"y":678,"f":1,"team":"kaida","slot":"m1","comboStep":1,"axeStep":1,"bx":460,"by":656,"bw":63,"bh":44},
-            {"at":83.33333333333334,"k":"hit","id":3,"by":2,"x":515,"y":678,"f":1,"team":"kaida","dmg":7,"cr":0,"cause":"melee","abilityId":null,"meleeSlot":"m1","comboId":null,"comboName":null,"comboStep":1,"axeStep":1}
+            {"at":83.33333333333334,"k":"hit","id":3,"by":2,"x":515,"y":678,"f":1,"team":"kaida","dmg":8,"cr":0,"cause":"melee","abilityId":null,"meleeSlot":"m1","comboId":null,"comboName":null,"comboStep":1,"axeStep":1}
           ],
           "feed": []
         }

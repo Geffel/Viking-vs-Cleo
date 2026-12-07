@@ -1,0 +1,618 @@
+[
+  {
+    "name": "idle",
+    "source": "source-images/concepts/corvin/corvin-rune-marksman-pixel-v1.png",
+    "facing": "right",
+    "rootX": 432,
+    "scale": 0.134,
+    "lift": 0,
+    "bounds": {
+      "left": 144,
+      "top": 68,
+      "width": 129,
+      "height": 172
+    }
+  },
+  {
+    "name": "run1",
+    "source": "source-images/corvin/run.png",
+    "facing": "right",
+    "rootX": 209,
+    "scale": 0.46166854565952653,
+    "lift": 0,
+    "bounds": {
+      "left": 99,
+      "top": 75,
+      "width": 177,
+      "height": 165
+    }
+  },
+  {
+    "name": "run2",
+    "source": "source-images/corvin/run.png",
+    "facing": "right",
+    "rootX": 652,
+    "scale": 0.46166854565952653,
+    "lift": 0,
+    "bounds": {
+      "left": 132,
+      "top": 61,
+      "width": 142,
+      "height": 179
+    }
+  },
+  {
+    "name": "run3",
+    "source": "source-images/corvin/run.png",
+    "facing": "right",
+    "rootX": 1088,
+    "scale": 0.46166854565952653,
+    "lift": 8,
+    "bounds": {
+      "left": 132,
+      "top": 57,
+      "width": 143,
+      "height": 175
+    }
+  },
+  {
+    "name": "run4",
+    "source": "source-images/corvin/run.png",
+    "facing": "right",
+    "rootX": 1534,
+    "scale": 0.46166854565952653,
+    "lift": 5,
+    "bounds": {
+      "left": 125,
+      "top": 65,
+      "width": 146,
+      "height": 170
+    }
+  },
+  {
+    "name": "run5",
+    "source": "source-images/corvin/run.png",
+    "facing": "right",
+    "rootX": 209,
+    "scale": 0.46166854565952653,
+    "lift": 0,
+    "bounds": {
+      "left": 94,
+      "top": 74,
+      "width": 181,
+      "height": 166
+    }
+  },
+  {
+    "name": "run6",
+    "source": "source-images/corvin/run.png",
+    "facing": "right",
+    "rootX": 652,
+    "scale": 0.46166854565952653,
+    "lift": 0,
+    "bounds": {
+      "left": 132,
+      "top": 62,
+      "width": 142,
+      "height": 178
+    }
+  },
+  {
+    "name": "run7",
+    "source": "source-images/corvin/run.png",
+    "facing": "right",
+    "rootX": 1088,
+    "scale": 0.46166854565952653,
+    "lift": 8,
+    "bounds": {
+      "left": 127,
+      "top": 54,
+      "width": 147,
+      "height": 178
+    }
+  },
+  {
+    "name": "run8",
+    "source": "source-images/corvin/run.png",
+    "facing": "right",
+    "rootX": 1534,
+    "scale": 0.46166854565952653,
+    "lift": 5,
+    "bounds": {
+      "left": 125,
+      "top": 60,
+      "width": 146,
+      "height": 175
+    }
+  },
+  {
+    "name": "jump_up",
+    "source": "source-images/corvin/movement.png",
+    "facing": "right",
+    "rootX": 177,
+    "scale": 0.5656077348066298,
+    "lift": 0,
+    "bounds": {
+      "left": 125,
+      "top": 84,
+      "width": 143,
+      "height": 156
+    }
+  },
+  {
+    "name": "jump_apex",
+    "source": "source-images/corvin/movement.png",
+    "facing": "right",
+    "rootX": 533,
+    "scale": 0.5656077348066298,
+    "lift": 0,
+    "bounds": {
+      "left": 129,
+      "top": 77,
+      "width": 136,
+      "height": 163
+    }
+  },
+  {
+    "name": "fall1",
+    "source": "source-images/corvin/movement.png",
+    "facing": "right",
+    "rootX": 878,
+    "scale": 0.5656077348066298,
+    "lift": 0,
+    "bounds": {
+      "left": 125,
+      "top": 77,
+      "width": 146,
+      "height": 163
+    }
+  },
+  {
+    "name": "fall",
+    "source": "source-images/corvin/movement.png",
+    "facing": "right",
+    "rootX": 1240,
+    "scale": 0.5656077348066298,
+    "lift": 0,
+    "bounds": {
+      "left": 136,
+      "top": 60,
+      "width": 133,
+      "height": 180
+    }
+  },
+  {
+    "name": "ready",
+    "source": "source-images/corvin/movement.png",
+    "facing": "right",
+    "rootX": 175,
+    "scale": 0.5531767955801106,
+    "lift": 0,
+    "bounds": {
+      "left": 119,
+      "top": 80,
+      "width": 150,
+      "height": 160
+    }
+  },
+  {
+    "name": "hurt1",
+    "source": "source-images/corvin/movement.png",
+    "facing": "right",
+    "rootX": 888,
+    "scale": 0.5593922651933702,
+    "lift": 0,
+    "bounds": {
+      "left": 110,
+      "top": 67,
+      "width": 158,
+      "height": 173
+    }
+  },
+  {
+    "name": "stunned",
+    "source": "source-images/corvin/movement.png",
+    "facing": "right",
+    "rootX": 1252,
+    "scale": 0.5593922651933702,
+    "lift": 0,
+    "bounds": {
+      "left": 119,
+      "top": 81,
+      "width": 151,
+      "height": 159
+    }
+  },
+  {
+    "name": "stock1",
+    "source": "source-images/corvin/combat.png",
+    "facing": "right",
+    "rootX": 130,
+    "scale": 0.5780386740331492,
+    "lift": 0,
+    "bounds": {
+      "left": 132,
+      "top": 70,
+      "width": 131,
+      "height": 170
+    }
+  },
+  {
+    "name": "stock2",
+    "source": "source-images/corvin/combat.png",
+    "facing": "right",
+    "rootX": 496,
+    "scale": 0.5780386740331492,
+    "lift": 0,
+    "bounds": {
+      "left": 100,
+      "top": 82,
+      "width": 199,
+      "height": 158
+    }
+  },
+  {
+    "name": "lever1",
+    "source": "source-images/corvin/combat.png",
+    "facing": "right",
+    "rootX": 895,
+    "scale": 0.5780386740331492,
+    "lift": 0,
+    "bounds": {
+      "left": 108,
+      "top": 84,
+      "width": 150,
+      "height": 156
+    }
+  },
+  {
+    "name": "lever2",
+    "source": "source-images/corvin/combat.png",
+    "facing": "right",
+    "rootX": 1282,
+    "scale": 0.5780386740331492,
+    "lift": 0,
+    "bounds": {
+      "left": 101,
+      "top": 74,
+      "width": 160,
+      "height": 166
+    }
+  },
+  {
+    "name": "crusher1",
+    "source": "source-images/corvin/combat.png",
+    "facing": "right",
+    "rootX": 143,
+    "scale": 0.5283149171270718,
+    "lift": 0,
+    "bounds": {
+      "left": 125,
+      "top": 48,
+      "width": 117,
+      "height": 192
+    }
+  },
+  {
+    "name": "flurry1",
+    "source": "source-images/corvin/combat.png",
+    "facing": "right",
+    "rootX": 489,
+    "scale": 0.5780386740331492,
+    "lift": 0,
+    "bounds": {
+      "left": 101,
+      "top": 102,
+      "width": 164,
+      "height": 138
+    }
+  },
+  {
+    "name": "skyfall1",
+    "source": "source-images/corvin/combat.png",
+    "facing": "right",
+    "rootX": 861,
+    "scale": 0.5656077348066298,
+    "lift": 14,
+    "bounds": {
+      "left": 123,
+      "top": 82,
+      "width": 126,
+      "height": 144
+    }
+  },
+  {
+    "name": "executioner1",
+    "source": "source-images/corvin/combat.png",
+    "facing": "right",
+    "rootX": 1248,
+    "scale": 0.5780386740331492,
+    "lift": 0,
+    "bounds": {
+      "left": 90,
+      "top": 82,
+      "width": 199,
+      "height": 158
+    }
+  },
+  {
+    "name": "fire1",
+    "source": "source-images/corvin/combat.png",
+    "facing": "right",
+    "rootX": 124,
+    "scale": 0.5780386740331492,
+    "lift": 0,
+    "bounds": {
+      "left": 133,
+      "top": 67,
+      "width": 154,
+      "height": 173
+    }
+  },
+  {
+    "name": "fire2",
+    "source": "source-images/corvin/combat.png",
+    "facing": "right",
+    "rootX": 516,
+    "scale": 0.5780386740331492,
+    "lift": 0,
+    "bounds": {
+      "left": 106,
+      "top": 68,
+      "width": 154,
+      "height": 172
+    }
+  },
+  {
+    "name": "recall1",
+    "source": "source-images/corvin/combat.png",
+    "facing": "right",
+    "rootX": 845,
+    "scale": 0.5780386740331492,
+    "lift": 0,
+    "bounds": {
+      "left": 131,
+      "top": 65,
+      "width": 156,
+      "height": 175
+    }
+  },
+  {
+    "name": "recall2",
+    "source": "source-images/corvin/combat.png",
+    "facing": "right",
+    "rootX": 1210,
+    "scale": 0.5780386740331492,
+    "lift": 0,
+    "bounds": {
+      "left": 127,
+      "top": 64,
+      "width": 175,
+      "height": 176
+    }
+  },
+  {
+    "name": "boltstep-out1",
+    "source": "source-images/corvin/special.png",
+    "facing": "right",
+    "rootX": 229,
+    "scale": 0.46166854565952653,
+    "lift": 0,
+    "bounds": {
+      "left": 107,
+      "top": 103,
+      "width": 154,
+      "height": 137
+    }
+  },
+  {
+    "name": "boltstep-in1",
+    "source": "source-images/corvin/special.png",
+    "facing": "right",
+    "rootX": 635,
+    "scale": 0.46166854565952653,
+    "lift": 0,
+    "bounds": {
+      "left": 104,
+      "top": 87,
+      "width": 181,
+      "height": 153
+    }
+  },
+  {
+    "name": "ultimate-activate1",
+    "source": "source-images/corvin/special.png",
+    "facing": "right",
+    "rootX": 1070,
+    "scale": 0.46166854565952653,
+    "lift": 0,
+    "bounds": {
+      "left": 123,
+      "top": 64,
+      "width": 165,
+      "height": 176
+    }
+  },
+  {
+    "name": "ultimate-break1",
+    "source": "source-images/corvin/special.png",
+    "facing": "right",
+    "rootX": 1528,
+    "scale": 0.46166854565952653,
+    "lift": 0,
+    "bounds": {
+      "left": 122,
+      "top": 55,
+      "width": 154,
+      "height": 185
+    }
+  },
+  {
+    "name": "ko1",
+    "source": "source-images/corvin/special.png",
+    "facing": "right",
+    "rootX": 221,
+    "scale": 0.46166854565952653,
+    "lift": 0,
+    "bounds": {
+      "left": 101,
+      "top": 67,
+      "width": 156,
+      "height": 173
+    }
+  },
+  {
+    "name": "ko3",
+    "source": "source-images/corvin/special.png",
+    "facing": "right",
+    "rootX": 658,
+    "scale": 0.46166854565952653,
+    "lift": 0,
+    "bounds": {
+      "left": 79,
+      "top": 162,
+      "width": 201,
+      "height": 78
+    }
+  },
+  {
+    "name": "victory1",
+    "source": "source-images/corvin/special.png",
+    "facing": "right",
+    "rootX": 1066,
+    "scale": 0.46166854565952653,
+    "lift": 0,
+    "bounds": {
+      "left": 133,
+      "top": 58,
+      "width": 140,
+      "height": 182
+    }
+  },
+  {
+    "name": "victory2",
+    "source": "source-images/corvin/special.png",
+    "facing": "right",
+    "rootX": 1516,
+    "scale": 0.46166854565952653,
+    "lift": 0,
+    "bounds": {
+      "left": 137,
+      "top": 54,
+      "width": 143,
+      "height": 186
+    }
+  },
+  {
+    "name": "crusher2",
+    "source": "source-images/corvin/finishers.png",
+    "facing": "right",
+    "rootX": 189,
+    "scale": 0.46166854565952653,
+    "lift": 0,
+    "bounds": {
+      "left": 107,
+      "top": 84,
+      "width": 175,
+      "height": 156
+    }
+  },
+  {
+    "name": "flurry2",
+    "source": "source-images/corvin/finishers.png",
+    "facing": "right",
+    "rootX": 641,
+    "scale": 0.46166854565952653,
+    "lift": 0,
+    "bounds": {
+      "left": 95,
+      "top": 88,
+      "width": 203,
+      "height": 152
+    }
+  },
+  {
+    "name": "skyfall2",
+    "source": "source-images/corvin/finishers.png",
+    "facing": "right",
+    "rootX": 1084,
+    "scale": 0.46166854565952653,
+    "lift": 0,
+    "bounds": {
+      "left": 117,
+      "top": 100,
+      "width": 149,
+      "height": 140
+    }
+  },
+  {
+    "name": "executioner2",
+    "source": "source-images/corvin/finishers.png",
+    "facing": "right",
+    "rootX": 1553,
+    "scale": 0.46166854565952653,
+    "lift": 0,
+    "bounds": {
+      "left": 88,
+      "top": 66,
+      "width": 187,
+      "height": 174
+    }
+  },
+  {
+    "name": "hurt2",
+    "source": "source-images/corvin/finishers.png",
+    "facing": "right",
+    "rootX": 203,
+    "scale": 0.46166854565952653,
+    "lift": 0,
+    "bounds": {
+      "left": 120,
+      "top": 59,
+      "width": 156,
+      "height": 181
+    }
+  },
+  {
+    "name": "stun2",
+    "source": "source-images/corvin/finishers.png",
+    "facing": "right",
+    "rootX": 609,
+    "scale": 0.46166854565952653,
+    "lift": 0,
+    "bounds": {
+      "left": 130,
+      "top": 84,
+      "width": 120,
+      "height": 156
+    }
+  },
+  {
+    "name": "ko2",
+    "source": "source-images/corvin/finishers.png",
+    "facing": "right",
+    "rootX": 1070,
+    "scale": 0.46166854565952653,
+    "lift": 10,
+    "bounds": {
+      "left": 102,
+      "top": 76,
+      "width": 175,
+      "height": 154
+    }
+  },
+  {
+    "name": "victory3",
+    "source": "source-images/corvin/finishers.png",
+    "facing": "right",
+    "rootX": 1508,
+    "scale": 0.43122886133032695,
+    "lift": 0,
+    "bounds": {
+      "left": 141,
+      "top": 64,
+      "width": 121,
+      "height": 176
+    }
+  }
+]

@@ -1,0 +1,139 @@
+{
+  "title": "Sakura Bridge – två paviljonger och en tydlig bro",
+  "status": "rejected; original pre-modular layout restored from 0536b8d at user request on 2026-12-05",
+  "date": "2026-12-05",
+  "mapId": "sakura_bridge",
+  "coordinateSystem": "World units. x is the left edge; y is the walking surface, increasing downward. Spawn x/y are the fighter's top-left corner.",
+  "world": { "w": 3200, "h": 1100 },
+  "review": [
+    "Nuvarande layout har elva upphöjda ytor: sex i väster och fem i öster. Höjder, bredder och material saknar en gemensam rytm.",
+    "west-garden är ett tak nära marken medan east-lantern är ett brett tak högst upp. Flera namn motsvarar inte längre delarnas visuella roll.",
+    "Stenar och stenfundament svävar. Portar har dragits ut på höjden och separata tak saknar byggnadskropp eller stöd.",
+    "Bron och ravinen ger redan kartan en tydlig identitet, men sidornas många smådelar konkurrerar med den."
+  ],
+  "intent": [
+    "Bron är den enda sammanhängande gångvägen över ravinen och den centrala mötesplatsen.",
+    "Varje strand får en sammanhållen paviljong med samma väg upp: mark → stensteg → veranda → tak.",
+    "Sex upphöjda ytor ersätter elva. Materialen får bestämda roller: sten vid marken, trä på verandan och tak på paviljongen.",
+    "Kollisionsytorna speglas för lika nominella avstånd. Bakgrund, blommor och mindre dekorationer kan skilja sidorna åt.",
+    "Alla upphöjda ytor behåller plattformarnas envägskollision och möjlighet att hoppa ned. Stöd och byggnadskroppar är dekorativa."
+  ],
+  "zones": [
+    { "name": "Västra startgården", "x": 0, "w": 300, "role": "Samlad markspawn; inga tak eller belöningar direkt ovanför." },
+    { "name": "Västra paviljongen", "x": 300, "w": 880, "role": "En tydlig uppgång i tre steg och en öppen markväg under träbyggnaden." },
+    { "name": "Västra brofästet", "x": 1180, "w": 170, "role": "Fri infart och landning före bron; ingen upphöjd plattform." },
+    { "name": "Bron", "x": 1350, "w": 500, "role": "Synligt mittmål över ravinen. Inga extra plattformar ovanför eller under bron." },
+    { "name": "Östra brofästet", "x": 1850, "w": 170, "role": "Speglad fri infart och landning." },
+    { "name": "Östra paviljongen", "x": 2020, "w": 880, "role": "Samma hoppsteg som i väster, vända in mot bron." },
+    { "name": "Östra startgården", "x": 2900, "w": 300, "role": "Samlad markspawn; inga tak eller belöningar direkt ovanför." }
+  ],
+  "platforms": [
+    { "id": "west-bank", "label": "Västmark", "x": 0, "y": 820, "w": 1350, "h": 280, "ground": true },
+    { "id": "bridge", "label": "Bro", "x": 1350, "y": 820, "w": 500, "h": 20, "ground": true, "bridge": true, "archRise": 25 },
+    { "id": "east-bank", "label": "Östmark", "x": 1850, "y": 820, "w": 1350, "h": 280, "ground": true },
+    { "id": "west-stone", "label": "V1", "name": "Västra stensteget", "x": 300, "y": 680, "w": 300, "h": 18, "kind": "boulder", "artH": 143, "role": "Första hoppsteget, 140 över marken. Stenens fot når marken." },
+    { "id": "west-step", "label": "V2", "name": "Västra verandan", "x": 620, "y": 550, "w": 300, "h": 18, "kind": "veranda", "role": "Andra hoppsteget, 130 över stenen. Träaltan med stolpar till marken; ansluter till paviljongen." },
+    { "id": "west-garden", "label": "V3", "name": "Västra paviljongtaket", "x": 820, "y": 410, "w": 360, "h": 18, "kind": "roof", "role": "Tredje hoppsteget, 140 över verandan. En hög utkik över den egna infarten; ingen powerup på taket." },
+    { "id": "east-lantern", "label": "Ö3", "name": "Östra paviljongtaket", "x": 2020, "y": 410, "w": 360, "h": 18, "kind": "roof", "flipX": true, "role": "Speglad högpunkt med samma höjd och bredd som västra taket." },
+    { "id": "east-step", "label": "Ö2", "name": "Östra verandan", "x": 2280, "y": 550, "w": 300, "h": 18, "kind": "veranda", "flipX": true, "role": "Speglad träaltan, visuellt fäst vid paviljongen." },
+    { "id": "east-low", "label": "Ö1", "name": "Östra stensteget", "x": 2600, "y": 680, "w": 300, "h": 18, "kind": "boulder", "artH": 143, "flipX": true, "role": "Speglat markbundet första steg." }
+  ],
+  "existingPieces": {
+    "west-bank": "Behåll strandens gångyta vid y=820 och dess möte med bron.",
+    "bridge": "Behåll x=1350, bredd=500, y=820 och båghöjd=25. Högsta gångpunkten är y=795.",
+    "east-bank": "Behåll strandens gångyta vid y=820 och dess möte med bron.",
+    "west-low": "Ta bort den extra terrassen; första hoppsteget samlas i west-stone.",
+    "west-step": "Flytta verandan till x=620, y=550, bredd=300 och lägg till separata stöd.",
+    "west-stone": "Flytta stenen ned till x=300, y=680, bredd=300; förankra foten i marken.",
+    "west-lantern": "Ta bort det fristående stenfundamentet på hög höjd.",
+    "west-garden": "Flytta taket från y=670 till paviljongen vid x=820, y=410, bredd=360.",
+    "west-shrine": "Ta bort den separata portplattformen vid brofästet. Lägg dess röda trädetaljer på paviljongens bärverk om de återanvänds.",
+    "east-low": "Flytta stenen till x=2600, y=680, bredd=300 och förankra den i marken.",
+    "east-step": "Ersätt stenfundamentet med veranda vid x=2280, y=550, bredd=300.",
+    "east-garden": "Ta bort den extra terrassen nära bron och öppna infarten.",
+    "east-shrine": "Ta bort den separata portplattformen. Återanvänd endast detaljer som ingår i paviljongens bärverk.",
+    "east-lantern": "Samordna till paviljongtak vid x=2020, y=410, bredd=360."
+  },
+  "art": {
+    "background": "/assets/japan_sakura_background.png",
+    "bridge": { "asset": "/assets/japan/bridge.png", "surfaceId": "bridge", "x": 1295, "y": 795, "w": 610, "h": 55 },
+    "floorRegions": {
+      "west-bank": [[-40, 340, "ground"], [300, 880, "stone-ground"], [1180, 200, "ground"]],
+      "east-bank": [[1820, 200, "ground"], [2020, 880, "stone-ground"], [2900, 340, "ground"]]
+    },
+    "floorDepth": 304,
+    "materialRule": "Gräs och jord vid startgårdar och brofästen; sammanhållen stenläggning under respektive paviljong. Inga små växlingar mellan markmaterial.",
+    "supportRule": "Använd terrainPiece för gångkantens ankare. Behåll takets och verandans normala proportioner och bygg separata stolpar/bärverk bakom spelarna. Sträck aldrig tak- eller portbilden ned till marken. Stöden skapar inga väggkollisioner.",
+    "supports": [
+      { "surfaceId": "west-step", "x": 640, "y": 608, "w": 18, "bottom": 820 },
+      { "surfaceId": "west-step", "x": 882, "y": 608, "w": 18, "bottom": 820 },
+      { "surfaceId": "west-garden", "x": 842, "y": 490, "w": 20, "bottom": 820 },
+      { "surfaceId": "west-garden", "x": 1138, "y": 490, "w": 20, "bottom": 820 },
+      { "surfaceId": "east-lantern", "x": 2042, "y": 490, "w": 20, "bottom": 820 },
+      { "surfaceId": "east-lantern", "x": 2338, "y": 490, "w": 20, "bottom": 820 },
+      { "surfaceId": "east-step", "x": 2300, "y": 608, "w": 18, "bottom": 820 },
+      { "surfaceId": "east-step", "x": 2542, "y": 608, "w": 18, "bottom": 820 }
+    ],
+    "pavilionBody": "Öppen träpaviljong under varje tak, med synliga bärlinor, glest bärverk och fri sikt längs markvägen. Inga täta väggar som ser solida ut men går att springa igenom.",
+    "decoration": "Bakgrundens hus, berg och körsbärsträd är scenery. Paviljongerna ska ligga tydligt i spelplanet. Inga fristående dekorationsportar eller låtsasplattformar vid bron.",
+    "clearance": "170 enheters fri gångyta på varje brofäste räknat från takens kollisionskanter. Med befintliga takspriter blir den synliga takfoten cirka 148 enheter från bron; inga extra överhäng får äta upp den öppningen."
+  },
+  "spawns": {
+    "cleo": [{ "x": 75, "y": 776 }, { "x": 135, "y": 776 }, { "x": 195, "y": 776 }, { "x": 255, "y": 776 }],
+    "viking": [{ "x": 3095, "y": 776 }, { "x": 3035, "y": 776 }, { "x": 2975, "y": 776 }, { "x": 2915, "y": 776 }]
+  },
+  "powerupSpawns": [
+    { "x": 450, "y": 638, "surfaceId": "west-stone" },
+    { "x": 770, "y": 508, "surfaceId": "west-step" },
+    { "x": 1230, "y": 778, "surfaceId": "west-bank" },
+    { "x": 1600, "y": 753, "surfaceId": "bridge" },
+    { "x": 1970, "y": 778, "surfaceId": "east-bank" },
+    { "x": 2430, "y": 508, "surfaceId": "east-step" },
+    { "x": 2750, "y": 638, "surfaceId": "east-low" }
+  ],
+  "powerupRule": "Sju kandidatpunkter för befintlig slumpning, inte sju garanterade samtidiga föremål. Behåll föremålstyper, tider och maxActive=6. Inga powerups på högtaken eller direkt i startgårdarna.",
+  "routes": {
+    "west": [
+      { "from": "west-bank", "takeoffCenterX": 450, "to": "west-stone", "landingCenterX": 450 },
+      { "from": "west-stone", "takeoffCenterX": 560, "to": "west-step", "landingCenterX": 690 },
+      { "from": "west-step", "takeoffCenterX": 850, "to": "west-garden", "landingCenterX": 930 }
+    ],
+    "east": [
+      { "from": "east-bank", "takeoffCenterX": 2750, "to": "east-low", "landingCenterX": 2750 },
+      { "from": "east-low", "takeoffCenterX": 2640, "to": "east-step", "landingCenterX": 2510 },
+      { "from": "east-step", "takeoffCenterX": 2350, "to": "east-lantern", "landingCenterX": 2270 }
+    ]
+  },
+  "implementationOrder": [
+    "Lägg in föreslagna gångytor, markspawns och powerup-punkter i shared/maps/sakura-bridge.js. Ändra inte brons befintliga båge eller anslutningar.",
+    "Spela en enkel blockskiss i Training: båda kompletta uppgångarna, nedhopp, markväg och möten vid bron innan slutgrafik byggs.",
+    "Komponera de två paviljongerna med separata stöd, normala bildproportioner och markbundna stenar. Stäm av gångkanter i dagsljus, regn och mörk storm.",
+    "Justera Sakura-specifika regler i test/wide-arenas.mjs: ersätt kraven på minst sex olika upphöjda silhuetter och huvudsakligen asymmetrisk placering med planens tre materialroller, sex ytor och speglade avstånd. Behåll övriga kartors kontroller.",
+    "Verifiera riktig tangentbordsstyrning och följande kamera i klient/server, båda broinfarter, hopp, drop-through och blink över bågen. Kontrollera även projektiler, markörer och blixtar mot de nya ytorna.",
+    "Speltesta Team Battle, FFA, delad skärm och bots med fokus på brocamping, respawns och hur takpositionerna kan pressas från marken.",
+    "Bygg om bara berörda förhandsvisningar och Sakura-miniatyren, uppdatera dess cacheversion och kör kart-, väder- och webbläsarkontroller. Produktionsdrift är en separat åtgärd."
+  ],
+  "verification": {
+    "proposal": "Geometry verified with the actual in-memory server simulation on 2026-12-05; not implemented or playtested.",
+    "passed": [
+      "Båda kompletta trestegsuppgångarna från första markspawnen till taket med vanliga hopp och gång mellan hoppen; inga positions- eller hastighetsåterställningar under uppgångarna.",
+      "Sammanhängande gång över mark och välvd bro i båda riktningarna; samma 607 simulationsteg från speglade startpunkter.",
+      "Nedhopp genom samtliga sex upphöjda ytor.",
+      "Alla normala hopp håller figuren i världen; minsta fria utrymme ovanför huvudet är 174 världskoordinater.",
+      "Alla åtta föreslagna fighterspawns och alla sju powerup-kandidater står över riktiga ytor.",
+      "Speglad upphöjd kollisionsgeometri och bron som enda plattform över ravinen.",
+      "node test/maps.mjs godkänd för befintliga runtime-kartor, inklusive gång och blink över Sakuras bro. Detta kontrollerar nuläget, inte implementerad förslagsgrafik.",
+      "Placeringsskissen granskad i Chromium vid 736 och 320 pixlars bredd i ljust och mörkt läge. Växling mellan nuläge/förslag och val av del fungerar utan JavaScript-fel eller horisontellt överflöde."
+    ],
+    "geometryProbe": "tmp/plans/sakura-bridge/verify-plan.mjs",
+    "geometryReport": "tmp/plans/sakura-bridge/verification.json",
+    "placementSketch": "tmp/plans/sakura-bridge/sakura-bridge-layout.html",
+    "visualReport": "tmp/plans/sakura-bridge/visual-verification.json",
+    "unfinished": [
+      "Implementera och visuellt granska stöd och paviljongernas sammanhängande byggnadslogik i spelet.",
+      "Verifiera riktig klient/server-input, kamera, regn, mörk storm och blixtmarkörer på den föreslagna layouten.",
+      "Speltesta lagbalans, FFA, delad skärm, bots och camping vid bron.",
+      "Uppdatera regressioner, förhandsvisningar och miniatyr efter implementation."
+    ]
+  }
+}

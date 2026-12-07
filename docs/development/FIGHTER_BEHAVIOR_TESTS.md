@@ -40,6 +40,11 @@ not a simulation of network jitter or the production broadcast frequency.
 Object keys are sorted for hashing; array/event order is preserved. Reordering
 an object's fields alone is not considered a gameplay change.
 
+The scenario roster is derived from fighter IDs present in the reviewed fixture.
+Adding Corvin does not add cases to this historical baseline or change its
+sampling schedule. His behavior is verified separately in `test/corvin.mjs` and
+`test/corvin-integration.mjs`; the original fixture remains unchanged.
+
 `--verify-detector` deliberately changes damage, position, cooldown, stun
 duration and event order on isolated Game instances. Each probe must differ
 from the baseline. These probes do not edit production code.
@@ -56,6 +61,26 @@ against the intended change before updating the fixture. `--record` emits a
 candidate as JSON to stdout; it never overwrites the fixture. Changes to the
 scenario set or sampling schedule also require a reviewed fixture update.
 Do not refresh the baseline just to make a refactor pass.
+
+The 2026-12-05 Deflect gameplay change deliberately updates only
+`cleo/a4/vs-deflect`, `viking/a1/vs-deflect`, `viking/a4/vs-deflect` and
+`kaida/a1/vs-deflect`. Their reviewed impact/finished phases now include the
+returned projectile's Deflect damage and knockback, and the returned harpoon's
+pull. The existing nearby counter remains. The other 170 scenarios are
+unchanged. Real cast/collision assertions in `test/kaida.mjs` cover direction,
+charge, Team Battle/FFA, friendly fire, shields, repeat parries and kill credit;
+Corvin's outgoing, detachment and returning bolts are covered separately.
+
+The 2026-12-07 Kaida balance change updates 35 reviewed scenarios: her damaging
+abilities and both melee slots, their barrier/Deflect interactions, charge,
+height, training and harpoon recovery cases, nearby counters in four
+Cleo/Viking attack cases, and her melee hit under Diora's tonic. Only damage,
+HP, barrier absorption and matching statistics change; timings, movement,
+cooldowns, statuses, event order and scenario coverage stay the same. The other
+139 scenarios remain unchanged. `test/kaida.mjs` compares real casts with the
+old scales, covering all five abilities, both melee slots, every combo finisher,
+direct/landing fall bonuses, modifier stacking and reflection without stacking
+damage scales. `test/browser-kaida.mjs` also checks the displayed damage ranges.
 
 This captures current behavior, including existing defects. It does not
 certify that balance, descriptions or visuals are correct, or replace browser,

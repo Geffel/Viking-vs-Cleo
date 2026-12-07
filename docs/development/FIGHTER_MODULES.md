@@ -6,12 +6,22 @@ Each playable fighter owns its ability implementation:
 - `server/viking.js`: axe, charge, mushrooms, harpoon/pull and ice waves.
 - `server/kaida.js`: casts, parry, dash/dive and ability poses.
 - `server/diora.js`: targeting links, support casts and Panacea impacts.
+- `server/corvin.js`: reusable rune bolts, delayed casts, Recall, safe Boltstep,
+  Constellation Break, interruption, bolt snapshots and combat-bot choices.
 
 `server/fighters.js` maps fighter IDs to the common
 `useFighter(game, player, abilityId, time)` interface. A handler returns `false`
 for an unhandled ability, `true` for a successful cast, or metadata for the
 existing ability-use event. `Game` owns cooldown/charge accounting and events.
 New fighters must be registered here as well as in `FIGHTERS`.
+
+Corvin's windups return `pending` until the module commits a successful cast
+through the shared ability-use and cooldown services. A second ultimate input
+returns `recast`, so Break neither spends another cooldown nor counts as another
+ultimate activation. The module owns the chamber and bolt lifecycle; `Game`
+delegates lifecycle/update hooks and retains shared damage, melee and physics.
+Short Boltstep teleports increment `cv.stepSeq`, shared by rendering and server
+view reconstruction, so interpolation never creates a path through terrain.
 
 Keep targeting/team rules, authoritative damage and modifiers, melee/combos,
 movement/collision, lifecycle, netcode and snapshots in `Game`. Fighter helpers

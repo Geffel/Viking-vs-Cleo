@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
-import { MAPS, PERFORMANCE_TEST } from '../shared/constants.js';
+import { ABILITIES, MAPS, PERFORMANCE_TEST, TEAM_IDS } from '../shared/constants.js';
 import { startTestServer } from './test-server.mjs';
 
 const browserPath = process.env.VVC_BROWSER_PATH || [
@@ -30,6 +30,21 @@ try {
   await page.locator('#map-vote').waitFor({ state: 'visible', timeout: 10_000 });
   await page.locator('[data-map-id]').first().click();
   await page.waitForFunction(() => window.vvc.net.latest?.players.size === 5, null, { timeout: 10_000 });
+  const supportTeams = await page.evaluate(() => [...window.vvc.net.latest.players.values()]
+    .filter((player) => player.n.startsWith('Perf Bot ') && player.tm === 'diora')
+    .map((player) => player.bt));
+  assert.deepEqual([...new Set(supportTeams)].sort(), [...TEAM_IDS].sort(),
+    'the browser receives at least one Diora bot on each team');
+
+  await page.waitForFunction(() => window.vvc.net.match?.phase === 'playing');
+  await page.evaluate(() => window.vvc.net.send({ t: 'act', a: 'a3' }));
+  const normalCooldown = ABILITIES.cleo.a3.cooldown;
+  const cooldown = await page.waitForFunction((expected) => {
+    const remaining = window.vvc.net.self()?.cd?.a3;
+    return remaining > expected * 0.75 && remaining;
+  }, normalCooldown, { timeout: 5000 });
+  assert.ok(await cooldown.jsonValue() <= normalCooldown,
+    'performance abilities retain the ordinary gameplay cooldown');
 
   const downloadPromise = page.waitForEvent('download');
   await page.evaluate(() => window.vvc.netDebug.download());
@@ -48,7 +63,7 @@ try {
   assert.deepEqual(meta.testConditions.botSetup, {
     minBots: PERFORMANCE_TEST.minBots,
     maxBots: PERFORMANCE_TEST.maxBots,
-    abilityCooldownCapMs: PERFORMANCE_TEST.abilityCooldownMs,
+    abilityCooldownCapMs: 0,
     attackDelayMs: [PERFORMANCE_TEST.attackDelayMinMs, PERFORMANCE_TEST.attackDelayMaxMs],
     abilityDelayMs: [PERFORMANCE_TEST.abilityDelayMinMs, PERFORMANCE_TEST.abilityDelayMaxMs],
     engageDistance: PERFORMANCE_TEST.engageDistance,

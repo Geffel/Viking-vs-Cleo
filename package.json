@@ -21,6 +21,8 @@
     "test:fighter-behavior": "node test/fighter-behavior.mjs",
     "test:kaida": "node test/kaida.mjs && node test/browser-kaida.mjs",
     "test:diora": "node test/diora.mjs && node test/diora-assets.mjs && node test/browser-diora-assets.mjs",
+    "test:corvin": "node test/corvin.mjs && node test/corvin-assets.mjs && node test/corvin-integration.mjs && node test/browser-corvin-assets.mjs && node test/browser-corvin.mjs",
+    "sprites:corvin": "node tools/prepare-corvin-sprites.mjs",
     "sprites:kaida": "node tools/prepare-kaida-sprites.mjs && node tools/complete-kaida-assets.mjs && node tools/prepare-kaida-ui.mjs",
     "sprites:kaida-ui": "node tools/prepare-kaida-ui.mjs",
     "sprites:viking-axe": "node tools/prepare-viking-axe-melee.mjs",

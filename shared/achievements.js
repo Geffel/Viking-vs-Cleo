@@ -427,7 +427,7 @@ export const ACHIEVEMENTS = [
   {
     id: 'turning_tide',
     title: 'Turning Tide',
-    desc: 'Land 5 Deflect counterstrikes.',
+    desc: 'Land 5 Deflect counterstrikes or reflected hits.',
     cat: 'Combat',
     icon: '/assets/kaida/icons/deflect.png',
     pts: 25,

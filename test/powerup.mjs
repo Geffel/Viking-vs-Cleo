@@ -1,10 +1,13 @@
 // Powerups: servern ager spawn, maxgrans, lakning (pizza) och skadebuff (kebab).
 
 import { Game } from '../server/game.js';
-import { PLAYER, POWERUP, DAMAGE_BUFF, COLA_BUFF, CHILI_BUFF } from '../shared/constants.js';
+import { MAP, PLAYER, POWERUP, DAMAGE_BUFF, COLA_BUFF, CHILI_BUFF } from '../shared/constants.js';
 
 let clock = 100000;
-const game = new Game({ clock: () => clock, rng: () => 1 }); // rng: aldrig crit, sa att skadan blir exakt
+// This lifecycle fixture artificially fills all six slots. Expiration needs
+// a spare candidate to replace an item somewhere else; use the explicit
+// classic arena rather than the default Fjord's six candidate positions.
+const game = new Game({ clock: () => clock, rng: () => 1, layout: MAP }); // rng: aldrig crit, sa att skadan blir exakt
 
 const fails = [];
 const check = (label, ok, extra = '') => {

@@ -16,7 +16,7 @@ const check = (label, ok, extra = '') => {
 
 function scenario() {
   clock = 100000;
-  return new Game({ clock: () => clock, rng: () => 1 }); // inga crits
+  return new Game({ clock: () => clock, rng: () => 1, layout: MAP }); // inga crits
 }
 
 function advance(g, ms) {
@@ -205,7 +205,7 @@ const hasEvent = (g, kind, pred = () => true) => g.events.some((ev) => ev.k === 
 {
   clock = 100000;
   let rngCall = 0;
-  const g = new Game({ clock: () => clock, rng: () => (rngCall++ % 2 === 0 ? 0.5 : 1) });
+  const g = new Game({ clock: () => clock, rng: () => (rngCall++ % 2 === 0 ? 0.5 : 1), layout: MAP });
   const viking = add(g, 'Ice', 'viking', 400, 1);
   const near = add(g, 'Near', 'cleo', 500, -1);
   const far = add(g, 'Far', 'cleo', 830, -1);

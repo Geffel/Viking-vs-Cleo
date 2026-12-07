@@ -1,5 +1,5 @@
 import { Net } from '/js/net.js';
-import { Renderer } from '/js/render.js?v=17';
+import { Renderer } from '/js/render.js?v=18';
 import { AudioManager } from '/js/audio.js';
 import { Hud } from '/js/hud.js';
 import { AchievementsUi } from '/js/achievements.js';
@@ -7,12 +7,14 @@ import { SettingsUi } from '/js/settings.js';
 import { initInput } from '/js/input.js';
 import { MatchChat } from '/js/chat.js';
 import { initGamepadCursor } from '/js/gamepad-cursor.js';
+import { initSharedScreenCursors, localSeatColor } from '/js/shared-screen-cursors.js';
 import { abilityText, initLobbyInfo, powerupDetails } from '/js/info.js';
-import { fighterAccent, fighterAsset, fighterPresentationAsset } from '/js/fighter-presentation.js';
+import { CORVIN_PLAYSTYLE, fighterAccent, fighterAsset, fighterPresentationAsset } from '/js/fighter-presentation.js';
 import {
   ACTION_SLOTS,
   ABILITIES,
   ABILITY_BINDS,
+  ABILITY_TUNING,
   BACKSTAB,
   BATTLE_TEAMS,
   COMBO,
@@ -31,6 +33,7 @@ import {
   PERFORMANCE_TEST,
   POWERUP_KINDS,
   TEAMS,
+  FIGHTERS,
   FIGHTER_IDS,
   fighterAvailable,
   TRAINING,
@@ -164,6 +167,8 @@ const myProfileBtn = document.getElementById('my-profile');
 const openInstructionsBtn = document.getElementById('open-instructions');
 const gameInstructionsBtn = document.getElementById('game-instructions');
 const trainingSwitch = document.getElementById('training-switch');
+const trainingBotsForm = document.getElementById('training-bots-form');
+const trainingBotCount = document.getElementById('training-bot-count');
 const instructionsOverlay = document.getElementById('instructions-overlay');
 const instructionsCloseBtn = document.getElementById('instructions-close');
 const instructionsTabs = [...document.querySelectorAll('[data-help-team]')];
@@ -221,16 +226,17 @@ const MENU_SOUNDTRACK = {
 };
 const MENU_MUSIC_PHASES = new Set([MATCH_PHASES.matchLobby, MATCH_PHASES.mapVote, MATCH_PHASES.results]);
 const CHARACTER_IDS = FIGHTER_IDS;
+characterSelect.querySelector('[data-character="corvin"]').title = CORVIN_PLAYSTYLE;
 const availableFighters = () => CHARACTER_IDS.filter(id => fighterAvailable(id, net.match));
 const HOST_SEAT_ID = LOCAL_SEAT_IDS[0] ?? 'P1';
-const SHARED_PAD_DEADZONE = 0.55;
 const SHARED_PAD_WAKE_DEADZONE = 0.65;
 const SHARED_PAD_BUTTON_DEADZONE = 0.5;
 const SHARED_CONFIRM_BUTTON = GAMEPAD_BINDS.jump.button ?? 0;
+const SHARED_CLICK_BUTTON = 2;
 const SHARED_CANCEL_BUTTON = 1;
 const SHARED_TEAM_ONE_BUTTON = 4;
 const SHARED_TEAM_TWO_BUTTON = 5;
-const SHARED_WAKE_BUTTONS = new Set([SHARED_CONFIRM_BUTTON, SHARED_CANCEL_BUTTON, 12, 13, 14, 15]);
+const SHARED_WAKE_BUTTONS = new Set([SHARED_CONFIRM_BUTTON, SHARED_CLICK_BUTTON, SHARED_CANCEL_BUTTON, 12, 13, 14, 15]);
 
 const clientId = loadClientId();
 let currentName = localStorage.getItem('vvc.name') ?? '';
@@ -261,8 +267,8 @@ let instructionsFocusReturn = null;
 let pendingLegacyMigration = false;
 const sharedSeatInput = {
   frame: 0,
+  lastFrame: 0,
   pads: new Map(),
-  cursorBySeat: new Map(),
   mapCursorBySeat: new Map(),
   pendingGamepads: new Set(),
   pendingConnections: new Set(),
@@ -290,10 +296,27 @@ const achievementsUi = new AchievementsUi({
 
 const settingsUi = new SettingsUi({ audio, onBack: closeSettings });
 const gamepadCursor = initGamepadCursor();
+const sharedScreenCursors = initSharedScreenCursors({
+  initialTarget: (seat) => {
+    if (net.match?.phase === MATCH_PHASES.mapVote) {
+      const maps = net.match.mapVotes?.length ? net.match.mapVotes : net.match.maps ?? [];
+      const map = mapAtSeatCursor(seat, maps);
+      return mapVoteList.querySelector(`[data-map-id="${map?.id}"]`);
+    }
+    const fighters = availableFighters();
+    const fighter = seat.character || fighters[defaultSeatCursor(seat.id)] || fighters[0];
+    return characterSelect.querySelector(`[data-character="${fighter}"]`);
+  },
+  canActivate: canActivateSharedPointerTarget,
+});
+const sharedSeatLocks = document.getElementById('shared-seat-locks');
+const sharedMapLocks = document.getElementById('shared-map-locks');
+const sharedSeatHint = document.getElementById('shared-seat-hint');
 const matchChat = new MatchChat({
   send: (text) => net.sendChat(text),
   selfId: () => net.sessionId,
-  canUse: () => !wiping && (!instructionsOverlay || instructionsOverlay.hidden),
+  canUse: () => !wiping && (!instructionsOverlay || instructionsOverlay.hidden)
+    && !trainingBotsForm?.contains(document.activeElement),
   onGameTypingChange: (typing) => input.setKeyboardEnabled(!typing),
 });
 
@@ -384,6 +407,23 @@ trainingSwitch?.addEventListener('click', (e) => {
   net.trainingSwitchCharacter(btn.dataset.trainingCharacter);
 });
 
+// Panelens klick och siffertangenter ska inte utfora attacker i arenan.
+for (const type of ['mousedown', 'mouseup']) {
+  trainingSwitch?.addEventListener(type, (event) => event.stopPropagation());
+}
+trainingBotsForm?.addEventListener('focusin', () => input.setKeyboardEnabled(false));
+trainingBotsForm?.addEventListener('focusout', (event) => {
+  if (!trainingBotsForm.contains(event.relatedTarget)) input.setKeyboardEnabled(!matchChat.gameTyping);
+});
+trainingBotsForm?.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const count = trainingBotCount.valueAsNumber;
+  if (!isTrainingMatch(net.match) || !Number.isInteger(count) || count < 0 || count > TRAINING.maxBots) return;
+  audio.playMenuClick();
+  net.setTrainingBotCount(count);
+  document.activeElement?.blur();
+});
+
 openAchievementsBtn?.addEventListener('click', () => openAchievements());
 viewAchievementsResultBtn?.addEventListener('click', () => openAchievements());
 openSettingsBtn?.addEventListener('click', () => openSettings());
@@ -397,7 +437,7 @@ matchList.addEventListener('click', (e) => {
 
 characterSelect.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-character]');
-  if (!btn) return;
+  if (!btn || btn.disabled) return;
   lobbyError.textContent = '';
   if (isSharedScreenMatch(net.match)) net.setLocalSeatCharacter(HOST_SEAT_ID, btn.dataset.character);
   else net.setCharacter(btn.dataset.character);
@@ -459,7 +499,7 @@ mapLockBtn?.addEventListener('click', () => {
   if (match?.phase !== MATCH_PHASES.mapVote) return;
   if (isSharedScreenMatch(match)) {
     const seat = localSeatById(match, HOST_SEAT_ID);
-    const mapId = seat?.mapVote ?? match.mapVotes?.[0]?.id ?? match.maps?.[0]?.id;
+    const mapId = seat && mapAtSeatCursor(seat, match.mapVotes?.length ? match.mapVotes : match.maps ?? [])?.id;
     if (mapId) net.voteLocalSeatMap(HOST_SEAT_ID, mapId);
     return;
   }
@@ -473,9 +513,17 @@ mapVoteList.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-map-id]');
   if (!btn || btn.disabled) return;
   lobbyError.textContent = '';
-  if (isSharedScreenMatch(net.match)) net.voteLocalSeatMap(HOST_SEAT_ID, btn.dataset.mapId);
+  if (isSharedScreenMatch(net.match)) selectSharedSeatMap(HOST_SEAT_ID, btn.dataset.mapId);
   else net.voteMap(btn.dataset.mapId);
 });
+
+for (const group of [sharedSeatLocks, sharedMapLocks]) {
+  group?.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-lock-seat]');
+    if (!button || button.disabled || button.dataset.lockSeat !== HOST_SEAT_ID) return;
+    lockSharedSeat(HOST_SEAT_ID);
+  });
+}
 
 leaveBtn.addEventListener('click', leaveCurrentMatch);
 
@@ -642,6 +690,7 @@ function frame(now) {
   renderer.updateSakuraWeather(net.match);
   audio.syncSakuraWeather(renderer.sakuraWeather);
   renderer.draw(players, net.powerups, net.sampleProjectiles(), net.localPlayerIds(), dt, {
+    bolts: net.sampleCorvinBolts(),
     freeForAll: isFreeForAllMatch(net.match),
     seats: net.localPlayers,
   });
@@ -1238,7 +1287,7 @@ function renderInstructions() {
     .join('');
 
   const moves = [
-    ...MELEE_BINDS.map(({ slot }) => ({ slot, info: MELEE_ATTACKS[team][slot], kind: 'Melee' })),
+    ...MELEE_BINDS.map(({ slot }) => ({ slot, info: MELEE_ATTACKS[team][slot], kind: team === 'corvin' && slot === 'm1' ? 'Ranged' : 'Melee' })),
     ...ABILITY_BINDS.map(({ slot }) => ({ slot, info: ABILITIES[team][abilityForPosition(team, slot)], kind: 'Ability' })),
   ];
   const dioraLinkGuide = team === 'diora' ? `
@@ -1260,9 +1309,18 @@ function renderInstructions() {
       <p class="instructions-diora-link-note"><b>No link:</b> Diora targets herself until someone comes into range. Teammates always take priority over enemies.</p>
     </aside>` : '';
 
-  instructionsAbilities.innerHTML = dioraLinkGuide + moves.map(({ slot, info, kind }) => {
-    const description = kind === 'Melee'
-      ? `${info.desc} Deals ${MELEE.damageMin}-${MELEE.damageMax} damage. Your two melee attacks share the same cooldown.`
+  const corvinGuide = team === 'corvin' ? `
+    <aside class="instructions-corvin-guide">
+      <h3>Five-bolt Chamber</h3>
+      <p>${CORVIN_PLAYSTYLE}</p>
+      <p>Filled diamonds are loaded bolts. Outlined diamonds track travelling or lodged bolts. Bolts that miss fall to the ground. An animated arrow marks a returning bolt. A double diamond in the arena marks your Boltstep anchor.</p>
+    </aside>` : '';
+  const meleeMul = team === 'kaida' ? ABILITY_TUNING.kaida.meleeDamageMul : 1;
+  instructionsAbilities.innerHTML = dioraLinkGuide + corvinGuide + moves.map(({ slot, info, kind }) => {
+    const description = kind === 'Ranged'
+      ? `${info.desc} Deals ${ABILITY_TUNING.corvin.basicBolt.damageMin}-${ABILITY_TUNING.corvin.basicBolt.damageMax} damage over ${ABILITY_TUNING.corvin.basicBolt.range} px and uses one bolt. Q and E share a cooldown.`
+      : kind === 'Melee'
+      ? `${info.desc} Deals ${Math.round(MELEE.damageMin * meleeMul)}-${Math.round(MELEE.damageMax * meleeMul)} damage. Q and E share the same cooldown.`
       : abilityText(info.id) || info.desc;
     const image = instructionMoveArt(team, info.id) || info.iconImage;
     return `<article class="instructions-ability-card">
@@ -1290,7 +1348,7 @@ function renderInstructions() {
       </div>
     </article>`).join('');
 
-  instructionsComboGuide.innerHTML = `<div><h3>How to land a combo</h3><p>All fighters use the same combos. Hit an opponent with your two melee attacks in the exact order shown below. Every strike must connect within ${secondsText(COMBO.windowMs)} of the previous hit. A miss or a blocked hit resets the chain. Viking gets ${Math.round((COMBO.vikingBonusMul - 1) * 100)}% more of each finisher's bonus damage. The HUD shows your progress and the next button.</p></div>`;
+  instructionsComboGuide.innerHTML = `<div><h3>How to land a combo</h3><p>Hit an opponent with Q and E in the exact order shown below. Corvin's Q shot counts only when fired from melee range; distant shots do not affect the chain. Other fighters use two melee attacks. Every hit must connect within ${secondsText(COMBO.windowMs)} of the previous hit. A missed or blocked combo attempt resets the chain. Viking gets ${Math.round((COMBO.vikingBonusMul - 1) * 100)}% more of each finisher's bonus damage. The HUD shows your progress and the next button.</p></div>`;
   instructionsCombos.innerHTML = COMBO.list.map((combo, index) => {
     const bonus = comboBonus(combo);
     return `
@@ -1300,7 +1358,7 @@ function renderInstructions() {
           <span class="instructions-combo-bonus">${escapeHtml(bonus)}<small>finisher</small></span>
         </div>
         <div class="instructions-keychain combo">${keyChainFromSlots(combo.seq)}</div>
-        <div class="instructions-combo-moves">${combo.seq.map((slot) => slot === 'm1' ? 'Melee 1' : 'Melee 2').join(' &rarr; ')}</div>
+        <div class="instructions-combo-moves">${combo.seq.map((slot) => team === 'corvin' ? slot === 'm1' ? 'Close Q shot' : 'Lever Hook' : slot === 'm1' ? 'Melee 1' : 'Melee 2').join(' &rarr; ')}</div>
         <p>${escapeHtml(comboTip(combo))}</p>
       </article>`;
   }).join('');
@@ -1605,11 +1663,11 @@ function renderMatchRoom(match) {
   const visibleReadyCount = sharedScreen ? match.localReadyCount ?? localSeats.filter((seat) => seat.ready).length : match.readyCount;
   const visiblePlayerCount = sharedScreen ? match.localSeatCount ?? localSeats.length : match.playerCount;
   const visiblePickedCount = sharedScreen ? match.localCharactersChosenCount ?? localSeats.filter((seat) => seat.character).length : 0;
-  const progressLabel = sharedScreen ? `Picked ${visiblePickedCount}/${visiblePlayerCount}` : `Ready ${visibleReadyCount}/${visiblePlayerCount}`;
+  const progressLabel = sharedScreen ? `Picked ${visiblePickedCount}/${visiblePlayerCount} · Locked in ${visibleReadyCount}/${visiblePlayerCount}` : `Ready ${visibleReadyCount}/${visiblePlayerCount}`;
   matchRoomPhase.textContent = performanceTest
     ? `Visual load test with ${match.maxBots} bots` + (selectedMap ? ` - Map: ${selectedMap}` : '')
     : training
-      ? 'Solo practice against a training dummy' + (selectedMap ? ` - Map: ${selectedMap}` : '')
+      ? 'Solo practice against a training dummy or combat bots' + (selectedMap ? ` - Map: ${selectedMap}` : '')
     : joiningLive
       ? 'Pick a character to jump into the match' + (selectedMap ? ` - Map: ${selectedMap}` : '')
       : `${modeLabel}${gameModeLabel}${phaseLabel(match.phase)} - Host ${match.hostName} - ${progressLabel}` +
@@ -1621,7 +1679,7 @@ function renderMatchRoom(match) {
   if (battleTeamSelect) {
     battleTeamSelect.hidden = !canPick || !teamBattle || soloTest;
     const teamHint = battleTeamSelect.querySelector('.select-kicker span');
-    if (teamHint) teamHint.textContent = sharedScreen ? 'P1 clicks · controllers use LB / RB' : 'independent from fighter';
+    if (teamHint) teamHint.textContent = sharedScreen ? 'Choose with your pointer · LB / RB also works' : 'independent from fighter';
     const rosterForCounts = sharedScreen ? localSeats : match.players;
     for (const button of battleTeamSelect.querySelectorAll('[data-battle-team]')) {
       const selected = button.dataset.battleTeam === teamChoiceSource?.battleTeam;
@@ -1653,7 +1711,9 @@ function renderMatchRoom(match) {
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     btn.disabled = !canPick;
   }
+  characterSelect.style.setProperty('--fighter-count', availableFighters().length);
   renderCharacterSeatMarkers(match);
+  renderSharedSeatLocks(match);
   syncSharedSeatScanner(match);
 
   readyToggle.hidden = !inMatchLobby || sharedScreen || soloTest;
@@ -1692,14 +1752,14 @@ function renderMatchRoom(match) {
   const roster = sharedScreen ? localSeats : match.players;
   const rowMarkup = (player) => {
     const character = player.character ?? '';
-    const accent = characterColor(character);
+    const accent = sharedScreen ? localSeatColor(player.id) : characterColor(character);
     const displayName = sharedScreen ? player.name ?? player.id : player.n;
     const avatar = character
       ? `<img src="${fighterPresentationAsset(character)}" alt="" />`
       : `<span class="avatar-empty">?</span>`;
     const isHostRow = sharedScreen ? player.id === HOST_SEAT_ID : player.id === match.hostId;
     const inputLabel = sharedScreen ? localSeatInputLabel(player) : '';
-    const readyLabel = sharedScreen ? (player.character ? 'Picked' : 'Choosing') : player.ready ? 'Ready' : 'Not ready';
+    const readyLabel = sharedScreen ? (player.ready ? 'Locked in' : player.character ? 'Picked' : 'Choosing') : player.ready ? 'Ready' : 'Not ready';
     const sideName = BATTLE_TEAMS[player.battleTeam]?.name ?? 'No team';
     return `
       <div class="match-player ${player.ready ? 'ready' : 'not-ready'} ${sharedScreen ? 'local-seat' : ''} ${
@@ -1714,7 +1774,7 @@ function renderMatchRoom(match) {
           </span>
           <span class="player-character">${escapeHtml(sharedScreen ? localSeatStatus(player, match) : playerStatus(player, match))}${teamBattle ? ` · ${escapeHtml(sideName)}` : ''}</span>
         </span>
-        <span class="ready-badge ${player.ready || (sharedScreen && player.character) ? 'ready' : ''}">${readyLabel}</span>
+        <span class="ready-badge ${player.ready ? 'ready' : ''}">${readyLabel}</span>
       </div>`;
   };
 
@@ -1828,13 +1888,20 @@ function syncGameAccess(match = net.match) {
 function syncTrainingOverlay(match = net.match) {
   const show = currentView === 'game' && isTrainingMatch(match);
   if (gameInstructionsBtn) gameInstructionsBtn.hidden = !show;
-  // Karaktarsvaljaren tar scoreboardens plats - poangen sager anda ingenting
-  // nar motstandet ar en docka som inte slass tillbaka.
+  // Traningens installningar tar scoreboardens plats i den orankade rundan.
   if (scoreboard) scoreboard.hidden = show;
   if (!trainingSwitch) return;
 
   trainingSwitch.hidden = !show;
   if (!show) return;
+
+  const count = match.trainingBotCount ?? 0;
+  const settingsKey = `${match.id}:${count}`;
+  if (trainingBotsForm && trainingBotCount && trainingBotsForm.dataset.settings !== settingsKey) {
+    trainingBotsForm.dataset.settings = settingsKey;
+    trainingBotCount.max = String(TRAINING.maxBots);
+    trainingBotCount.value = String(count);
+  }
 
   const myTeam = net.selfTeam;
   for (const btn of trainingSwitch.querySelectorAll('[data-training-character]')) {
@@ -1847,13 +1914,15 @@ function syncTrainingOverlay(match = net.match) {
 
 function syncGamepadCursor(match = net.match) {
   const gameInputOwnsPad = currentView === 'game' && match?.phase === MATCH_PHASES.playing && net.localPlayerIds().length;
-  gamepadCursor.setEnabled(!gameInputOwnsPad);
+  // Shared-screen pointers own their gamepads and apply actions to their seats.
+  const sharedSelectionOwnsPad = canUseSharedSeatScanner(match);
+  gamepadCursor.setEnabled(!gameInputOwnsPad && !sharedSelectionOwnsPad);
 }
 
 function sharedCanStartMatch(match, seats = sharedSeatsFor(match)) {
   if (!isSharedScreenMatch(match)) return false;
   const needsTeam = !isFreeForAllMatch(match);
-  return seats.length >= 2 && seats.every((seat) => !!seat.character && (!needsTeam || !!seat.battleTeam));
+  return seats.length >= 2 && seats.every((seat) => !!seat.character && seat.ready && seat.connected !== false && (!needsTeam || !!seat.battleTeam));
 }
 
 function sharedStartTitle(match, seats = sharedSeatsFor(match)) {
@@ -1863,13 +1932,98 @@ function sharedStartTitle(match, seats = sharedSeatsFor(match)) {
   const missing = seats.filter((seat) => !seat.character).map((seat) => seat.id);
   if (missing.length) return `${missing.join(', ')} must pick a fighter first.`;
   const missingTeam = seats.filter((seat) => !seat.battleTeam).map((seat) => seat.id);
-  if (missingTeam.length) return `${missingTeam.join(', ')} must pick a team first.`;
-  return 'Every local player must pick a fighter first.';
+  if (!isFreeForAllMatch(match) && missingTeam.length) return `${missingTeam.join(', ')} must pick a team first.`;
+  const disconnected = seats.filter((seat) => seat.connected === false).map((seat) => seat.id);
+  if (disconnected.length) return `${disconnected.join(', ')} must reconnect first.`;
+  return `${seats.filter((seat) => !seat.ready).map((seat) => seat.id).join(', ')} must lock in first.`;
+}
+
+function renderSharedSeatLocks(match) {
+  const shared = isSharedScreenMatch(match);
+  const choosing = shared && match.phase === MATCH_PHASES.matchLobby;
+  const voting = shared && match.phase === MATCH_PHASES.mapVote;
+  sharedSeatHint.hidden = !choosing;
+  for (const [group, show, mapStage] of [[sharedSeatLocks, choosing, false], [sharedMapLocks, voting, true]]) {
+    group.hidden = !show;
+    if (!show) {
+      group.innerHTML = '';
+      continue;
+    }
+    group.innerHTML = sharedSeatsFor(match).map((seat) => {
+      const locked = mapStage ? seat.mapVote === mapAtSeatCursor(seat, match.mapVotes?.length ? match.mapVotes : match.maps ?? [])?.id : !!seat.ready;
+      const disabled = seat.connected === false || (!mapStage && (!seat.character || (!isFreeForAllMatch(match) && !seat.battleTeam)));
+      const choice = mapStage
+        ? mapName(match, mapAtSeatCursor(seat, match.mapVotes?.length ? match.mapVotes : match.maps ?? [])?.id)
+        : characterLabel(seat.character);
+      return `<button type="button" data-lock-seat="${seat.id}" class="${locked ? 'on' : ''}" style="--seat-accent:${localSeatColor(seat.id)}" aria-label="${escapeHtml(`${seat.id} ${locked ? 'locked in' : 'lock in'} ${choice}`)}" aria-pressed="${locked}" ${disabled ? 'disabled' : ''} title="${escapeHtml(`${seat.id}: ${choice}`)}"><b>${seat.id}</b><span>${locked ? '✓ Locked in' : 'Lock in'}</span></button>`;
+    }).join('');
+  }
+}
+
+function lockSharedSeat(seatId) {
+  const match = net.match;
+  const seat = localSeatById(match, seatId);
+  if (!isSharedScreenMatch(match) || !seat || seat.connected === false) return;
+  if (match.phase === MATCH_PHASES.matchLobby) net.setLocalSeatReady(seatId, !seat.ready);
+  else if (match.phase === MATCH_PHASES.mapVote) {
+    const map = mapAtSeatCursor(seat, match.mapVotes?.length ? match.mapVotes : match.maps ?? []);
+    if (map) net.voteLocalSeatMap(seatId, map.id);
+  }
+}
+
+function selectSharedSeatMap(seatId, mapId) {
+  const match = net.match;
+  if (match?.phase !== MATCH_PHASES.mapVote) return;
+  const maps = match.mapVotes?.length ? match.mapVotes : match.maps ?? [];
+  const index = maps.findIndex((map) => map.id === mapId);
+  if (index < 0) return;
+  sharedSeatInput.mapCursorBySeat.set(seatId, index);
+  renderMapVote(match);
+  renderSharedSeatLocks(match);
+}
+
+function canActivateSharedPointerTarget(seatId, target) {
+  if (target.dataset.lockSeat) return target.dataset.lockSeat === seatId;
+  if (net.match?.phase === MATCH_PHASES.mapVote) return !!target.dataset.mapId;
+  if (net.match?.phase !== MATCH_PHASES.matchLobby) return false;
+  if (target.dataset.character || target.dataset.battleTeam || target === battleTeamSwap) return true;
+  return seatId === HOST_SEAT_ID;
+}
+
+function activateSharedPointer(seat) {
+  const target = sharedScreenCursors.targetForSeat(seat.id);
+  if (!target) return;
+  audio.playMenuClick();
+  lobbyError.textContent = '';
+  if (target.dataset.lockSeat) lockSharedSeat(seat.id);
+  else if (target.dataset.mapId) selectSharedSeatMap(seat.id, target.dataset.mapId);
+  else if (target.dataset.character) net.setLocalSeatCharacter(seat.id, target.dataset.character);
+  else if (target.dataset.battleTeam) net.setLocalSeatBattleTeam(seat.id, target.dataset.battleTeam);
+  else if (target === battleTeamSwap) net.setLocalSeatBattleTeam(seat.id, seat.battleTeam === 'viking' ? 'cleo' : 'viking');
 }
 
 function syncSharedSeatScanner(match = net.match) {
-  if (canUseSharedSeatScanner(match)) startSharedSeatScanner();
+  if (canUseSharedSeatScanner(match)) {
+    const scope = `${match.id}:${match.roundId}:${match.phase}`;
+    if (sharedSeatInput.scope !== scope) {
+      sharedSeatInput.mapCursorBySeat.clear();
+      sharedSeatInput.scope = scope;
+    }
+    syncSharedPointers(match);
+    startSharedSeatScanner();
+  }
   else stopSharedSeatScanner();
+}
+
+function syncSharedPointers(match, pads = [...(navigator.getGamepads?.() ?? [])]) {
+  const connected = new Set(pads.flatMap((pad, index) => pad?.connected ? [Number.isInteger(pad.index) ? pad.index : index] : []));
+  const maps = match.mapVotes?.length ? match.mapVotes : match.maps ?? [];
+  sharedScreenCursors.sync(sharedSeatsFor(match)
+    .filter((seat) => seat.inputDevice?.type !== 'gamepad' || connected.has(Number(seat.inputDevice.index)))
+    .map((seat) => ({
+      ...seat,
+      ready: match.phase === MATCH_PHASES.mapVote ? seat.mapVote === mapAtSeatCursor(seat, maps)?.id : seat.ready,
+    })), sharedSeatInput.scope);
 }
 
 function canUseSharedSeatScanner(match = net.match) {
@@ -1890,12 +2044,14 @@ function startSharedSeatScanner() {
 function stopSharedSeatScanner() {
   if (sharedSeatInput.frame) cancelAnimationFrame(sharedSeatInput.frame);
   sharedSeatInput.frame = 0;
+  sharedSeatInput.lastFrame = 0;
   sharedSeatInput.pads.clear();
   sharedSeatInput.pendingGamepads.clear();
   sharedSeatInput.pendingConnections.clear();
+  sharedScreenCursors.sync([], '');
 }
 
-function pollSharedSeatGamepads() {
+function pollSharedSeatGamepads(now) {
   sharedSeatInput.frame = 0;
   const match = net.match;
   if (!canUseSharedSeatScanner(match)) {
@@ -1904,12 +2060,15 @@ function pollSharedSeatGamepads() {
   }
 
   const seen = new Set();
+  const dt = sharedSeatInput.lastFrame ? Math.min(0.05, Math.max(0, (now - sharedSeatInput.lastFrame) / 1000)) : 1 / 60;
+  sharedSeatInput.lastFrame = now;
   const pads = [...(navigator.getGamepads?.() ?? [])];
+  syncSharedPointers(match, pads);
   for (const [fallbackIndex, pad] of pads.entries()) {
     if (!pad?.connected) continue;
     const index = Number.isInteger(pad.index) ? pad.index : fallbackIndex;
     seen.add(index);
-    syncSharedSeatGamepad(match, pad, index);
+    syncSharedSeatGamepad(match, pad, index, dt);
   }
 
   for (const index of [...sharedSeatInput.pads.keys()]) {
@@ -1926,35 +2085,31 @@ function pollSharedSeatGamepads() {
   startSharedSeatScanner();
 }
 
-function syncSharedSeatGamepad(match, gamepad, index) {
+function syncSharedSeatGamepad(match, gamepad, index, dt) {
   const previous = sharedSeatInput.pads.get(index) ?? {
     buttons: new Set(),
-    xDir: 0,
-    yDir: 0,
     wakeX: 0,
     wakeY: 0,
   };
   const buttons = pressedPadButtons(gamepad);
-  const xDir = padDirection(gamepad, 0, 14, 15, SHARED_PAD_DEADZONE);
-  const yDir = padDirection(gamepad, 1, 12, 13, SHARED_PAD_DEADZONE);
   const wakeX = axisDirection(axis(gamepad, 0), SHARED_PAD_WAKE_DEADZONE);
   const wakeY = axisDirection(axis(gamepad, 1), SHARED_PAD_WAKE_DEADZONE);
   const seat = localSeatForGamepad(match, index);
-
-  if (match.phase === MATCH_PHASES.mapVote) {
-    if (seat) syncSharedSeatMapVoteGamepad(match, seat, buttons, previous, xDir || yDir);
-    sharedSeatInput.pads.set(index, { buttons, xDir, yDir, wakeX, wakeY });
+  const confirm = [SHARED_CONFIRM_BUTTON, SHARED_CLICK_BUTTON].some((button) => buttons.has(button) && !previous.buttons.has(button));
+  const clicking = buttons.has(SHARED_CONFIRM_BUTTON) || buttons.has(SHARED_CLICK_BUTTON);
+  if (!sharedScreenCursors.isActive()) {
+    sharedSeatInput.pads.set(index, { buttons, wakeX, wakeY });
     return;
   }
 
-  if (!seat) {
+  if (!seat && match.phase === MATCH_PHASES.matchLobby) {
     const wakeButton = [...SHARED_WAKE_BUTTONS].some((buttonIndex) => buttons.has(buttonIndex) && !previous.buttons.has(buttonIndex));
     const wakeAxis = (wakeX && !previous.wakeX) || (wakeY && !previous.wakeY);
     if ((wakeButton || wakeAxis) && !sharedSeatInput.pendingGamepads.has(index)) {
       sharedSeatInput.pendingGamepads.add(index);
       net.wakeLocalSeat({ type: 'gamepad', index, label: gamepad.id ?? '' });
     }
-  } else {
+  } else if (seat) {
     sharedSeatInput.pendingGamepads.delete(index);
     if (seat.connected === false && !sharedSeatInput.pendingConnections.has(index)) {
       sharedSeatInput.pendingConnections.add(index);
@@ -1962,10 +2117,12 @@ function syncSharedSeatGamepad(match, gamepad, index) {
     } else if (seat.connected !== false) {
       sharedSeatInput.pendingConnections.delete(index);
     }
-    const navDir = xDir || yDir;
-    const previousNavDir = previous.xDir || previous.yDir;
-    if (navDir && navDir !== previousNavDir) moveSeatCursor(seat.id, navDir);
-    if (!isFreeForAllMatch(match)) {
+    const active = sharedScreenCursors.moveGamepad(seat, gamepad, dt, clicking);
+    if (!active) {
+      sharedSeatInput.pads.set(index, { buttons, wakeX, wakeY });
+      return;
+    }
+    if (match.phase === MATCH_PHASES.matchLobby && !isFreeForAllMatch(match)) {
       if (buttons.has(SHARED_TEAM_ONE_BUTTON) && !previous.buttons.has(SHARED_TEAM_ONE_BUTTON)) {
         net.setLocalSeatBattleTeam(seat.id, 'cleo');
       }
@@ -1973,26 +2130,15 @@ function syncSharedSeatGamepad(match, gamepad, index) {
         net.setLocalSeatBattleTeam(seat.id, 'viking');
       }
     }
-    if (buttons.has(SHARED_CONFIRM_BUTTON) && !previous.buttons.has(SHARED_CONFIRM_BUTTON)) {
-      net.setLocalSeatCharacter(seat.id, characterAtSeatCursor(seat));
-    }
-    if (buttons.has(SHARED_CANCEL_BUTTON) && !previous.buttons.has(SHARED_CANCEL_BUTTON)) {
-      if (seat.character) net.setLocalSeatCharacter(seat.id, null);
+    if (confirm) activateSharedPointer(seat);
+    if (match.phase === MATCH_PHASES.matchLobby && buttons.has(SHARED_CANCEL_BUTTON) && !previous.buttons.has(SHARED_CANCEL_BUTTON)) {
+      if (seat.ready) net.setLocalSeatReady(seat.id, false);
+      else if (seat.character) net.setLocalSeatCharacter(seat.id, null);
       else if (seat.id !== HOST_SEAT_ID) net.removeLocalSeat(seat.id);
     }
   }
 
-  sharedSeatInput.pads.set(index, { buttons, xDir, yDir, wakeX, wakeY });
-}
-
-function syncSharedSeatMapVoteGamepad(match, seat, buttons, previous, navDir) {
-  const previousNavDir = previous.xDir || previous.yDir;
-  if (navDir && navDir !== previousNavDir) moveSeatMapCursor(seat.id, navDir, match);
-
-  if (buttons.has(SHARED_CONFIRM_BUTTON) && !previous.buttons.has(SHARED_CONFIRM_BUTTON)) {
-    const map = mapAtSeatCursor(seat, match.mapVotes?.length ? match.mapVotes : match.maps ?? []);
-    if (map?.id) net.voteLocalSeatMap(seat.id, map.id);
-  }
+  sharedSeatInput.pads.set(index, { buttons, wakeX, wakeY });
 }
 
 function renderCharacterSeatMarkers(match = net.match) {
@@ -2003,19 +2149,12 @@ function renderCharacterSeatMarkers(match = net.match) {
     if (markerWrap) markerWrap.innerHTML = '';
   }
 
-  if (!isSharedScreenMatch(match)) {
-    sharedSeatInput.cursorBySeat.clear();
-    return;
-  }
+  if (!isSharedScreenMatch(match)) return;
 
   const seats = sharedSeatsFor(match);
-  const activeSeatIds = new Set(seats.map((seat) => seat.id));
-  for (const seatId of [...sharedSeatInput.cursorBySeat.keys()]) {
-    if (!activeSeatIds.has(seatId)) sharedSeatInput.cursorBySeat.delete(seatId);
-  }
-
   for (const seat of seats) {
-    const character = seat.character || characterAtSeatCursor(seat);
+    const character = seat.character;
+    if (!character) continue;
     const btn = characterSelect.querySelector(`[data-character="${character}"]`);
     const markerWrap = btn?.querySelector('.seat-markers');
     if (!btn || !markerWrap) continue;
@@ -2024,7 +2163,7 @@ function renderCharacterSeatMarkers(match = net.match) {
     marker.className = `seat-marker ${seat.character ? 'picked' : 'cursor'}`;
     marker.textContent = seat.id;
     marker.title = `${seat.id} ${seat.character ? 'picked' : 'selecting'} ${characterLabel(character)}`;
-    marker.style.setProperty('--seat-accent', characterColor(character));
+    marker.style.setProperty('--seat-accent', localSeatColor(seat.id));
     markerWrap.appendChild(marker);
     btn.classList.add('has-seat-markers');
   }
@@ -2043,12 +2182,6 @@ function padButton(gamepad, index) {
   return !!btn && (btn.pressed || btn.value > SHARED_PAD_BUTTON_DEADZONE);
 }
 
-function padDirection(gamepad, axisIndex, negativeButton, positiveButton, deadzone) {
-  if (padButton(gamepad, negativeButton)) return -1;
-  if (padButton(gamepad, positiveButton)) return 1;
-  return axisDirection(axis(gamepad, axisIndex), deadzone);
-}
-
 function axisDirection(value, deadzone) {
   if (value < -deadzone) return -1;
   if (value > deadzone) return 1;
@@ -2060,52 +2193,16 @@ function axis(gamepad, index) {
   return Number.isFinite(value) ? value : 0;
 }
 
-function moveSeatCursor(seatId, dir) {
-  const CHARACTER_IDS = availableFighters();
-  const current = sharedSeatInput.cursorBySeat.get(seatId) ?? defaultSeatCursor(seatId);
-  const next = (current + (dir > 0 ? 1 : -1) + CHARACTER_IDS.length) % CHARACTER_IDS.length;
-  sharedSeatInput.cursorBySeat.set(seatId, next);
-  renderCharacterSeatMarkers(net.match);
-}
-
-function characterAtSeatCursor(seat) {
-  const CHARACTER_IDS = availableFighters();
-  const selectedIndex = CHARACTER_IDS.indexOf(seat?.character);
-  if (selectedIndex >= 0) {
-    sharedSeatInput.cursorBySeat.set(seat.id, selectedIndex);
-    return CHARACTER_IDS[selectedIndex];
-  }
-
-  if (!sharedSeatInput.cursorBySeat.has(seat?.id)) {
-    sharedSeatInput.cursorBySeat.set(seat.id, defaultSeatCursor(seat?.id));
-  }
-  return CHARACTER_IDS[sharedSeatInput.cursorBySeat.get(seat.id)] ?? CHARACTER_IDS[0];
-}
-
 function defaultSeatCursor(seatId) {
   const n = Math.max(1, Number(String(seatId ?? '').replace(/\D/g, '')) || 1);
-  return n % 2 === 0 ? 1 : 0;
-}
-
-function moveSeatMapCursor(seatId, dir, match = net.match) {
-  const maps = match?.mapVotes?.length ? match.mapVotes : match?.maps ?? [];
-  if (!maps.length) return;
-  const current = sharedSeatInput.mapCursorBySeat.get(seatId) ?? defaultMapCursor(seatId, maps);
-  const next = (current + (dir > 0 ? 1 : -1) + maps.length) % maps.length;
-  sharedSeatInput.mapCursorBySeat.set(seatId, next);
-  renderMapVote(match);
+  return (n - 1) % availableFighters().length;
 }
 
 function mapAtSeatCursor(seat, maps) {
   if (!maps.length) return null;
-  const votedIndex = maps.findIndex((map) => map.id === seat?.mapVote);
-  if (votedIndex >= 0) {
-    sharedSeatInput.mapCursorBySeat.set(seat.id, votedIndex);
-    return maps[votedIndex];
-  }
-
   if (!sharedSeatInput.mapCursorBySeat.has(seat?.id)) {
-    sharedSeatInput.mapCursorBySeat.set(seat.id, defaultMapCursor(seat?.id, maps));
+    const votedIndex = maps.findIndex((map) => map.id === seat?.mapVote);
+    sharedSeatInput.mapCursorBySeat.set(seat.id, votedIndex >= 0 ? votedIndex : defaultMapCursor(seat?.id, maps));
   }
   return maps[sharedSeatInput.mapCursorBySeat.get(seat.id)] ?? maps[0];
 }
@@ -2143,7 +2240,11 @@ function renderMapVote(match) {
   const sharedScreen = isSharedScreenMatch(match);
   const seats = sharedScreen ? sharedSeatsFor(match) : [];
   const myVote = sharedScreen ? localSeatById(match, HOST_SEAT_ID)?.mapVote ?? null : currentMatchPlayer(match)?.mapVote ?? null;
-  if (mapLockBtn) mapLockBtn.disabled = !maps.length;
+  const myDraft = sharedScreen ? mapAtSeatCursor(localSeatById(match, HOST_SEAT_ID), maps)?.id : null;
+  if (mapLockBtn) {
+    mapLockBtn.hidden = sharedScreen;
+    mapLockBtn.disabled = !maps.length;
+  }
 
   const voteScope = `${match.id}:${match.roundId ?? 0}`;
   const previousVoteKeys = renderedMapVoteScope === voteScope ? renderedMapVoteKeys : new Set();
@@ -2153,9 +2254,9 @@ function renderMapVote(match) {
     .map((map, index) => {
       const voters = map.voters ?? [];
       const cursorSeats = sharedScreen
-        ? seats.filter((seat) => !seat.mapVote && mapAtSeatCursor(seat, maps)?.id === map.id)
+        ? seats.filter((seat) => seat.mapVote !== map.id && mapAtSeatCursor(seat, maps)?.id === map.id)
         : [];
-      const chosen = myVote === map.id;
+      const chosen = (sharedScreen ? myDraft : myVote) === map.id;
       const tone = mapTone(map.id, index);
       // Forhandsbilden om den finns, annars arenabilden i full storlek.
       const image = map.thumb ?? map.asset;
@@ -2172,13 +2273,13 @@ function renderMapVote(match) {
                 const voteKey = `${map.id}:${voter.seatId ?? voter.id}`;
                 nextVoteKeys.add(voteKey);
                 const fresh = !previousVoteKeys.has(voteKey);
-                return `<span class="vote-pill ${fresh ? 'fresh' : ''} ${escapeHtml(voter.character ?? '')}" title="${escapeHtml(voter.n)}">${escapeHtml(voter.seatId ?? initials(voter.n))}</span>`;
+                return `<span class="vote-pill ${fresh ? 'fresh' : ''} ${escapeHtml(voter.character ?? '')} ${sharedScreen ? 'local-seat-vote' : ''}" ${sharedScreen ? `style="--seat-accent:${localSeatColor(voter.seatId)}"` : ''} title="${escapeHtml(voter.n)}">${escapeHtml(voter.seatId ?? initials(voter.n))}</span>`;
               })
               .join('')}
             ${cursorSeats
               .map(
                 (seat) =>
-                  `<span class="vote-pill cursor ${escapeHtml(seat.character ?? '')}" title="${escapeHtml(`${seat.id} selecting`)}">${escapeHtml(seat.id)}</span>`,
+                  `<span class="vote-pill cursor local-seat-vote ${escapeHtml(seat.character ?? '')}" style="--seat-accent:${localSeatColor(seat.id)}" title="${escapeHtml(`${seat.id} selecting`)}">${escapeHtml(seat.id)}</span>`,
               )
               .join('')}
           </span>
@@ -2203,21 +2304,21 @@ function renderRoundResults(match) {
   const freeForAll = isFreeForAllMatch(match);
   const ffaWinner = freeForAll ? match.roundResult?.winnerPlayer ?? null : null;
   const winner = freeForAll ? ffaWinner?.team ?? '' : cleo === viking ? '' : cleo > viking ? 'cleo' : 'viking';
-  const winnerColor = winner === 'kaida' ? 'rgba(125,227,223,' : winner === 'diora' ? 'rgba(142,230,154,' : winner === 'viking' ? 'rgba(77,195,255,' : 'rgba(255,77,157,';
+  const winnerColor = (freeForAll ? FIGHTERS[winner] : BATTLE_TEAMS[winner])?.color ?? '#ffd166';
   const podium = Array.isArray(match.roundResult?.podium)
     ? match.roundResult.podium
     : match.roundResult?.mvp ? [{ ...match.roundResult.mvp, rank: 1 }] : [];
   const ffaTopKills = Math.max(0, Number((ffaWinner ?? podium[0])?.kills) || 0);
 
   roundResults.dataset.winner = winner || 'draw';
-  roundResults.style.setProperty('--winner-bg', winner ? `${winnerColor}0.14)` : 'rgba(255,209,102,0.14)');
-  roundResults.style.setProperty('--winner-border', winner ? `${winnerColor}0.4)` : 'rgba(255,209,102,0.42)');
+  roundResults.style.setProperty('--winner-bg', `color-mix(in srgb, ${winnerColor} 14%, transparent)`);
+  roundResults.style.setProperty('--winner-border', `color-mix(in srgb, ${winnerColor} 40%, transparent)`);
   roundResultTitle.textContent = freeForAll
     ? ffaWinner ? `${ffaWinner.name} wins Free for All` : 'Free for All ends in a draw'
     : winner ? `${BATTLE_TEAMS[winner]?.name ?? 'Team'} is victorious` : 'The round ends in a draw';
   roundResultScore.classList.toggle('ffa', freeForAll);
   roundResultScore.innerHTML = freeForAll
-    ? `<span>${ffaWinner ? 'Winner' : 'Top score'}</span><strong class="${(ffaWinner ?? podium[0])?.team === 'viking' ? 'viking-score' : 'cleo-score'}">${ffaTopKills}</strong><span>Kills</span>`
+    ? `<span>${ffaWinner ? 'Winner' : 'Top score'}</span><strong style="color:${characterColor((ffaWinner ?? podium[0])?.team)}">${ffaTopKills}</strong><span>Kills</span>`
     : `<span>Team 1</span><strong class="cleo-score">${cleo}</strong>
        <i>VS</i>
        <strong class="viking-score">${viking}</strong><span>Team 2</span>`;
@@ -2759,17 +2860,14 @@ function currentArena(match = net.match) {
 }
 
 function characterLabel(character) {
-  if (character === 'kaida') return 'Kaida';
-  if (character === 'diora') return 'Diora';
-  if (character === 'cleo') return 'Cleo';
-  if (character === 'viking') return 'Viking';
-  return 'Unpicked';
+  return FIGHTERS[character]?.name ?? 'Unpicked';
 }
 
 function podiumFighterArt(character, label) {
-  if (character === 'diora') {
-    return [1, 2, 3]
-      .map((frame) => `<img class="diora-victory-frame frame-${frame}" src="/assets/diora/victory${frame}.png" alt="${frame === 1 ? escapeHtml(label) : ''}" />`)
+  const frames = renderer.sprites[character]?.manifest.polish?.victory;
+  if (frames?.length) {
+    return frames
+      .map((file, i) => `<img class="${character}-victory-frame frame-${i + 1}" src="/assets/${character}/${file}" alt="${i === 0 ? escapeHtml(label) : ''}" />`)
       .join('');
   }
   return `<img src="${fighterPresentationAsset(character)}" alt="${escapeHtml(label)}" />`;
@@ -2828,11 +2926,7 @@ function remainingMs(endsAt) {
 }
 
 function characterColor(character) {
-  if (character === 'kaida') return '#7de3df';
-  if (character === 'diora') return '#8ee69a';
-  if (character === 'cleo') return '#ff4d9d';
-  if (character === 'viking') return '#4dc3ff';
-  return 'rgba(255,255,255,0.22)';
+  return FIGHTERS[character]?.color ?? 'rgba(255,255,255,0.22)';
 }
 
 function mapTone(mapId, index = 0) {
