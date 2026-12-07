@@ -641,7 +641,10 @@ function frame(now) {
   renderer.setMapLayout(arena.layout);
   renderer.updateSakuraWeather(net.match);
   audio.syncSakuraWeather(renderer.sakuraWeather);
-  renderer.draw(players, net.powerups, net.sampleProjectiles(), net.localPlayerIds(), dt);
+  renderer.draw(players, net.powerups, net.sampleProjectiles(), net.localPlayerIds(), dt, {
+    freeForAll: isFreeForAllMatch(net.match),
+    seats: net.localPlayers,
+  });
 
   hud.updateScore(net.score, isFreeForAllMatch(net.match) ? net.individualScore : null);
   if (isSharedScreenMatch(net.match) && net.localPlayers.size) {

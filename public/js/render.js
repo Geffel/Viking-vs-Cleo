@@ -4,6 +4,7 @@ import {
   MAP,
   TEAMS,
   BATTLE_TEAMS,
+  LOCAL_SEAT_IDS,
   SPRITE_ANIM,
   POWERUP,
   POWERUP_KINDS,
@@ -49,6 +50,25 @@ const PLATE = {
 // och hur lange den star still forst.
 const HP_TRAIL = { holdMs: 280, drainPerSec: 0.9 };
 
+const READABILITY = {
+  colors: ['#fff06a', '#79e5ff', '#ffb1e2', '#baff91'],
+  allyAlpha: 0.45,
+  clearAlpha: 0.78,
+  outlineStartDistance: 220,
+  outlineFullDistance: 75,
+  outlineFadeInMs: 160,
+  outlineFadeOutMs: 280,
+};
+
+// Only decoration may fade. Unlisted effects, projectiles and telegraphs keep
+// their full contrast, including when their owner cannot be identified.
+const DECORATIVE_FX = new Set([
+  'flash', 'viking_flash', 'diora_flash', 'spark', 'viking_sparks',
+  'cleo_sparks', 'kaida_sparks', 'diora_sparks', 'ring', 'streaks',
+  'solar_seal', 'mushroom', 'berserk_runes', 'corvin_sheet',
+]);
+const DECORATIVE_DIORA_SHEETS = new Set(['life_ring', 'ampoule_cloud', 'staff_trail', 'scepter_pulse']);
+
 // Plattformsmarkering. Arenabilden ar detaljrik och dess ledger ligger inte
 // alltid dar kollisionen ligger, sa varje gabar yta far en egen markering
 // ovanpa bakgrunden: ljust sken over ytan, morknad kant under och tydliga
@@ -77,6 +97,7 @@ const COMBO_FX = {
   liftOut: 40, // ... och nar den tonar bort
   edgePad: 190, // skylten halls innanfor kanterna
   topPad: 74,
+  abovePlate: 76,
 };
 
 // Ice spikes ska lasa som en tung ultimate aven mot ljusa bakgrunder. Glodet
@@ -332,6 +353,13 @@ export class Renderer {
     this.shake = { amp: 0, x: 0, y: 0, phase: 0 }; // skarmskak, se punch()
     this.selfId = 0; // satts vid varje draw()
     this.localPlayerIds = new Set();
+    this.playersById = new Map();
+    this.playerPlates = new Map();
+    this.localFrames = new Map();
+    this.localSeats = new Map();
+    this.outlineSprites = new WeakMap();
+    this.outlineOpacity = new Map();
+    this.decorationLayer = document.createElement('canvas');
     this.comboHit = { id: 0, until: 0 }; // vems nasta skadesiffra som ar en finisher
     this.debug = false; // window.vvc.renderer.debug = true ritar ut traffytorna
     this.resize();
@@ -753,6 +781,8 @@ export class Renderer {
   addFx(fx) {
     const t = performance.now();
     const color = fx.team ? TEAMS[fx.team].color : '#ffffff';
+    const frontStart = this.effects.length;
+    const behindStart = this.behindEffects.length;
 
     switch (fx.k) {
       case 'lightning_warning':
@@ -1253,7 +1283,8 @@ export class Renderer {
           // Skylten halls innanfor kanterna sa att namnet aldrig hamnar halvt
           // utanfor rutan nar combon landar i ett horn.
           x: clamp(fx.x, COMBO_FX.edgePad, this.world.w - COMBO_FX.edgePad),
-          y: Math.max(COMBO_FX.topPad, fx.y - 74),
+          y: Math.max(COMBO_FX.topPad, fx.y - 160),
+          playerId: fx.by,
           born: t,
           life: COMBO_FX.bannerMs,
           text: String(fx.name ?? 'combo').toUpperCase(),
@@ -1405,6 +1436,202 @@ export class Renderer {
         this.vikingBurst(fx.x, fx.y, 8, HARPOON_FX.core, 3.2, 0, -2.1);
         break;
     }
+
+    // `team` identifies the fighter, not the battle side. Preserve the actual
+    // source ID and resolve alliances from the current snapshot when drawing.
+    const ownerId = fx.by ?? fx.id ?? 0;
+    for (const [effects, start] of [[this.effects, frontStart], [this.behindEffects, behindStart]]) {
+      for (let i = start; i < effects.length; i++) {
+        effects[i].ownerId = ownerId;
+        effects[i].decorationIndex = i - start;
+        if (effects[i].kind === 'ring' && (fx.k === 'diora_ampoule' || fx.k === 'slam')) {
+          effects[i].essential = true;
+        }
+      }
+    }
+  }
+
+  isDecorativeEffect(effect) {
+    if (effect.essential) return false;
+    if (effect.kind === 'diora_sheet') return DECORATIVE_DIORA_SHEETS.has(effect.prefix);
+    if (effect.kind === 'kaida_sheet') return effect.prefix === 'wind_trail';
+    return DECORATIVE_FX.has(effect.kind);
+  }
+
+  decorationAlpha(effect) {
+    if (this.matchFreeForAll || this.isLocalPlayer(effect.ownerId)) return 1;
+    const owner = this.playersById.get(effect.ownerId);
+    const viewers = [...this.localPlayerIds].map(id => this.playersById.get(id)).filter(Boolean);
+    return owner && BATTLE_TEAMS[owner.bt] && viewers.length
+      && viewers.every(viewer => viewer.bt === owner.bt) ? READABILITY.allyAlpha : 1;
+  }
+
+  beginDecorationLayer(sceneCtx) {
+    const layer = this.decorationLayer;
+    if (layer.width !== this.canvas.width) layer.width = this.canvas.width;
+    if (layer.height !== this.canvas.height) layer.height = this.canvas.height;
+    const ctx = layer.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, layer.width, layer.height);
+    ctx.setTransform(sceneCtx.getTransform());
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    return ctx;
+  }
+
+  compositeDecorationLayer(sceneCtx) {
+    const ctx = this.decorationLayer.getContext('2d');
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'destination-out';
+    for (const id of this.localPlayerIds) {
+      const p = this.playersById.get(id);
+      if (!p || p.d) continue;
+      const manifest = this.sprites[p.tm]?.manifest;
+      const size = p.bz > 0 ? ABILITY_TUNING.mushrooms.scale : 1;
+      const height = manifest?.worldHeight ?? PLAYER.h;
+      ctx.save();
+      ctx.translate(p.x + PLAYER.w / 2, p.y + PLAYER.h - height * size * 0.5);
+      ctx.scale(Math.max(38, (manifest?.worldWidth ?? PLAYER.w) * 0.5) * size,
+        Math.max(40, height * 0.7) * size);
+      const fade = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      fade.addColorStop(0, `rgba(0,0,0,${READABILITY.clearAlpha})`);
+      fade.addColorStop(0.55, `rgba(0,0,0,${READABILITY.clearAlpha})`);
+      fade.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = fade;
+      ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+    }
+    ctx.restore();
+    sceneCtx.save();
+    sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
+    sceneCtx.globalAlpha = 1;
+    sceneCtx.globalCompositeOperation = 'source-over';
+    sceneCtx.drawImage(this.decorationLayer, 0, 0);
+    sceneCtx.restore();
+  }
+
+  localStyle(id) {
+    const seat = this.localSeats.get(id);
+    const index = Math.max(0, seat ? LOCAL_SEAT_IDS.indexOf(seat) : [...this.localPlayerIds].indexOf(id));
+    return { color: READABILITY.colors[index % READABILITY.colors.length], label: seat ?? `P${index + 1}` };
+  }
+
+  fighterOutline(image, color, width, height, border) {
+    let cache = this.outlineSprites.get(image);
+    if (!cache) this.outlineSprites.set(image, cache = new Map());
+    // Quantized widths keep camera zoom from rebuilding a mask every frame.
+    border = Math.max(0.5, Math.round(border * 2) / 2);
+    const key = `${color}:${width}:${height}:${border}`;
+    if (cache.has(key)) return cache.get(key);
+    const pad = Math.ceil(border * 2) + 1;
+    const mask = document.createElement('canvas');
+    mask.width = Math.ceil((width + pad * 2) * 2);
+    mask.height = Math.ceil((height + pad * 2) * 2);
+    const g = mask.getContext('2d');
+    g.scale(2, 2);
+    g.drawImage(image, pad, pad, width, height);
+    const ring = document.createElement('canvas');
+    ring.width = mask.width;
+    ring.height = mask.height;
+    const r = ring.getContext('2d');
+    const inner = document.createElement('canvas');
+    inner.width = mask.width;
+    inner.height = mask.height;
+    const c = inner.getContext('2d');
+    for (let i = 0; i < 8; i++) {
+      const angle = i * Math.PI / 4;
+      r.drawImage(mask, Math.cos(angle) * border * 4, Math.sin(angle) * border * 4);
+      c.drawImage(mask, Math.cos(angle) * border * 2, Math.sin(angle) * border * 2);
+    }
+    r.globalCompositeOperation = 'source-in';
+    r.fillStyle = '#080e19';
+    r.fillRect(0, 0, ring.width, ring.height);
+    c.globalCompositeOperation = 'source-in';
+    c.fillStyle = color;
+    c.fillRect(0, 0, inner.width, inner.height);
+    r.globalCompositeOperation = 'source-over';
+    r.drawImage(inner, 0, 0);
+    r.globalCompositeOperation = 'destination-out';
+    r.drawImage(mask, 0, 0);
+    const result = { image: ring, pad };
+    if (cache.size >= 8) cache.delete(cache.keys().next().value);
+    cache.set(key, result);
+    return result;
+  }
+
+  updateOutlineVisibility(dt) {
+    for (const id of this.outlineOpacity.keys()) {
+      if (!this.isLocalPlayer(id) || !this.playersById.has(id) || this.playersById.get(id).d) {
+        this.outlineOpacity.delete(id);
+      }
+    }
+    for (const id of this.localPlayerIds) {
+      const player = this.playersById.get(id);
+      if (!player || player.d) continue;
+      let nearest = Infinity;
+      let secondNearest = Infinity;
+      for (const other of this.playersById.values()) {
+        if (other.i === id || other.d) continue;
+        const distance = Math.hypot(player.x - other.x, player.y - other.y);
+        if (distance < nearest) {
+          secondNearest = nearest;
+          nearest = distance;
+        } else if (distance < secondNearest) secondNearest = distance;
+      }
+      // The second neighbour gates the contour: a duel stays clear, while
+      // approaching two or more bodies gradually brings the outline forward.
+      const proximity = clamp((READABILITY.outlineStartDistance - secondNearest)
+        / (READABILITY.outlineStartDistance - READABILITY.outlineFullDistance), 0, 1);
+      const target = proximity * proximity * (3 - 2 * proximity);
+      const current = this.outlineOpacity.get(id) ?? 0;
+      const fadeMs = target > current ? READABILITY.outlineFadeInMs : READABILITY.outlineFadeOutMs;
+      const alpha = target + (current - target) * Math.exp(-Math.max(0, dt) / fadeMs);
+      this.outlineOpacity.set(id, Math.abs(alpha - target) < 0.001 ? target : alpha);
+    }
+  }
+
+  drawLocalReadability(ctx) {
+    // Reuse the exact pose and transform selected during the body pass. No
+    // second animation tick, full-body repaint or glow over incoming attacks.
+    for (const [id, frame] of this.localFrames) {
+      const alpha = this.outlineOpacity.get(id) ?? 0;
+      if (alpha <= 0) continue;
+      const { color } = this.localStyle(id);
+      const deviceScale = this.canvas.width / (this.canvas.clientWidth || this.canvas.width);
+      const scale = Math.hypot(frame.transform.a, frame.transform.b);
+      const outline = this.fighterOutline(frame.image, color, frame.width, frame.height, 1.5 * deviceScale / scale);
+      ctx.save();
+      ctx.setTransform(frame.transform);
+      ctx.globalAlpha = alpha;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(outline.image, frame.x - outline.pad, frame.y - outline.pad,
+        frame.width + outline.pad * 2, frame.height + outline.pad * 2);
+      ctx.restore();
+    }
+    for (const id of this.localPlayerIds) {
+      const plate = this.playerPlates.get(id);
+      if (!plate) continue;
+      const { player: p, cx, top } = plate;
+      ctx.save();
+      if (p.st) this.drawStunMarker(ctx, p, cx, top + PLATE.height + PLATE.gap);
+      this.drawNameplate(ctx, p, (this.matchFreeForAll ? null : BATTLE_TEAMS[p.bt]) ?? TEAMS[p.tm], cx, top, true);
+      ctx.restore();
+    }
+  }
+
+  comboBannerPosition(effect, ctx) {
+    const plate = this.playerPlates.get(effect.playerId);
+    const transform = ctx.getTransform();
+    const left = Math.max(0, -transform.e / transform.a);
+    const right = Math.min(this.world.w, (this.canvas.width - transform.e) / transform.a);
+    const top = Math.max(0, -transform.f / transform.d);
+    const pad = Math.min(COMBO_FX.edgePad, (right - left) / 2);
+    return {
+      ...effect,
+      x: clamp(plate?.cx ?? effect.x, left + pad, right - pad),
+      y: Math.max(top + COMBO_FX.topPad, plate ? plate.top - COMBO_FX.abovePlate : effect.y),
+    };
   }
 
   burst(x, y, n, color, speed, dirX = 0, dirY = 0, delayMs = 0) {
@@ -1551,10 +1778,16 @@ export class Renderer {
     return s.amp;
   }
 
-  draw(players, powerups, projectiles, localPlayerIds, dt) {
+  draw(players, powerups, projectiles, localPlayerIds, dt, view = {}) {
     const ctx = this.ctx;
     this.dt = dt;
     this.localPlayerIds = normalizeLocalPlayerIds(localPlayerIds);
+    this.matchFreeForAll = !!view.freeForAll;
+    this.playersById = new Map(players.map(p => [p.i, p]));
+    this.localSeats = new Map([...(view.seats?.values() ?? [])].map(seat => [seat.playerId, seat.seatId]));
+    this.localFrames.clear();
+    this.playerPlates.clear();
+    this.updateOutlineVisibility(dt);
     this.selfId = this.localPlayerIds.values().next().value ?? 0; // effekterna behover veta vem som ar man sjalv
     this.updateShake(dt);
     this.updateCamera(players, dt);
@@ -1647,6 +1880,7 @@ export class Renderer {
     if (this.isNordicArena()) this.drawSnowLayer(ctx, this.snow.near, performance.now(), 0.85);
     if (this.isForestArena()) this.drawForestForeground(ctx, performance.now());
     if (this.isIvoryCityArena()) this.drawIvoryCityForeground(ctx, performance.now());
+    this.drawLocalReadability(ctx);
   }
 
   drawBackground(ctx) {
@@ -3630,8 +3864,11 @@ export class Renderer {
 
     ctx.restore();
 
-    if (p.st) this.drawStunMarker(ctx, p, cx, plateTop + PLATE.height + PLATE.gap);
-    this.drawNameplate(ctx, p, BATTLE_TEAMS[p.bt] ?? team, cx, plateTop, isSelf);
+    this.playerPlates.set(p.i, { player: p, cx, top: plateTop });
+    if (!isSelf) {
+      if (p.st) this.drawStunMarker(ctx, p, cx, plateTop + PLATE.height + PLATE.gap);
+      this.drawNameplate(ctx, p, BATTLE_TEAMS[p.bt] ?? team, cx, plateTop, false);
+    }
   }
 
   drawShieldChargeSwoosh(ctx, p, cx, feetY) {
@@ -4040,6 +4277,12 @@ export class Renderer {
       ctx.translate(-cx, 0);
     }
     if (p.tm === 'kaida' || p.tm === 'diora') ctx.imageSmoothingEnabled = false;
+    if (this.isLocalPlayer(p.i)) {
+      this.localFrames.set(p.i, {
+        image: img, transform: ctx.getTransform(), x: cx - anchorX * dw, y: top,
+        width: dw, height: dh,
+      });
+    }
     ctx.drawImage(img, cx - anchorX * dw, top, dw, dh);
 
     // Rod hinna over exakt samma bildruta - klippt mot figurens egen form, sa
@@ -4161,13 +4404,26 @@ export class Renderer {
     }
 
     if (isSelf) {
-      ctx.fillStyle = '#ffffff';
+      const { color, label } = this.localStyle(p.i);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      roundRect(ctx, x - 1, y - 1, PLATE.barW + 2, PLATE.barH + 2, PLATE.barH / 2);
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.strokeStyle = '#080e19';
+      ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(cx, top - 4);
-      ctx.lineTo(cx - 6, top - 13);
-      ctx.lineTo(cx + 6, top - 13);
+      ctx.lineTo(cx - 9, top - 19);
+      ctx.lineTo(cx + 9, top - 19);
       ctx.closePath();
+      ctx.stroke();
       ctx.fill();
+      if (this.localPlayerIds.size > 1) {
+        ctx.font = '900 14px "Segoe UI", system-ui, sans-serif';
+        ctx.strokeText(label, cx, top - 25);
+        ctx.fillText(label, cx, top - 25);
+      }
     }
   }
 
@@ -4235,16 +4491,21 @@ export class Renderer {
     );
   }
 
-  drawBehindEffects(ctx) {
+  drawBehindEffects(sceneCtx) {
+    if (!this.behindEffects.length) return;
+    const ctx = this.beginDecorationLayer(sceneCtx);
     const t = performance.now();
 
     for (let i = this.behindEffects.length - 1; i >= 0; i--) {
       const e = this.behindEffects[i];
       const k = (t - e.born) / e.life;
+      if (k < 0) continue;
       if (k >= 1) {
         this.behindEffects.splice(i, 1);
         continue;
       }
+      const effectAlpha = this.decorationAlpha(e);
+      ctx.globalAlpha = effectAlpha;
       if (e.kind === 'kaida_sheet') {
         this.drawKaidaSheet(ctx, e, k);
         continue;
@@ -4260,7 +4521,7 @@ export class Renderer {
         ctx.lineCap = 'round';
         ctx.shadowColor = kick ? CLEO_FX.rose : CLEO_FX.gold;
         ctx.shadowBlur = 13;
-        ctx.globalAlpha = fade * 0.88;
+        ctx.globalAlpha = effectAlpha * (fade * 0.88);
         ctx.strokeStyle = CLEO_FX.ivory;
         ctx.lineWidth = (kick ? 10 : 7) * (1 - k) + 2;
         ctx.beginPath();
@@ -4268,7 +4529,7 @@ export class Renderer {
         else ctx.arc(1, -2, 38 + sweep * 9, -1.18, 0.78);
         ctx.stroke();
 
-        ctx.globalAlpha = fade * 0.5;
+        ctx.globalAlpha = effectAlpha * (fade * 0.5);
         ctx.strokeStyle = kick ? CLEO_FX.rose : CLEO_FX.gold;
         ctx.lineWidth = kick ? 18 - k * 11 : 13 - k * 8;
         ctx.beginPath();
@@ -4282,7 +4543,7 @@ export class Renderer {
         ctx.lineWidth = 1.7;
         for (let petal = 0; petal < 3; petal++) {
           const radius = (kick ? 61 : 48) + petal * 7 + sweep * 5;
-          ctx.globalAlpha = fade * (0.42 - petal * 0.08);
+          ctx.globalAlpha = effectAlpha * (fade * (0.42 - petal * 0.08));
           ctx.strokeStyle = petal === 1 ? CLEO_FX.rose : CLEO_FX.gold;
           ctx.beginPath();
           ctx.arc(0, 0, radius, (kick ? -0.7 : -1.08) + petal * 0.07, (kick ? 0.72 : 0.56) + petal * 0.1);
@@ -4306,7 +4567,7 @@ export class Renderer {
           const a = Math.PI + (ray - 3) * (0.13 + strength * 0.025);
           const inner = 12 + ray % 2 * 5;
           const outer = 42 + spread * (42 + strength * 34) + ray % 3 * 7;
-          ctx.globalAlpha = fade * (0.72 - Math.abs(ray - 3) * 0.065);
+          ctx.globalAlpha = effectAlpha * (fade * (0.72 - Math.abs(ray - 3) * 0.065));
           ctx.strokeStyle = ray % 2 ? SUN_FIRE_FX.rose : SUN_FIRE_FX.gold;
           ctx.lineWidth = 7 - k * 4 - Math.abs(ray - 3) * 0.45;
           strokeLine(ctx, Math.cos(a) * inner, Math.sin(a) * inner, Math.cos(a) * outer, Math.sin(a) * outer);
@@ -4326,20 +4587,20 @@ export class Renderer {
         ctx.shadowColor = cfg.glow;
         ctx.shadowBlur = 13;
         // En bred halvmane foljer yxeggen uppifran och ned genom malet.
-        ctx.globalAlpha = fade * 0.9;
+        ctx.globalAlpha = effectAlpha * (fade * 0.9);
         ctx.strokeStyle = cfg.core;
         ctx.lineWidth = 8 - k * 5;
         ctx.beginPath();
         ctx.arc(8, 1, 47 + sweep * 9, -1.38, 0.93);
         ctx.stroke();
-        ctx.globalAlpha = fade * 0.48;
+        ctx.globalAlpha = effectAlpha * (fade * 0.48);
         ctx.strokeStyle = cfg.glow;
         ctx.lineWidth = 15 - k * 9;
         ctx.beginPath();
         ctx.arc(5, 2, 42 + sweep * 12, -1.48, 1.03);
         ctx.stroke();
         for (let streak = 0; streak < 3; streak++) {
-          ctx.globalAlpha = fade * (0.42 - streak * 0.08);
+          ctx.globalAlpha = effectAlpha * (fade * (0.42 - streak * 0.08));
           ctx.lineWidth = 1.8;
           ctx.beginPath();
           ctx.arc(4, 3, 58 + streak * 8 + sweep * 5, -1.24 + streak * 0.08, 0.66 + streak * 0.11);
@@ -4362,7 +4623,7 @@ export class Renderer {
         // Komprimerade bagar ror sig framat som en fysisk tryckvag fran skolden.
         for (let wave = 0; wave < 3; wave++) {
           const x = 13 + drive * (28 + wave * 11);
-          ctx.globalAlpha = fade * (0.75 - wave * 0.16);
+          ctx.globalAlpha = effectAlpha * (fade * (0.75 - wave * 0.16));
           ctx.strokeStyle = wave === 0 ? cfg.core : cfg.glow;
           ctx.lineWidth = 6 - wave * 1.6;
           ctx.beginPath();
@@ -4382,14 +4643,14 @@ export class Renderer {
         ctx.lineCap = 'round';
         ctx.shadowColor = HARPOON_FX.glow;
         ctx.shadowBlur = 12;
-        ctx.globalAlpha = fade * 0.88;
+        ctx.globalAlpha = effectAlpha * (fade * 0.88);
         ctx.strokeStyle = HARPOON_FX.core;
         ctx.lineWidth = 6 - k * 3;
         ctx.beginPath();
         ctx.moveTo(-46, 25);
         ctx.quadraticCurveTo(-17, -34, 46 + cast * 20, -2);
         ctx.stroke();
-        ctx.globalAlpha = fade * 0.42;
+        ctx.globalAlpha = effectAlpha * (fade * 0.42);
         ctx.strokeStyle = HARPOON_FX.glow;
         ctx.lineWidth = 12 - k * 6;
         ctx.beginPath();
@@ -4413,7 +4674,7 @@ export class Renderer {
           const radius = 12 + rise * (30 + (flame % 3) * 8);
           const x = Math.cos(a) * radius;
           const y = Math.sin(a) * radius * 0.32;
-          ctx.globalAlpha = fade * (0.5 + (flame % 2) * 0.2);
+          ctx.globalAlpha = effectAlpha * (fade * (0.5 + (flame % 2) * 0.2));
           ctx.strokeStyle = flame % 3 === 0 ? MUSHROOM_FX.core : MUSHROOM_FX.hot;
           ctx.lineWidth = 5 - k * 3;
           ctx.beginPath();
@@ -4437,7 +4698,7 @@ export class Renderer {
       ctx.shadowBlur = 14;
 
       // Huvudbogen foljer kastarmen fran bakom axeln och fram till slappet.
-      ctx.globalAlpha = fade * 0.92;
+      ctx.globalAlpha = effectAlpha * (fade * 0.92);
       ctx.strokeStyle = AXE_THROW_FX.core;
       ctx.lineWidth = 8 * (1 - k) + 2;
       ctx.beginPath();
@@ -4446,7 +4707,7 @@ export class Renderer {
       ctx.stroke();
 
       // En bredare bla skuggbage ger volym men halls bakom figuren.
-      ctx.globalAlpha = fade * 0.5;
+      ctx.globalAlpha = effectAlpha * (fade * 0.5);
       ctx.strokeStyle = AXE_THROW_FX.glow;
       ctx.lineWidth = 14 * (1 - k) + 4;
       ctx.beginPath();
@@ -4457,7 +4718,7 @@ export class Renderer {
       ctx.shadowBlur = 6;
       ctx.lineWidth = 2;
       for (let streak = 0; streak < 3; streak++) {
-        ctx.globalAlpha = fade * (0.48 - streak * 0.09);
+        ctx.globalAlpha = effectAlpha * (fade * (0.48 - streak * 0.09));
         ctx.beginPath();
         ctx.moveTo(-72 - streak * 8, 13 + streak * 7);
         ctx.quadraticCurveTo(-28, -22 - streak * 8, 19 + sweep * (18 + streak * 4), -22 + streak * 4);
@@ -4465,13 +4726,15 @@ export class Renderer {
       }
       ctx.restore();
     }
+    this.compositeDecorationLayer(sceneCtx);
   }
 
-  drawEffects(ctx, dt) {
+  drawEffects(sceneCtx, dt) {
     const t = performance.now();
     const step = Math.min(dt, 50) / 16.67;
-    const banners = []; // combo-skyltarna sparas och ritas sist, alltid overst
-
+    const banners = [];
+    const tactical = [];
+    let decorationCtx = null;
     for (let i = this.effects.length - 1; i >= 0; i--) {
       const e = this.effects[i];
       const k = (t - e.born) / e.life;
@@ -4480,511 +4743,521 @@ export class Renderer {
         this.effects.splice(i, 1);
         continue;
       }
-      if (e.kind === 'banner') {
-        banners.push([e, k]);
-        continue;
+      if (e.kind === 'banner') banners.push([e, k]);
+      else if (!this.isDecorativeEffect(e)) tactical.push([e, k]);
+      else {
+        decorationCtx ??= this.beginDecorationLayer(sceneCtx);
+        this.drawEffect(decorationCtx, e, k, t, step, this.decorationAlpha(e));
       }
-
-      ctx.save();
-      if (e.kind === 'lightning_warning') {
-        ctx.globalAlpha = 0.3 + 0.4 * Math.sin(k * Math.PI * 6) ** 2;
-        ctx.strokeStyle = '#b7eaff';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.ellipse(e.x, e.y, 36 + k * 8, 11 + k * 3, 0, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (e.kind === 'lightning_strike') {
-        ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = Math.max(0, 1 - k * 1.4);
-        const path = [
-          [e.x - 65, -30], [e.x + 30, e.y * 0.18], [e.x - 25, e.y * 0.35],
-          [e.x + 35, e.y * 0.52], [e.x - 18, e.y * 0.72], [e.x + 14, e.y * 0.87], [e.x, e.y],
-        ];
-        ctx.lineJoin = 'round';
-        ctx.lineCap = 'round';
-        for (const [width, color, blur] of [[30, '#6bc5ff', 24], [13, '#d5f3ff', 12], [5, '#ffffff', 0]]) {
-          ctx.beginPath();
-          ctx.moveTo(...path[0]);
-          for (const point of path.slice(1)) ctx.lineTo(...point);
-          ctx.lineWidth = width;
-          ctx.strokeStyle = color;
-          ctx.shadowColor = color;
-          ctx.shadowBlur = blur;
-          ctx.stroke();
-        }
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = '#d7f6ff';
-        ctx.beginPath();
-        ctx.ellipse(e.x, e.y, 36 + k * 45, 13 + k * 13, 0, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (e.kind === 'diora_sheet' || e.kind === 'diora_orb' || e.kind === 'diora_projectile') {
-        this.drawDioraSheet(ctx, e, k);
-      } else if (e.kind === 'kaida_sheet') {
-        this.drawKaidaSheet(ctx, e, k);
-      } else if (e.kind === 'spark') {
-        e.x += e.vx * step;
-        e.y += e.vy * step;
-        e.vy += 0.28 * step;
-        e.vx *= 0.98;
-        ctx.globalAlpha = 1 - k;
-        ctx.fillStyle = e.color;
-        ctx.fillRect(e.x, e.y, e.size, e.size);
-      } else if (e.kind === 'diora_sparks' || e.kind === 'kaida_sparks' || e.kind === 'cleo_sparks' || e.kind === 'viking_sparks') {
-        // Baklanges ordning bevarar samma lagerordning som de tidigare
-        // separata spark-objekten, eftersom effects-listan ritas baklanges.
-        for (let particle = e.particles.length - 1; particle >= 0; particle--) {
-          const spark = e.particles[particle];
-          const sparkProgress = (t - spark.born) / spark.life;
-          if (sparkProgress < 0 || sparkProgress >= 1) continue;
-          spark.x += spark.vx * step;
-          spark.y += spark.vy * step;
-          spark.vy += 0.28 * step;
-          spark.vx *= 0.98;
-          ctx.globalAlpha = 1 - sparkProgress;
-          ctx.fillStyle = spark.color;
-          ctx.fillRect(spark.x, spark.y, spark.size, spark.size);
-        }
-      } else if (e.kind === 'ring') {
-        ctx.globalAlpha = (1 - k) * 0.9;
-        ctx.strokeStyle = e.color;
-        ctx.lineWidth = 3 * (1 - k) + 1;
-        ctx.beginPath();
-        ctx.arc(e.x, e.y, e.r0 + (e.r1 - e.r0) * easeOut(k), 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (e.kind === 'diora_panacea_impact') {
-        const burst = easeOut(k);
-        ctx.translate(e.x, e.y);
-        ctx.globalCompositeOperation = 'screen';
-        ctx.lineCap = 'round';
-        for (let ray = 0; ray < 10; ray++) {
-          const angle = ray * Math.PI / 5 + (e.start ? 0 : Math.PI / 10);
-          const inner = 8 + burst * 10;
-          const outer = 20 + burst * (e.start ? 51 : 64) + (ray % 2) * 10;
-          ctx.beginPath();
-          ctx.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
-          ctx.lineTo(Math.cos(angle) * outer, Math.sin(angle) * outer);
-          strokeDioraGlow(
-            ctx,
-            ray % 3 === 0 ? DIORA_FX.lifeCore : e.color,
-            (1 - k) * (ray % 2 ? 0.58 : 0.9),
-            (ray % 2 ? 3 : 5) * (1 - k) + 1,
-            10,
-          );
-        }
-        ctx.beginPath();
-        ctx.arc(0, 0, 12 + burst * (e.start ? 44 : 55), 0, Math.PI * 2);
-        strokeDioraGlow(ctx, DIORA_FX.lifeCore, (1 - k) * 0.75, 3 * (1 - k) + 1, 10);
-      } else if (e.kind === 'blink_line') {
-        ctx.globalAlpha = (1 - k) * 0.55;
-        ctx.strokeStyle = e.color;
-        ctx.lineWidth = 5 * (1 - k) + 1;
-        ctx.lineCap = 'round';
-        ctx.setLineDash([10, 12]);
-        ctx.lineDashOffset = -k * 40;
-        ctx.beginPath();
-        ctx.moveTo(e.x, e.y);
-        ctx.lineTo(e.tx, e.ty);
-        ctx.stroke();
-      } else if (e.kind === 'swing') {
-        ctx.globalAlpha = (1 - k) * 0.85;
-        ctx.strokeStyle = e.color;
-        ctx.lineWidth = 7 * (1 - k) + 2;
-        ctx.lineCap = 'round';
-        const a0 = e.f > 0 ? -0.9 : Math.PI + 0.9;
-        const a1 = e.f > 0 ? 0.9 : Math.PI - 0.9;
-        ctx.beginPath();
-        ctx.arc(e.x, e.y, 34 + k * 12, a0, a1, e.f < 0);
-        ctx.stroke();
-      } else if (e.kind === 'uppercut_swoosh') {
-        const lift = easeOut(k);
-        ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = (1 - k) * 0.96;
-        ctx.strokeStyle = CLEO_FX.ivory;
-        ctx.shadowColor = CLEO_FX.gold;
-        ctx.shadowBlur = 16;
-        ctx.lineWidth = 10 * (1 - k) + 2;
-        ctx.lineCap = 'round';
-        const x = e.x + e.f * 22;
-        const y = e.y + 12 - lift * 32;
-        const start = e.f > 0 ? 0.1 : Math.PI - 0.1;
-        const end = e.f > 0 ? -2.05 : Math.PI + 2.05;
-        ctx.beginPath();
-        ctx.arc(x, y, 23 + lift * 18, start, end, e.f < 0);
-        ctx.stroke();
-        ctx.globalAlpha *= 0.58;
-        ctx.strokeStyle = CLEO_FX.rose;
-        ctx.lineWidth = 17 * (1 - k) + 3;
-        ctx.beginPath();
-        ctx.arc(x, y + 3, 20 + lift * 22, start + e.f * 0.12, end + e.f * 0.15, e.f < 0);
-        ctx.stroke();
-      } else if (e.kind === 'cleo_melee_impact') {
-        const burst = easeOut(k);
-        const kick = !!e.kick;
-        ctx.translate(e.x, e.y);
-        ctx.scale(e.f || 1, 1);
-        ctx.globalCompositeOperation = 'screen';
-        ctx.lineCap = 'round';
-        ctx.shadowColor = kick ? CLEO_FX.rose : CLEO_FX.gold;
-        ctx.shadowBlur = 12;
-        for (let ray = 0; ray < (kick ? 7 : 5); ray++) {
-          const a = (ray - (kick ? 3 : 2)) * (kick ? 0.25 : 0.32);
-          const r0 = 5 + burst * 7;
-          const r1 = 22 + burst * (kick ? 42 : 31) + (ray % 2) * 7;
-          ctx.globalAlpha = (1 - k) * (0.9 - Math.abs(a) * 0.35);
-          ctx.strokeStyle = ray % 2 ? CLEO_FX.rose : CLEO_FX.ivory;
-          ctx.lineWidth = (kick ? 6 : 5) * (1 - k) + 1;
-          strokeLine(ctx, Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * r1, Math.sin(a) * r1);
-        }
-        ctx.globalAlpha = (1 - k) * 0.7;
-        ctx.strokeStyle = CLEO_FX.gold;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.ellipse(8 + burst * 18, 0, 10 + burst * 14, 22 + burst * 12, 0, -1.08, 1.08);
-        ctx.stroke();
-      } else if (e.kind === 'cleo_lotus_impact') {
-        const open = easeOut(k);
-        ctx.translate(e.x, e.y);
-        ctx.scale(e.f || 1, 1);
-        ctx.globalCompositeOperation = 'screen';
-        ctx.shadowColor = CLEO_FX.rose;
-        ctx.shadowBlur = 12;
-        ctx.strokeStyle = CLEO_FX.gold;
-        ctx.lineWidth = 3.5 * (1 - k) + 1;
-        for (let petal = 0; petal < 7; petal++) {
-          const a = -Math.PI / 2 + (petal - 3) * 0.22;
-          const len = 16 + open * (25 + (3 - Math.abs(petal - 3)) * 5);
-          ctx.save();
-          ctx.rotate(a);
-          ctx.globalAlpha = (1 - k) * (0.82 - Math.abs(petal - 3) * 0.07);
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.quadraticCurveTo(8, -len * 0.55, 0, -len);
-          ctx.quadraticCurveTo(-8, -len * 0.55, 0, 0);
-          ctx.stroke();
-          ctx.restore();
-        }
-      } else if (e.kind === 'solar_seal') {
-        const open = easeOut(k);
-        const strength = clamp(e.s ?? 0.35, 0, 1);
-        ctx.translate(e.x, e.y);
-        ctx.rotate(-k * 0.9);
-        ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = (1 - k) * (0.68 + strength * 0.22);
-        const radius = 12 + open * (34 + strength * 14);
-        const sealSize = radius * 2.7;
-        ctx.drawImage(this.cleoSunCrownSprite(CLEO_FX.gold, 8), -sealSize / 2, -sealSize / 2, sealSize, sealSize);
-      } else if (e.kind === 'solar_burst') {
-        const open = easeOut(k);
-        const strength = clamp(e.s ?? 0, 0, 1);
-        ctx.translate(e.x, e.y);
-        ctx.rotate(k * 0.35);
-        ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = 1 - k;
-        const burstRadius = 38 + open * (68 + strength * 55);
-        ctx.drawImage(this.cleoSolarBurstSprite(), -burstRadius, -burstRadius, burstRadius * 2, burstRadius * 2);
-      } else if (e.kind === 'sand_crown') {
-        const open = easeOut(k);
-        ctx.translate(e.x, e.y);
-        ctx.scale(e.f || 1, 1);
-        ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = (1 - k) * 0.78;
-        ctx.strokeStyle = CLEO_FX.gold;
-        ctx.shadowColor = CLEO_FX.rose;
-        ctx.shadowBlur = 9;
-        ctx.lineWidth = 2.4;
-        for (let arc = 0; arc < 3; arc++) {
-          ctx.beginPath();
-          ctx.ellipse(12 + open * (18 + arc * 11), 0, 10 + arc * 7, 22 + arc * 10, 0, -1.05, 1.05);
-          ctx.stroke();
-        }
-      } else if (e.kind === 'power_shield_burst') {
-        const open = easeOut(k);
-        ctx.translate(e.x, e.y);
-        ctx.rotate(k * 0.65);
-        ctx.globalCompositeOperation = 'screen';
-        ctx.shadowColor = CLEO_FX.rose;
-        ctx.shadowBlur = 14;
-        const count = Math.max(1, e.c ?? 3);
-        for (let shield = 0; shield < count; shield++) {
-          const a = (shield / count) * Math.PI * 2;
-          const radius = 12 + open * 58;
-          ctx.save();
-          ctx.rotate(a);
-          ctx.translate(radius, 0);
-          ctx.rotate(Math.PI / 2);
-          ctx.globalAlpha = (1 - k) * 0.82;
-          ctx.strokeStyle = shield % 2 ? CLEO_FX.rose : CLEO_FX.gold;
-          ctx.lineWidth = 4 - k * 2;
-          ctx.beginPath();
-          ctx.moveTo(0, -12);
-          ctx.lineTo(10, -5);
-          ctx.lineTo(8, 6);
-          ctx.quadraticCurveTo(0, 16, -8, 6);
-          ctx.lineTo(-10, -5);
-          ctx.closePath();
-          ctx.stroke();
-          ctx.restore();
-        }
-      } else if (e.kind === 'cleo_shield_impact') {
-        const crack = easeOut(k);
-        ctx.translate(e.x, e.y);
-        ctx.rotate(k * 0.5);
-        ctx.globalCompositeOperation = 'screen';
-        ctx.shadowColor = CLEO_FX.gold;
-        ctx.shadowBlur = 11;
-        ctx.lineCap = 'round';
-        for (let shard = 0; shard < 8; shard++) {
-          const a = (shard / 8) * Math.PI * 2;
-          const r0 = 10 + crack * 12;
-          const r1 = 18 + crack * (25 + (shard % 3) * 7);
-          ctx.globalAlpha = (1 - k) * (0.86 - shard * 0.035);
-          ctx.strokeStyle = shard % 2 ? CLEO_FX.rose : CLEO_FX.ivory;
-          ctx.lineWidth = 3.5 - k * 2;
-          strokeLine(ctx, Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * r1, Math.sin(a) * r1);
-        }
-      } else if (e.kind === 'cleo_blink') {
-        const fade = (1 - k) * (1 - k);
-        const dx = e.tx - e.x;
-        const dy = e.ty - e.y;
-        const len = Math.hypot(dx, dy) || 1;
-        const nx = dx / len;
-        const ny = dy / len;
-        const px = -ny;
-        const py = nx;
-        ctx.globalCompositeOperation = 'screen';
-        ctx.lineCap = 'round';
-        ctx.shadowColor = CLEO_FX.rose;
-        ctx.shadowBlur = 12;
-        for (const side of [-1, 1]) {
-          ctx.globalAlpha = fade * 0.72;
-          ctx.strokeStyle = side > 0 ? CLEO_FX.gold : CLEO_FX.rose;
-          ctx.lineWidth = 5 - k * 3;
-          ctx.beginPath();
-          ctx.moveTo(e.x + px * side * 8, e.y + py * side * 8);
-          ctx.bezierCurveTo(
-            e.x + dx * 0.32 + px * side * 25,
-            e.y + dy * 0.32 + py * side * 25,
-            e.x + dx * 0.68 - px * side * 25,
-            e.y + dy * 0.68 - py * side * 25,
-            e.tx + px * side * 8,
-            e.ty + py * side * 8,
-          );
-          ctx.stroke();
-        }
-        for (const [gx, gy, direction] of [[e.x, e.y, -1], [e.tx, e.ty, 1]]) {
-          ctx.save();
-          ctx.translate(gx, gy);
-          ctx.rotate(direction * k * 0.8);
-          ctx.globalAlpha = fade * 0.82;
-          ctx.strokeStyle = direction > 0 ? CLEO_FX.gold : CLEO_FX.rose;
-          ctx.lineWidth = 2.4;
-          ctx.setLineDash([6, 5]);
-          ctx.lineDashOffset = direction * k * 24;
-          ctx.beginPath();
-          ctx.ellipse(0, 0, 20 + k * 25, 33 + k * 12, 0, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
-        }
-      } else if (e.kind === 'float') {
-        // Skadesiffror och liknande: stiger och tonar ut pa slutet.
-        ctx.globalAlpha = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
-        ctx.font = `800 ${e.size}px "Segoe UI", system-ui, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.lineWidth = 4;
-        ctx.lineJoin = 'round';
-        const fy = e.y - 30 * easeOut(k);
-        // Finishersiffran slar in for stor och krymper pa plats.
-        if (e.pop) {
-          const s = k < 0.14 ? 1.9 - 0.9 * easeOut(k / 0.14) : 1;
-          ctx.translate(e.x, fy);
-          ctx.scale(s, s);
-          ctx.translate(-e.x, -fy);
-          ctx.shadowColor = 'rgba(0,0,0,0.6)';
-          ctx.shadowBlur = 12;
-          ctx.lineWidth = 6;
-        }
-        ctx.strokeStyle = 'rgba(0,0,0,0.8)';
-        ctx.strokeText(e.text, e.x, fy);
-        ctx.fillStyle = e.color;
-        ctx.fillText(e.text, e.x, fy);
-      } else if (e.kind === 'diora_flash' || e.kind === 'viking_flash') {
-        const kk = easeOut(k);
-        ctx.globalAlpha = (1 - k) * (1 - k) * 0.55;
-        const r = e.r * (0.35 + kk * 0.65);
-        const sprite = e.kind === 'viking_flash' ? this.vikingFlashSprite(e.color) : this.dioraFlashSprite(e.color);
-        ctx.drawImage(sprite, e.x - r, e.y - r, r * 2, r * 2);
-      } else if (e.kind === 'flash') {
-        // Kort ljusstot ur traffpunkten.
-        const kk = easeOut(k);
-        ctx.globalAlpha = (1 - k) * (1 - k) * 0.55;
-        const r = e.r * (0.35 + kk * 0.65);
-        const g = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, r);
-        g.addColorStop(0, '#ffffff');
-        g.addColorStop(0.35, e.color);
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(e.x, e.y, r, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (e.kind === 'streaks') {
-        // Fartstreck rakt ut fran smallen.
-        const kk = easeOut(k);
-        ctx.globalAlpha = (1 - k) * 0.8;
-        ctx.strokeStyle = e.color;
-        ctx.lineCap = 'round';
-        for (const l of e.lines) {
-          const r0 = l.r + kk * 130;
-          const r1 = r0 + l.len * (1 - k);
-          ctx.lineWidth = 4 * (1 - k) + 0.5;
-          strokeLine(ctx, e.x + Math.cos(l.a) * r0, e.y + Math.sin(l.a) * r0, e.x + Math.cos(l.a) * r1, e.y + Math.sin(l.a) * r1);
-        }
-      } else if (e.kind === 'axe_impact') {
-        const cut = easeOut(k);
-        ctx.translate(e.x, e.y);
-        ctx.scale(e.f || 1, 1);
-        ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = (1 - k) * 0.92;
-        ctx.strokeStyle = VIKING_MELEE_FX.axe.core;
-        ctx.shadowColor = VIKING_MELEE_FX.axe.glow;
-        ctx.shadowBlur = 12;
-        ctx.lineCap = 'round';
-        ctx.lineWidth = 7 * (1 - k) + 1;
-        ctx.beginPath();
-        ctx.moveTo(-20 + cut * 8, -37 - cut * 8);
-        ctx.quadraticCurveTo(3, -8, 31 + cut * 18, 27 + cut * 8);
-        ctx.stroke();
-        ctx.globalAlpha *= 0.55;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(-31, -28);
-        ctx.lineTo(38 + cut * 24, 35);
-        ctx.stroke();
-      } else if (e.kind === 'shield_impact') {
-        const slam = easeOut(k);
-        ctx.translate(e.x, e.y);
-        ctx.scale(e.f || 1, 1);
-        ctx.globalCompositeOperation = 'screen';
-        ctx.lineCap = 'round';
-        ctx.shadowColor = VIKING_MELEE_FX.shield.glow;
-        ctx.shadowBlur = 11;
-        for (let wave = 0; wave < 3; wave++) {
-          ctx.globalAlpha = (1 - k) * (0.86 - wave * 0.2);
-          ctx.strokeStyle = wave === 0 ? VIKING_MELEE_FX.shield.impact : VIKING_MELEE_FX.shield.glow;
-          ctx.lineWidth = 5 - wave;
-          ctx.beginPath();
-          ctx.ellipse(8 + slam * (20 + wave * 8), 0, 10 + slam * (10 + wave * 5), 28 + wave * 8, 0, -1.15, 1.15);
-          ctx.stroke();
-        }
-      } else if (e.kind === 'harpoon_impact') {
-        const snap = easeOut(k);
-        ctx.translate(e.x, e.y);
-        ctx.rotate(k * Math.PI * 0.35);
-        ctx.globalCompositeOperation = 'screen';
-        ctx.strokeStyle = HARPOON_FX.core;
-        ctx.shadowColor = HARPOON_FX.glow;
-        ctx.shadowBlur = 10;
-        ctx.lineCap = 'round';
-        for (let hook = 0; hook < 4; hook++) {
-          ctx.save();
-          ctx.rotate((hook * Math.PI) / 2);
-          ctx.globalAlpha = (1 - k) * (0.9 - hook * 0.08);
-          ctx.lineWidth = 4 - k * 2;
-          ctx.beginPath();
-          ctx.moveTo(7 + snap * 4, 0);
-          ctx.quadraticCurveTo(18 + snap * 13, -10, 27 + snap * 19, 2);
-          ctx.lineTo(21 + snap * 15, 8);
-          ctx.stroke();
-          ctx.restore();
-        }
-      } else if (e.kind === 'berserk_runes') {
-        const spread = easeOut(k);
-        ctx.translate(e.x, e.y);
-        ctx.rotate(k * 0.7);
-        ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = (1 - k) * 0.78;
-        ctx.strokeStyle = MUSHROOM_FX.hot;
-        ctx.shadowColor = MUSHROOM_FX.rage;
-        ctx.shadowBlur = 13;
-        ctx.lineWidth = 2.5;
-        const radius = 18 + spread * 54;
-        ctx.setLineDash([9, 8]);
-        ctx.lineDashOffset = -k * 54;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, radius, radius * 0.3, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        for (let rune = 0; rune < 6; rune++) {
-          const a = (rune / 6) * Math.PI * 2;
-          const x = Math.cos(a) * radius;
-          const y = Math.sin(a) * radius * 0.3;
-          ctx.save();
-          ctx.translate(x, y);
-          ctx.rotate(a);
-          ctx.strokeStyle = rune % 2 ? MUSHROOM_FX.core : MUSHROOM_FX.hot;
-          ctx.beginPath();
-          ctx.moveTo(-4, -5);
-          ctx.lineTo(4, 0);
-          ctx.lineTo(-4, 5);
-          ctx.stroke();
-          ctx.restore();
-        }
-      } else if (e.kind === 'box') {
-        ctx.globalAlpha = (1 - k) * 0.9;
-        ctx.strokeStyle = e.color;
-        ctx.lineWidth = 2;
-        ctx.strokeRect(e.x, e.y, e.w, e.h);
-      } else if (e.kind === 'trail') {
-        ctx.globalAlpha = (1 - k) * 0.5;
-        ctx.fillStyle = e.color;
-        for (let s = 1; s <= 4; s++) {
-          ctx.globalAlpha = ((1 - k) * 0.4) / s;
-          roundRect(ctx, e.x - e.f * s * 13 - PLAYER.w / 2, e.y - PLAYER.h / 2, PLAYER.w, PLAYER.h, 6);
-          ctx.fill();
-        }
-      } else if (e.kind === 'mushroom') {
-        // Sjalva svampen stiger ur figuren nar den stoppas i munnen.
-        const size = 46 + 22 * easeOut(k);
-        ctx.globalAlpha = k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45;
-        const my = e.y - 46 * easeOut(k);
-        if (this.mushroom) {
-          ctx.drawImage(this.mushroom, e.x - size / 2, my - size / 2, size, size);
-        } else {
-          ctx.fillStyle = '#ff3c28';
-          ctx.beginPath();
-          ctx.arc(e.x, my, size * 0.32, Math.PI, 0);
-          ctx.fill();
-          ctx.fillStyle = '#f3e3bd';
-          ctx.fillRect(e.x - size * 0.12, my, size * 0.24, size * 0.26);
-        }
-      } else if (e.kind === 'sand_blast') {
-        this.drawSandBlastEffect(ctx, e, k);
-      } else if (e.kind === 'ice_spikes') {
-        this.drawIceSpikesEffect(ctx, e);
-      } else if (e.kind === 'stun') {
-        const spin = performance.now() / 140;
-        ctx.globalAlpha = 1 - k * 0.35;
-        ctx.fillStyle = e.color;
-        ctx.strokeStyle = 'rgba(0,0,0,0.65)';
-        ctx.lineWidth = 2;
-        for (let s = 0; s < 3; s++) {
-          const a = spin + (s * Math.PI * 2) / 3;
-          const x = e.x + Math.cos(a) * 14;
-          const y = e.y + Math.sin(a) * 5 - k * 10;
-          ctx.beginPath();
-          ctx.arc(x, y, 3.5, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.fill();
-        }
-      }
-      ctx.restore();
     }
-
+    if (decorationCtx) this.compositeDecorationLayer(sceneCtx);
+    // Attack shapes and warnings stay above the decorative layer, unmasked.
+    for (const [e, k] of tactical) this.drawEffect(sceneCtx, e, k, t, step);
     for (const [e, k] of banners) {
-      ctx.save();
-      drawComboBanner(ctx, e, k);
-      ctx.restore();
+      sceneCtx.save();
+      drawComboBanner(sceneCtx, this.comboBannerPosition(e, sceneCtx), k);
+      sceneCtx.restore();
     }
+  }
+
+  drawEffect(ctx, e, k, t, step, effectAlpha = 1) {
+    ctx.save();
+    ctx.globalAlpha = effectAlpha;
+    if (e.kind === 'lightning_warning') {
+      ctx.globalAlpha = effectAlpha * (0.3 + 0.4 * Math.sin(k * Math.PI * 6) ** 2);
+      ctx.strokeStyle = '#b7eaff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(e.x, e.y, 36 + k * 8, 11 + k * 3, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (e.kind === 'lightning_strike') {
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = effectAlpha * (Math.max(0, 1 - k * 1.4));
+      const path = [
+        [e.x - 65, -30], [e.x + 30, e.y * 0.18], [e.x - 25, e.y * 0.35],
+        [e.x + 35, e.y * 0.52], [e.x - 18, e.y * 0.72], [e.x + 14, e.y * 0.87], [e.x, e.y],
+      ];
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      for (const [width, color, blur] of [[30, '#6bc5ff', 24], [13, '#d5f3ff', 12], [5, '#ffffff', 0]]) {
+        ctx.beginPath();
+        ctx.moveTo(...path[0]);
+        for (const point of path.slice(1)) ctx.lineTo(...point);
+        ctx.lineWidth = width;
+        ctx.strokeStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = blur;
+        ctx.stroke();
+      }
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#d7f6ff';
+      ctx.beginPath();
+      ctx.ellipse(e.x, e.y, 36 + k * 45, 13 + k * 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (e.kind === 'diora_sheet' || e.kind === 'diora_orb' || e.kind === 'diora_projectile') {
+      this.drawDioraSheet(ctx, e, k);
+    } else if (e.kind === 'kaida_sheet') {
+      this.drawKaidaSheet(ctx, e, k);
+    } else if (e.kind === 'spark') {
+      e.x += e.vx * step;
+      e.y += e.vy * step;
+      e.vy += 0.28 * step;
+      e.vx *= 0.98;
+      ctx.globalAlpha = effectAlpha * (1 - k);
+      ctx.fillStyle = e.color;
+      if (effectAlpha === 1 || (e.decorationIndex ?? 0) % 2 === 0) ctx.fillRect(e.x, e.y, e.size, e.size);
+    } else if (e.kind === 'diora_sparks' || e.kind === 'kaida_sparks' || e.kind === 'cleo_sparks' || e.kind === 'viking_sparks') {
+      // Baklanges ordning bevarar samma lagerordning som de tidigare
+      // separata spark-objekten, eftersom effects-listan ritas baklanges.
+      for (let particle = e.particles.length - 1; particle >= 0; particle--) {
+        const spark = e.particles[particle];
+        const sparkProgress = (t - spark.born) / spark.life;
+        if (sparkProgress < 0 || sparkProgress >= 1) continue;
+        spark.x += spark.vx * step;
+        spark.y += spark.vy * step;
+        spark.vy += 0.28 * step;
+        spark.vx *= 0.98;
+        // Keep simulating omitted particles so a perspective/side change can
+        // restore them in the right place without flicker or frozen trails.
+        if (effectAlpha < 1 && particle % 2 === 1) continue;
+        ctx.globalAlpha = effectAlpha * (1 - sparkProgress);
+        ctx.fillStyle = spark.color;
+        ctx.fillRect(spark.x, spark.y, spark.size, spark.size);
+      }
+    } else if (e.kind === 'ring') {
+      ctx.globalAlpha = effectAlpha * ((1 - k) * 0.9);
+      ctx.strokeStyle = e.color;
+      ctx.lineWidth = 3 * (1 - k) + 1;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.r0 + (e.r1 - e.r0) * easeOut(k), 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (e.kind === 'diora_panacea_impact') {
+      const burst = easeOut(k);
+      ctx.translate(e.x, e.y);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.lineCap = 'round';
+      for (let ray = 0; ray < 10; ray++) {
+        const angle = ray * Math.PI / 5 + (e.start ? 0 : Math.PI / 10);
+        const inner = 8 + burst * 10;
+        const outer = 20 + burst * (e.start ? 51 : 64) + (ray % 2) * 10;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
+        ctx.lineTo(Math.cos(angle) * outer, Math.sin(angle) * outer);
+        strokeDioraGlow(
+          ctx,
+          ray % 3 === 0 ? DIORA_FX.lifeCore : e.color,
+          (1 - k) * (ray % 2 ? 0.58 : 0.9),
+          (ray % 2 ? 3 : 5) * (1 - k) + 1,
+          10,
+        );
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, 12 + burst * (e.start ? 44 : 55), 0, Math.PI * 2);
+      strokeDioraGlow(ctx, DIORA_FX.lifeCore, (1 - k) * 0.75, 3 * (1 - k) + 1, 10);
+    } else if (e.kind === 'blink_line') {
+      ctx.globalAlpha = effectAlpha * ((1 - k) * 0.55);
+      ctx.strokeStyle = e.color;
+      ctx.lineWidth = 5 * (1 - k) + 1;
+      ctx.lineCap = 'round';
+      ctx.setLineDash([10, 12]);
+      ctx.lineDashOffset = -k * 40;
+      ctx.beginPath();
+      ctx.moveTo(e.x, e.y);
+      ctx.lineTo(e.tx, e.ty);
+      ctx.stroke();
+    } else if (e.kind === 'swing') {
+      ctx.globalAlpha = effectAlpha * ((1 - k) * 0.85);
+      ctx.strokeStyle = e.color;
+      ctx.lineWidth = 7 * (1 - k) + 2;
+      ctx.lineCap = 'round';
+      const a0 = e.f > 0 ? -0.9 : Math.PI + 0.9;
+      const a1 = e.f > 0 ? 0.9 : Math.PI - 0.9;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, 34 + k * 12, a0, a1, e.f < 0);
+      ctx.stroke();
+    } else if (e.kind === 'uppercut_swoosh') {
+      const lift = easeOut(k);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = effectAlpha * ((1 - k) * 0.96);
+      ctx.strokeStyle = CLEO_FX.ivory;
+      ctx.shadowColor = CLEO_FX.gold;
+      ctx.shadowBlur = 16;
+      ctx.lineWidth = 10 * (1 - k) + 2;
+      ctx.lineCap = 'round';
+      const x = e.x + e.f * 22;
+      const y = e.y + 12 - lift * 32;
+      const start = e.f > 0 ? 0.1 : Math.PI - 0.1;
+      const end = e.f > 0 ? -2.05 : Math.PI + 2.05;
+      ctx.beginPath();
+      ctx.arc(x, y, 23 + lift * 18, start, end, e.f < 0);
+      ctx.stroke();
+      ctx.globalAlpha *= 0.58;
+      ctx.strokeStyle = CLEO_FX.rose;
+      ctx.lineWidth = 17 * (1 - k) + 3;
+      ctx.beginPath();
+      ctx.arc(x, y + 3, 20 + lift * 22, start + e.f * 0.12, end + e.f * 0.15, e.f < 0);
+      ctx.stroke();
+    } else if (e.kind === 'cleo_melee_impact') {
+      const burst = easeOut(k);
+      const kick = !!e.kick;
+      ctx.translate(e.x, e.y);
+      ctx.scale(e.f || 1, 1);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.lineCap = 'round';
+      ctx.shadowColor = kick ? CLEO_FX.rose : CLEO_FX.gold;
+      ctx.shadowBlur = 12;
+      for (let ray = 0; ray < (kick ? 7 : 5); ray++) {
+        const a = (ray - (kick ? 3 : 2)) * (kick ? 0.25 : 0.32);
+        const r0 = 5 + burst * 7;
+        const r1 = 22 + burst * (kick ? 42 : 31) + (ray % 2) * 7;
+        ctx.globalAlpha = effectAlpha * ((1 - k) * (0.9 - Math.abs(a) * 0.35));
+        ctx.strokeStyle = ray % 2 ? CLEO_FX.rose : CLEO_FX.ivory;
+        ctx.lineWidth = (kick ? 6 : 5) * (1 - k) + 1;
+        strokeLine(ctx, Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * r1, Math.sin(a) * r1);
+      }
+      ctx.globalAlpha = effectAlpha * ((1 - k) * 0.7);
+      ctx.strokeStyle = CLEO_FX.gold;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(8 + burst * 18, 0, 10 + burst * 14, 22 + burst * 12, 0, -1.08, 1.08);
+      ctx.stroke();
+    } else if (e.kind === 'cleo_lotus_impact') {
+      const open = easeOut(k);
+      ctx.translate(e.x, e.y);
+      ctx.scale(e.f || 1, 1);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.shadowColor = CLEO_FX.rose;
+      ctx.shadowBlur = 12;
+      ctx.strokeStyle = CLEO_FX.gold;
+      ctx.lineWidth = 3.5 * (1 - k) + 1;
+      for (let petal = 0; petal < 7; petal++) {
+        const a = -Math.PI / 2 + (petal - 3) * 0.22;
+        const len = 16 + open * (25 + (3 - Math.abs(petal - 3)) * 5);
+        ctx.save();
+        ctx.rotate(a);
+        ctx.globalAlpha = effectAlpha * ((1 - k) * (0.82 - Math.abs(petal - 3) * 0.07));
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(8, -len * 0.55, 0, -len);
+        ctx.quadraticCurveTo(-8, -len * 0.55, 0, 0);
+        ctx.stroke();
+        ctx.restore();
+      }
+    } else if (e.kind === 'solar_seal') {
+      const open = easeOut(k);
+      const strength = clamp(e.s ?? 0.35, 0, 1);
+      ctx.translate(e.x, e.y);
+      ctx.rotate(-k * 0.9);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = effectAlpha * ((1 - k) * (0.68 + strength * 0.22));
+      const radius = 12 + open * (34 + strength * 14);
+      const sealSize = radius * 2.7;
+      ctx.drawImage(this.cleoSunCrownSprite(CLEO_FX.gold, 8), -sealSize / 2, -sealSize / 2, sealSize, sealSize);
+    } else if (e.kind === 'solar_burst') {
+      const open = easeOut(k);
+      const strength = clamp(e.s ?? 0, 0, 1);
+      ctx.translate(e.x, e.y);
+      ctx.rotate(k * 0.35);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = effectAlpha * (1 - k);
+      const burstRadius = 38 + open * (68 + strength * 55);
+      ctx.drawImage(this.cleoSolarBurstSprite(), -burstRadius, -burstRadius, burstRadius * 2, burstRadius * 2);
+    } else if (e.kind === 'sand_crown') {
+      const open = easeOut(k);
+      ctx.translate(e.x, e.y);
+      ctx.scale(e.f || 1, 1);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = effectAlpha * ((1 - k) * 0.78);
+      ctx.strokeStyle = CLEO_FX.gold;
+      ctx.shadowColor = CLEO_FX.rose;
+      ctx.shadowBlur = 9;
+      ctx.lineWidth = 2.4;
+      for (let arc = 0; arc < 3; arc++) {
+        ctx.beginPath();
+        ctx.ellipse(12 + open * (18 + arc * 11), 0, 10 + arc * 7, 22 + arc * 10, 0, -1.05, 1.05);
+        ctx.stroke();
+      }
+    } else if (e.kind === 'power_shield_burst') {
+      const open = easeOut(k);
+      ctx.translate(e.x, e.y);
+      ctx.rotate(k * 0.65);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.shadowColor = CLEO_FX.rose;
+      ctx.shadowBlur = 14;
+      const count = Math.max(1, e.c ?? 3);
+      for (let shield = 0; shield < count; shield++) {
+        const a = (shield / count) * Math.PI * 2;
+        const radius = 12 + open * 58;
+        ctx.save();
+        ctx.rotate(a);
+        ctx.translate(radius, 0);
+        ctx.rotate(Math.PI / 2);
+        ctx.globalAlpha = effectAlpha * ((1 - k) * 0.82);
+        ctx.strokeStyle = shield % 2 ? CLEO_FX.rose : CLEO_FX.gold;
+        ctx.lineWidth = 4 - k * 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -12);
+        ctx.lineTo(10, -5);
+        ctx.lineTo(8, 6);
+        ctx.quadraticCurveTo(0, 16, -8, 6);
+        ctx.lineTo(-10, -5);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+      }
+    } else if (e.kind === 'cleo_shield_impact') {
+      const crack = easeOut(k);
+      ctx.translate(e.x, e.y);
+      ctx.rotate(k * 0.5);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.shadowColor = CLEO_FX.gold;
+      ctx.shadowBlur = 11;
+      ctx.lineCap = 'round';
+      for (let shard = 0; shard < 8; shard++) {
+        const a = (shard / 8) * Math.PI * 2;
+        const r0 = 10 + crack * 12;
+        const r1 = 18 + crack * (25 + (shard % 3) * 7);
+        ctx.globalAlpha = effectAlpha * ((1 - k) * (0.86 - shard * 0.035));
+        ctx.strokeStyle = shard % 2 ? CLEO_FX.rose : CLEO_FX.ivory;
+        ctx.lineWidth = 3.5 - k * 2;
+        strokeLine(ctx, Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * r1, Math.sin(a) * r1);
+      }
+    } else if (e.kind === 'cleo_blink') {
+      const fade = (1 - k) * (1 - k);
+      const dx = e.tx - e.x;
+      const dy = e.ty - e.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = dx / len;
+      const ny = dy / len;
+      const px = -ny;
+      const py = nx;
+      ctx.globalCompositeOperation = 'screen';
+      ctx.lineCap = 'round';
+      ctx.shadowColor = CLEO_FX.rose;
+      ctx.shadowBlur = 12;
+      for (const side of [-1, 1]) {
+        ctx.globalAlpha = effectAlpha * (fade * 0.72);
+        ctx.strokeStyle = side > 0 ? CLEO_FX.gold : CLEO_FX.rose;
+        ctx.lineWidth = 5 - k * 3;
+        ctx.beginPath();
+        ctx.moveTo(e.x + px * side * 8, e.y + py * side * 8);
+        ctx.bezierCurveTo(
+          e.x + dx * 0.32 + px * side * 25,
+          e.y + dy * 0.32 + py * side * 25,
+          e.x + dx * 0.68 - px * side * 25,
+          e.y + dy * 0.68 - py * side * 25,
+          e.tx + px * side * 8,
+          e.ty + py * side * 8,
+        );
+        ctx.stroke();
+      }
+      for (const [gx, gy, direction] of [[e.x, e.y, -1], [e.tx, e.ty, 1]]) {
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.rotate(direction * k * 0.8);
+        ctx.globalAlpha = effectAlpha * (fade * 0.82);
+        ctx.strokeStyle = direction > 0 ? CLEO_FX.gold : CLEO_FX.rose;
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([6, 5]);
+        ctx.lineDashOffset = direction * k * 24;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 20 + k * 25, 33 + k * 12, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    } else if (e.kind === 'float') {
+      // Skadesiffror och liknande: stiger och tonar ut pa slutet.
+      ctx.globalAlpha = effectAlpha * (k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4);
+      ctx.font = `800 ${e.size}px "Segoe UI", system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 4;
+      ctx.lineJoin = 'round';
+      const fy = e.y - 30 * easeOut(k);
+      // Finishersiffran slar in for stor och krymper pa plats.
+      if (e.pop) {
+        const s = k < 0.14 ? 1.9 - 0.9 * easeOut(k / 0.14) : 1;
+        ctx.translate(e.x, fy);
+        ctx.scale(s, s);
+        ctx.translate(-e.x, -fy);
+        ctx.shadowColor = 'rgba(0,0,0,0.6)';
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 6;
+      }
+      ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+      ctx.strokeText(e.text, e.x, fy);
+      ctx.fillStyle = e.color;
+      ctx.fillText(e.text, e.x, fy);
+    } else if (e.kind === 'diora_flash' || e.kind === 'viking_flash') {
+      const kk = easeOut(k);
+      ctx.globalAlpha = effectAlpha * ((1 - k) * (1 - k) * 0.55);
+      const r = e.r * (0.35 + kk * 0.65);
+      const sprite = e.kind === 'viking_flash' ? this.vikingFlashSprite(e.color) : this.dioraFlashSprite(e.color);
+      ctx.drawImage(sprite, e.x - r, e.y - r, r * 2, r * 2);
+    } else if (e.kind === 'flash') {
+      // Kort ljusstot ur traffpunkten.
+      const kk = easeOut(k);
+      ctx.globalAlpha = effectAlpha * ((1 - k) * (1 - k) * 0.55);
+      const r = e.r * (0.35 + kk * 0.65);
+      const g = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, r);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.35, e.color);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, r, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (e.kind === 'streaks') {
+      // Fartstreck rakt ut fran smallen.
+      const kk = easeOut(k);
+      ctx.globalAlpha = effectAlpha * ((1 - k) * 0.8);
+      ctx.strokeStyle = e.color;
+      ctx.lineCap = 'round';
+      for (const l of e.lines) {
+        const r0 = l.r + kk * 130;
+        const r1 = r0 + l.len * (1 - k);
+        ctx.lineWidth = 4 * (1 - k) + 0.5;
+        strokeLine(ctx, e.x + Math.cos(l.a) * r0, e.y + Math.sin(l.a) * r0, e.x + Math.cos(l.a) * r1, e.y + Math.sin(l.a) * r1);
+      }
+    } else if (e.kind === 'axe_impact') {
+      const cut = easeOut(k);
+      ctx.translate(e.x, e.y);
+      ctx.scale(e.f || 1, 1);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = effectAlpha * ((1 - k) * 0.92);
+      ctx.strokeStyle = VIKING_MELEE_FX.axe.core;
+      ctx.shadowColor = VIKING_MELEE_FX.axe.glow;
+      ctx.shadowBlur = 12;
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 7 * (1 - k) + 1;
+      ctx.beginPath();
+      ctx.moveTo(-20 + cut * 8, -37 - cut * 8);
+      ctx.quadraticCurveTo(3, -8, 31 + cut * 18, 27 + cut * 8);
+      ctx.stroke();
+      ctx.globalAlpha *= 0.55;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-31, -28);
+      ctx.lineTo(38 + cut * 24, 35);
+      ctx.stroke();
+    } else if (e.kind === 'shield_impact') {
+      const slam = easeOut(k);
+      ctx.translate(e.x, e.y);
+      ctx.scale(e.f || 1, 1);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.lineCap = 'round';
+      ctx.shadowColor = VIKING_MELEE_FX.shield.glow;
+      ctx.shadowBlur = 11;
+      for (let wave = 0; wave < 3; wave++) {
+        ctx.globalAlpha = effectAlpha * ((1 - k) * (0.86 - wave * 0.2));
+        ctx.strokeStyle = wave === 0 ? VIKING_MELEE_FX.shield.impact : VIKING_MELEE_FX.shield.glow;
+        ctx.lineWidth = 5 - wave;
+        ctx.beginPath();
+        ctx.ellipse(8 + slam * (20 + wave * 8), 0, 10 + slam * (10 + wave * 5), 28 + wave * 8, 0, -1.15, 1.15);
+        ctx.stroke();
+      }
+    } else if (e.kind === 'harpoon_impact') {
+      const snap = easeOut(k);
+      ctx.translate(e.x, e.y);
+      ctx.rotate(k * Math.PI * 0.35);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.strokeStyle = HARPOON_FX.core;
+      ctx.shadowColor = HARPOON_FX.glow;
+      ctx.shadowBlur = 10;
+      ctx.lineCap = 'round';
+      for (let hook = 0; hook < 4; hook++) {
+        ctx.save();
+        ctx.rotate((hook * Math.PI) / 2);
+        ctx.globalAlpha = effectAlpha * ((1 - k) * (0.9 - hook * 0.08));
+        ctx.lineWidth = 4 - k * 2;
+        ctx.beginPath();
+        ctx.moveTo(7 + snap * 4, 0);
+        ctx.quadraticCurveTo(18 + snap * 13, -10, 27 + snap * 19, 2);
+        ctx.lineTo(21 + snap * 15, 8);
+        ctx.stroke();
+        ctx.restore();
+      }
+    } else if (e.kind === 'berserk_runes') {
+      const spread = easeOut(k);
+      ctx.translate(e.x, e.y);
+      ctx.rotate(k * 0.7);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = effectAlpha * ((1 - k) * 0.78);
+      ctx.strokeStyle = MUSHROOM_FX.hot;
+      ctx.shadowColor = MUSHROOM_FX.rage;
+      ctx.shadowBlur = 13;
+      ctx.lineWidth = 2.5;
+      const radius = 18 + spread * 54;
+      ctx.setLineDash([9, 8]);
+      ctx.lineDashOffset = -k * 54;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, radius, radius * 0.3, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      for (let rune = 0; rune < 6; rune++) {
+        const a = (rune / 6) * Math.PI * 2;
+        const x = Math.cos(a) * radius;
+        const y = Math.sin(a) * radius * 0.3;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(a);
+        ctx.strokeStyle = rune % 2 ? MUSHROOM_FX.core : MUSHROOM_FX.hot;
+        ctx.beginPath();
+        ctx.moveTo(-4, -5);
+        ctx.lineTo(4, 0);
+        ctx.lineTo(-4, 5);
+        ctx.stroke();
+        ctx.restore();
+      }
+    } else if (e.kind === 'box') {
+      ctx.globalAlpha = effectAlpha * ((1 - k) * 0.9);
+      ctx.strokeStyle = e.color;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(e.x, e.y, e.w, e.h);
+    } else if (e.kind === 'trail') {
+      ctx.globalAlpha = effectAlpha * ((1 - k) * 0.5);
+      ctx.fillStyle = e.color;
+      for (let s = 1; s <= 4; s++) {
+        ctx.globalAlpha = effectAlpha * (((1 - k) * 0.4) / s);
+        roundRect(ctx, e.x - e.f * s * 13 - PLAYER.w / 2, e.y - PLAYER.h / 2, PLAYER.w, PLAYER.h, 6);
+        ctx.fill();
+      }
+    } else if (e.kind === 'mushroom') {
+      // Sjalva svampen stiger ur figuren nar den stoppas i munnen.
+      const size = 46 + 22 * easeOut(k);
+      ctx.globalAlpha = effectAlpha * (k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45);
+      const my = e.y - 46 * easeOut(k);
+      if (this.mushroom) {
+        ctx.drawImage(this.mushroom, e.x - size / 2, my - size / 2, size, size);
+      } else {
+        ctx.fillStyle = '#ff3c28';
+        ctx.beginPath();
+        ctx.arc(e.x, my, size * 0.32, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = '#f3e3bd';
+        ctx.fillRect(e.x - size * 0.12, my, size * 0.24, size * 0.26);
+      }
+    } else if (e.kind === 'sand_blast') {
+      this.drawSandBlastEffect(ctx, e, k);
+    } else if (e.kind === 'ice_spikes') {
+      this.drawIceSpikesEffect(ctx, e);
+    } else if (e.kind === 'stun') {
+      const spin = performance.now() / 140;
+      ctx.globalAlpha = effectAlpha * (1 - k * 0.35);
+      ctx.fillStyle = e.color;
+      ctx.strokeStyle = 'rgba(0,0,0,0.65)';
+      ctx.lineWidth = 2;
+      for (let s = 0; s < 3; s++) {
+        const a = spin + (s * Math.PI * 2) / 3;
+        const x = e.x + Math.cos(a) * 14;
+        const y = e.y + Math.sin(a) * 5 - k * 10;
+        ctx.beginPath();
+        ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fill();
+      }
+    }
+    ctx.restore();
   }
 
   drawSandBlastEffect(ctx, e, k) {

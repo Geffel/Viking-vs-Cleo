@@ -50,6 +50,7 @@ const browserTests = [
   ['browser-camera', 'test/browser-camera.mjs'],
   ['browser-sakura-weather', 'test/browser-sakura-weather.mjs'],
   ['browser-powerup-render', 'test/browser-powerup-render.mjs'],
+  ['browser-combat-visibility', 'test/browser-combat-visibility.mjs'],
   ['browser-cleo-render', 'test/browser-cleo-render.mjs'],
   ['browser-diora-assets', 'test/browser-diora-assets.mjs'],
   ['ko-assets', 'test/ko-assets.mjs'],
