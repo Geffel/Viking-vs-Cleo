@@ -10302,7 +10302,7 @@
           "label": "cast",
           "at": 0,
           "frames": 2,
-          "sha256": "ddcff4fa759705a7e20689e8c0d32d37826b2c1ffa50623a74c2278bc5965452",
+          "sha256": "897a78262a98d240962725e2ecd16ff97a1be95a49e14e769df85e72d525027c",
           "players": [
             {
               "i": 1,
@@ -10335,7 +10335,7 @@
               "lowHp": false,
               "targetId": 2,
               "hostile": false,
-              "durationMs": 5000
+              "durationMs": 3000
             }
           ],
           "fx": [
@@ -10347,11 +10347,11 @@
           "label": "100ms",
           "at": 100,
           "frames": 7,
-          "sha256": "70f36582213cfb25913a7fe0984bde00cc2862b78be615254c9c832ee6ee3edf",
+          "sha256": "3efb4265124ba455f4d142bb1d2dec111b5603d661c2a2fd742abb02564548f4",
           "players": [
             {
               "i": 1,
-              "dp": 0.02,
+              "dp": 0.03333333333333333,
               "cd": {"a5":59900}
             },
             {"i":2},
@@ -10370,14 +10370,14 @@
           "label": "1600ms",
           "at": 1600,
           "frames": 91,
-          "sha256": "5988ee0860a37cca7eecaa0ba833720106f84da01b7e102b32d463496a49bd4c",
+          "sha256": "4c7889c889cf7bc822a79f71009ec52419296c416dc9f84b635c677a4a907073",
           "players": [
             {
               "i": 1,
-              "dp": 0.32,
+              "dp": 0.5333333333333333,
               "cd": {"a5":58400}
             },
-            {"i":2,"hp":160},
+            {"i":2,"hp":190},
             {"i":3}
           ],
           "stats": [
@@ -10387,8 +10387,11 @@
           ],
           "events": [],
           "fx": [
-            {"at":500,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"},
-            {"at":933.3333333333334,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":30,"abilityId":"panacea","team":"diora"}
+            {"at":300,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"},
+            {"at":733.3333333333334,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
+            {"at":900,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"},
+            {"at":1333.3333333333335,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
+            {"at":1500,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"}
           ],
           "feed": []
         },
@@ -10396,7 +10399,7 @@
           "label": "5200ms",
           "at": 5200,
           "frames": 217,
-          "sha256": "809162d91b356a45bf95c39480bcf8c33d0af72bf50c798af8e56725bf48764d",
+          "sha256": "e8ea3bdd19286c762478cb65fccdf9931975f628e5c4d30a7149ed5b31e27684",
           "players": [
             {
               "i": 1,
@@ -10404,7 +10407,7 @@
               "dpt": 0,
               "cd": {"a5":54800}
             },
-            {"i":2,"hp":250},
+            {"i":2,"hp":280},
             {"i":3}
           ],
           "stats": [
@@ -10414,13 +10417,12 @@
           ],
           "events": [],
           "fx": [
-            {"at":1800,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"},
-            {"at":2233.3333333333335,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
-            {"at":3100,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"},
-            {"at":3533.3333333333335,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
-            {"at":4400,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"},
-            {"at":4833.333333333334,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
-            {"at":5000,"k":"diora_panacea_end","id":1,"x":415,"y":678,"interrupted":false,"team":"diora"}
+            {"at":1933.3333333333335,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
+            {"at":2100,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"},
+            {"at":2533.3333333333335,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
+            {"at":2700,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"},
+            {"at":3000,"k":"diora_panacea_end","id":1,"x":415,"y":678,"interrupted":false,"team":"diora"},
+            {"at":3133.3333333333335,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":30,"abilityId":"panacea","team":"diora"}
           ],
           "feed": []
         }
@@ -10433,7 +10435,7 @@
           "label": "cast",
           "at": 0,
           "frames": 2,
-          "sha256": "f092d5991eee16d3efd2584c8a3988c27e48b0388cc198087bf400ce0f4827db",
+          "sha256": "0edfa685545a2350b7d66f220ba0b9da3d03fe8737be22f5ae6f70fa243095aa",
           "players": [
             {
               "i": 1,
@@ -10466,7 +10468,7 @@
               "lowHp": false,
               "targetId": 2,
               "hostile": false,
-              "durationMs": 5000
+              "durationMs": 3000
             }
           ],
           "fx": [
@@ -10478,11 +10480,11 @@
           "label": "100ms",
           "at": 100,
           "frames": 7,
-          "sha256": "7bde6cbfb8ca0ad8b20fd136624e0408245cd491f55ce2a8ab23abd01dbfbc43",
+          "sha256": "d33c00d9dff6e5a3017f19e5ff715d1a00b44f350d2df80d4772532b6f63cce2",
           "players": [
             {
               "i": 1,
-              "dp": 0.02,
+              "dp": 0.03333333333333333,
               "cd": {"a5":59900}
             },
             {"i":2},
@@ -10501,14 +10503,14 @@
           "label": "1600ms",
           "at": 1600,
           "frames": 91,
-          "sha256": "fb2bfdf36d6679fe447bf3cefc0c7094bec5da084e3f96ad609a2a3df7351b07",
+          "sha256": "15772104c4297a32d7120127f93a85642ef9799370691e1f9b1819386e4f463c",
           "players": [
             {
               "i": 1,
-              "dp": 0.32,
+              "dp": 0.5333333333333333,
               "cd": {"a5":58400}
             },
-            {"i":2,"hp":160},
+            {"i":2,"hp":190},
             {"i":3}
           ],
           "stats": [
@@ -10518,8 +10520,11 @@
           ],
           "events": [],
           "fx": [
-            {"at":500,"k":"diora_panacea_orb","id":1,"target":2,"x":1083,"y":658,"tx":1065,"ty":678,"hostile":false,"team":"diora"},
-            {"at":933.3333333333334,"k":"diora_heal","id":2,"by":1,"x":1065,"y":678,"amount":30,"abilityId":"panacea","team":"diora"}
+            {"at":300,"k":"diora_panacea_orb","id":1,"target":2,"x":1083,"y":658,"tx":1065,"ty":678,"hostile":false,"team":"diora"},
+            {"at":733.3333333333334,"k":"diora_heal","id":2,"by":1,"x":1065,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
+            {"at":900,"k":"diora_panacea_orb","id":1,"target":2,"x":1083,"y":658,"tx":1065,"ty":678,"hostile":false,"team":"diora"},
+            {"at":1333.3333333333335,"k":"diora_heal","id":2,"by":1,"x":1065,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
+            {"at":1500,"k":"diora_panacea_orb","id":1,"target":2,"x":1083,"y":658,"tx":1065,"ty":678,"hostile":false,"team":"diora"}
           ],
           "feed": []
         },
@@ -10527,7 +10532,7 @@
           "label": "5200ms",
           "at": 5200,
           "frames": 217,
-          "sha256": "87d3785663e1d2dd162a21213a6988757752f22188cbe0e24d606135a31efc5b",
+          "sha256": "f3075e57be0c613edd79f7b1e8d13a4f9d7c041ecc4c147cbe8b89081366aafe",
           "players": [
             {
               "i": 1,
@@ -10535,7 +10540,7 @@
               "dpt": 0,
               "cd": {"a5":54800}
             },
-            {"i":2,"hp":250},
+            {"i":2,"hp":280},
             {"i":3}
           ],
           "stats": [
@@ -10545,13 +10550,12 @@
           ],
           "events": [],
           "fx": [
-            {"at":1800,"k":"diora_panacea_orb","id":1,"target":2,"x":1083,"y":658,"tx":1065,"ty":678,"hostile":false,"team":"diora"},
-            {"at":2233.3333333333335,"k":"diora_heal","id":2,"by":1,"x":1065,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
-            {"at":3100,"k":"diora_panacea_orb","id":1,"target":2,"x":1083,"y":658,"tx":1065,"ty":678,"hostile":false,"team":"diora"},
-            {"at":3533.3333333333335,"k":"diora_heal","id":2,"by":1,"x":1065,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
-            {"at":4400,"k":"diora_panacea_orb","id":1,"target":2,"x":1083,"y":658,"tx":1065,"ty":678,"hostile":false,"team":"diora"},
-            {"at":4833.333333333334,"k":"diora_heal","id":2,"by":1,"x":1065,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
-            {"at":5000,"k":"diora_panacea_end","id":1,"x":1115,"y":678,"interrupted":false,"team":"diora"}
+            {"at":1933.3333333333335,"k":"diora_heal","id":2,"by":1,"x":1065,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
+            {"at":2100,"k":"diora_panacea_orb","id":1,"target":2,"x":1083,"y":658,"tx":1065,"ty":678,"hostile":false,"team":"diora"},
+            {"at":2533.3333333333335,"k":"diora_heal","id":2,"by":1,"x":1065,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
+            {"at":2700,"k":"diora_panacea_orb","id":1,"target":2,"x":1083,"y":658,"tx":1065,"ty":678,"hostile":false,"team":"diora"},
+            {"at":3000,"k":"diora_panacea_end","id":1,"x":1115,"y":678,"interrupted":false,"team":"diora"},
+            {"at":3133.3333333333335,"k":"diora_heal","id":2,"by":1,"x":1065,"y":678,"amount":30,"abilityId":"panacea","team":"diora"}
           ],
           "feed": []
         }
@@ -10564,7 +10568,7 @@
           "label": "cast",
           "at": 0,
           "frames": 2,
-          "sha256": "84735d2325b0728db7df57abdcefdf077cc5115f3bc7a40326570e14609aa2c5",
+          "sha256": "58f41fc13e45b321d177bad763bf88973f4367c78c93d696b4c15acd927c92ce",
           "players": [
             {
               "i": 1,
@@ -10597,7 +10601,7 @@
               "lowHp": false,
               "targetId": 2,
               "hostile": true,
-              "durationMs": 5000
+              "durationMs": 3000
             }
           ],
           "fx": [
@@ -10609,11 +10613,11 @@
           "label": "100ms",
           "at": 100,
           "frames": 7,
-          "sha256": "b6fc98d70d88d19260ac5d363a338ae7c5727dcc12a0f4c72695fb1c8d2dbd63",
+          "sha256": "94bee223ddd7b945305aa8504912ab8c66646d9b0bf1659f6781f159cd670b01",
           "players": [
             {
               "i": 1,
-              "dp": 0.02,
+              "dp": 0.03333333333333333,
               "cd": {"a5":59900}
             },
             {"i":2},
@@ -10632,26 +10636,26 @@
           "label": "1600ms",
           "at": 1600,
           "frames": 91,
-          "sha256": "2e57f63682b86a04c9455aaabe0e6b99e49ce8b67da6d140c7a5f2caeedcbaad",
+          "sha256": "3f836d3af34c6486f4382aa17c33c54b9bef361a345a29ed9f9df6f4d06299ba",
           "players": [
             {
               "i": 1,
-              "dp": 0.32,
+              "dp": 0.5333333333333333,
               "cd": {"a5":58400}
             },
-            {"i":2,"hp":82},
+            {"i":2,"hp":50},
             {"i":3}
           ],
           "stats": [
-            {"id":1,"hits":1,"critHits":1,"backstabHits":1,"damageDealt":48,"firstDamageAt":100933.33333333333,"quickDamageHits":1},
-            {"id":2,"damageTaken":48},
+            {"id":1,"hits":2,"critHits":1,"backstabHits":2,"damageDealt":80,"firstDamageAt":100733.33333333333,"quickDamageHits":2},
+            {"id":2,"damageTaken":80},
             {"id":3}
           ],
           "events": [
             {
-              "at": 933.3333333333334,
+              "at": 733.3333333333334,
               "k": "hit",
-              "t": 100933.33333333333,
+              "t": 100733.33333333333,
               "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
               "target": {"playerId":2,"profileId":0,"team":"kaida","battleTeam":"cleo","name":"Ally"},
               "cause": "panacea",
@@ -10683,41 +10687,11 @@
               "fullCharge": false,
               "comboId": null,
               "comboName": null
-            }
-          ],
-          "fx": [
-            {"at":500,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":true,"team":"diora"},
-            {"at":933.3333333333334,"k":"hit","id":2,"by":1,"x":465,"y":678,"f":1,"team":"diora","dmg":48,"cr":1,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
-          ],
-          "feed": []
-        },
-        {
-          "label": "5200ms",
-          "at": 5200,
-          "frames": 217,
-          "sha256": "e2055df73370932178c43fc5bc1b9621be27101b8e018df9e85995d4e572c664",
-          "players": [
-            {
-              "i": 1,
-              "dt": 3,
-              "dp": 0,
-              "dpt": 0,
-              "k": 1,
-              "cd": {"a5":54800}
             },
-            {"i":2,"hp":0,"d":1,"de":1,"rs":2633.3333333333285},
-            {"i":3,"dt":1}
-          ],
-          "stats": [
-            {"id":1,"kills":1,"hits":4,"critHits":2,"backstabHits":4,"damageDealt":130,"quickDamageHits":4},
-            {"id":2,"deaths":1,"damageTaken":130},
-            {"id":3}
-          ],
-          "events": [
             {
-              "at": 2233.3333333333335,
+              "at": 1333.3333333333335,
               "k": "hit",
-              "t": 102233.33333333333,
+              "t": 101333.33333333333,
               "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
               "target": {"playerId":2,"profileId":0,"team":"kaida","battleTeam":"cleo","name":"Ally"},
               "cause": "panacea",
@@ -10749,11 +10723,44 @@
               "fullCharge": false,
               "comboId": null,
               "comboName": null
-            },
+            }
+          ],
+          "fx": [
+            {"at":300,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":true,"team":"diora"},
+            {"at":733.3333333333334,"k":"hit","id":2,"by":1,"x":465,"y":678,"f":1,"team":"diora","dmg":48,"cr":1,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":900,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":true,"team":"diora"},
+            {"at":1333.3333333333335,"k":"hit","id":2,"by":1,"x":465,"y":678,"f":1,"team":"diora","dmg":32,"cr":0,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":1500,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":true,"team":"diora"}
+          ],
+          "feed": []
+        },
+        {
+          "label": "5200ms",
+          "at": 5200,
+          "frames": 217,
+          "sha256": "fa42d3c7d7a38f982be18fb729188494010608a348259152788f790768cf7720",
+          "players": [
             {
-              "at": 3533.3333333333335,
+              "i": 1,
+              "dt": 3,
+              "dp": 0,
+              "dpt": 0,
+              "k": 1,
+              "cd": {"a5":54800}
+            },
+            {"i":2,"hp":0,"d":1,"de":1,"rs":333.3333333333285},
+            {"i":3,"dt":1}
+          ],
+          "stats": [
+            {"id":1,"kills":1,"hits":4,"critHits":2,"backstabHits":4,"damageDealt":130,"quickDamageHits":4},
+            {"id":2,"deaths":1,"damageTaken":130},
+            {"id":3}
+          ],
+          "events": [
+            {
+              "at": 1933.3333333333335,
               "k": "hit",
-              "t": 103533.33333333333,
+              "t": 101933.33333333333,
               "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
               "target": {"playerId":2,"profileId":0,"team":"kaida","battleTeam":"cleo","name":"Ally"},
               "cause": "panacea",
@@ -10787,9 +10794,9 @@
               "comboName": null
             },
             {
-              "at": 4833.333333333334,
+              "at": 2533.3333333333335,
               "k": "hit",
-              "t": 104833.33333333333,
+              "t": 102533.33333333333,
               "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
               "target": {"playerId":2,"profileId":0,"team":"kaida","battleTeam":"cleo","name":"Ally"},
               "cause": "panacea",
@@ -10823,9 +10830,9 @@
               "comboName": null
             },
             {
-              "at": 4833.333333333334,
+              "at": 2533.3333333333335,
               "k": "kill",
-              "t": 104833.33333333333,
+              "t": 102533.33333333333,
               "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
               "victim": {"playerId":2,"profileId":0,"team":"kaida","battleTeam":"cleo","name":"Ally"},
               "credited": true,
@@ -10847,17 +10854,14 @@
             }
           ],
           "fx": [
-            {"at":1800,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":true,"team":"diora"},
-            {"at":2233.3333333333335,"k":"hit","id":2,"by":1,"x":465,"y":678,"f":1,"team":"diora","dmg":32,"cr":0,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
-            {"at":3100,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":true,"team":"diora"},
-            {"at":3533.3333333333335,"k":"hit","id":2,"by":1,"x":465,"y":678,"f":1,"team":"diora","dmg":48,"cr":1,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
-            {"at":4400,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":true,"team":"diora"},
-            {"at":4833.333333333334,"k":"hit","id":2,"by":1,"x":465,"y":678,"f":1,"team":"diora","dmg":32,"cr":0,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
-            {"at":4833.333333333334,"k":"death","id":2,"x":465,"y":678,"team":"kaida"},
-            {"at":4850,"k":"diora_panacea_end","id":1,"x":415,"y":678,"interrupted":true,"team":"diora"}
+            {"at":1933.3333333333335,"k":"hit","id":2,"by":1,"x":465,"y":678,"f":1,"team":"diora","dmg":48,"cr":1,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":2100,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":true,"team":"diora"},
+            {"at":2533.3333333333335,"k":"hit","id":2,"by":1,"x":465,"y":678,"f":1,"team":"diora","dmg":32,"cr":0,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":2533.3333333333335,"k":"death","id":2,"x":465,"y":678,"team":"kaida"},
+            {"at":2550,"k":"diora_panacea_end","id":1,"x":415,"y":678,"interrupted":true,"team":"diora"}
           ],
           "feed": [
-            {"at":4833.333333333334,"killer":"Actor","killerTeam":"diora","killerProfileId":0,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"victim":"Ally","victimTeam":"kaida","victimProfileId":0}
+            {"at":2533.3333333333335,"killer":"Actor","killerTeam":"diora","killerProfileId":0,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"victim":"Ally","victimTeam":"kaida","victimProfileId":0}
           ]
         }
       ]
@@ -19347,7 +19351,7 @@
           "label": "cast",
           "at": 0,
           "frames": 1,
-          "sha256": "e2a48778eb50bc8176583ab5d164c9f5ee534e5dbe7b300657613e466ac2099a",
+          "sha256": "e801efdc1298d497db50fd2e9ae3123f2bfe7cb927648e90995524fe3fefda2c",
           "players": [
             {
               "i": 1,
@@ -19380,7 +19384,7 @@
               "lowHp": false,
               "targetId": 3,
               "hostile": true,
-              "durationMs": 5000
+              "durationMs": 3000
             }
           ],
           "fx": [
@@ -19392,11 +19396,11 @@
           "label": "impact",
           "at": 300,
           "frames": 19,
-          "sha256": "b3766f5e170778346e8bd49db2f2dc8a6852c7bfeb84fe052dd83d87803c5cf6",
+          "sha256": "66eb7f5d86db8d9b9c60695d35a9a583916de1a5d2bd3e1d066b2066bfbed0f8",
           "players": [
             {
               "i": 1,
-              "dp": 0.06,
+              "dp": 0.1,
               "cd": {"a5":59700}
             },
             {"i":2},
@@ -19411,14 +19415,16 @@
             {"id":3}
           ],
           "events": [],
-          "fx": [],
+          "fx": [
+            {"at":300,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"}
+          ],
           "feed": []
         },
         {
           "label": "finished",
           "at": 5500,
           "frames": 313,
-          "sha256": "e60d8db43bb2f0ca41c076c7bdc7f57e4841920ddf73e90643274878f1e63e0c",
+          "sha256": "e8d659e4542976656b157d33fa561aad5be28ded4d73be99a06e9a0eb83275a7",
           "players": [
             {
               "i": 1,
@@ -19429,21 +19435,21 @@
             {"i":2},
             {
               "i": 3,
-              "hp": 268,
+              "hp": 247,
               "ps": 0,
               "cd": {"a3":54500}
             }
           ],
           "stats": [
-            {"id":1,"hits":1,"critHits":1,"damageDealt":32,"firstDamageAt":104833.33333333333,"quickDamageHits":1},
+            {"id":1,"hits":2,"critHits":1,"damageDealt":53,"firstDamageAt":102533.33333333333,"quickDamageHits":2},
             {"id":2},
-            {"id":3,"damageTaken":32}
+            {"id":3,"damageTaken":53}
           ],
           "events": [
             {
-              "at": 933.3333333333334,
+              "at": 733.3333333333334,
               "k": "shield_block",
-              "t": 100933.33333333333,
+              "t": 100733.33333333333,
               "player": {"playerId":3,"profileId":0,"team":"cleo","battleTeam":"viking","name":"Enemy"},
               "source": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
               "cause": "panacea",
@@ -19453,9 +19459,9 @@
               "left": 2
             },
             {
-              "at": 2233.3333333333335,
+              "at": 1333.3333333333335,
               "k": "shield_block",
-              "t": 102233.33333333333,
+              "t": 101333.33333333333,
               "player": {"playerId":3,"profileId":0,"team":"cleo","battleTeam":"viking","name":"Enemy"},
               "source": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
               "cause": "panacea",
@@ -19465,9 +19471,9 @@
               "left": 1
             },
             {
-              "at": 3533.3333333333335,
+              "at": 1933.3333333333335,
               "k": "shield_block",
-              "t": 103533.33333333333,
+              "t": 101933.33333333333,
               "player": {"playerId":3,"profileId":0,"team":"cleo","battleTeam":"viking","name":"Enemy"},
               "source": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
               "cause": "panacea",
@@ -19477,9 +19483,9 @@
               "left": 0
             },
             {
-              "at": 4833.333333333334,
+              "at": 2533.3333333333335,
               "k": "hit",
-              "t": 104833.33333333333,
+              "t": 102533.33333333333,
               "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
               "target": {"playerId":3,"profileId":0,"team":"cleo","battleTeam":"viking","name":"Enemy"},
               "cause": "panacea",
@@ -19511,18 +19517,55 @@
               "fullCharge": false,
               "comboId": null,
               "comboName": null
+            },
+            {
+              "at": 3133.3333333333335,
+              "k": "hit",
+              "t": 103133.33333333333,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"cleo","battleTeam":"viking","name":"Enemy"},
+              "cause": "panacea",
+              "abilityId": "panacea",
+              "meleeSlot": null,
+              "amount": 21,
+              "actualDamage": 21,
+              "hpBefore": 268,
+              "hpAfter": 247,
+              "killed": false,
+              "crit": false,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
             }
           ],
           "fx": [
-            {"at":500,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
-            {"at":933.3333333333334,"k":"power_shield_hit","id":3,"x":475,"y":678,"team":"cleo","left":2},
-            {"at":1800,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
-            {"at":2233.3333333333335,"k":"power_shield_hit","id":3,"x":475,"y":678,"team":"cleo","left":1},
-            {"at":3100,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
-            {"at":3533.3333333333335,"k":"power_shield_hit","id":3,"x":475,"y":678,"team":"cleo","left":0},
-            {"at":4400,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
-            {"at":4833.333333333334,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":32,"cr":1,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
-            {"at":5000,"k":"diora_panacea_end","id":1,"x":415,"y":678,"interrupted":false,"team":"diora"}
+            {"at":733.3333333333334,"k":"power_shield_hit","id":3,"x":475,"y":678,"team":"cleo","left":2},
+            {"at":900,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
+            {"at":1333.3333333333335,"k":"power_shield_hit","id":3,"x":475,"y":678,"team":"cleo","left":1},
+            {"at":1500,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
+            {"at":1933.3333333333335,"k":"power_shield_hit","id":3,"x":475,"y":678,"team":"cleo","left":0},
+            {"at":2100,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
+            {"at":2533.3333333333335,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":32,"cr":1,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":2700,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
+            {"at":3000,"k":"diora_panacea_end","id":1,"x":415,"y":678,"interrupted":false,"team":"diora"},
+            {"at":3133.3333333333335,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":21,"cr":0,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
           ],
           "feed": []
         }
@@ -19575,7 +19618,7 @@
           "label": "cast",
           "at": 0,
           "frames": 1,
-          "sha256": "05b945e2fd8fe9eb8c9849d6d09d519f29d72a70fa61035d00ef7cc817b2b3b7",
+          "sha256": "536ff3daa7523f389ba53cc8f219a5bba8490245539ab4a2b210a55eefceb2a9",
           "players": [
             {
               "i": 1,
@@ -19608,7 +19651,7 @@
               "lowHp": false,
               "targetId": 3,
               "hostile": true,
-              "durationMs": 5000
+              "durationMs": 3000
             }
           ],
           "fx": [
@@ -19620,11 +19663,11 @@
           "label": "impact",
           "at": 300,
           "frames": 19,
-          "sha256": "3ad331ee05ba8e704ef51b54d2bf8e1fed8f04c19b1078ff5a2ab67e35d3287e",
+          "sha256": "fb1bc9fccde0875ffa2c7cedd319d284fd7ad0065af41fd2a4541b5c57a91d96",
           "players": [
             {
               "i": 1,
-              "dp": 0.06,
+              "dp": 0.1,
               "cd": {"a5":59700}
             },
             {"i":2},
@@ -19641,14 +19684,16 @@
             {"id":3}
           ],
           "events": [],
-          "fx": [],
+          "fx": [
+            {"at":300,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"}
+          ],
           "feed": []
         },
         {
           "label": "finished",
           "at": 5500,
           "frames": 313,
-          "sha256": "54c8b3d7e0260a1456180aa272744dde3bad59a11dc14071b6ddb15a5a65be0e",
+          "sha256": "c412580173577880259db36ed124e0449c3a414c69d1a9bc1d8517254f92b320",
           "players": [
             {
               "i": 1,
@@ -19659,22 +19704,22 @@
             {"i":2},
             {
               "i": 3,
-              "hp": 194,
+              "hp": 162,
               "ka": null,
               "ds": 0,
               "cd": {"a2":3500}
             }
           ],
           "stats": [
-            {"id":1,"hits":4,"critHits":2,"damageDealt":106,"firstDamageAt":100933.33333333333,"quickDamageHits":4},
+            {"id":1,"hits":5,"critHits":3,"damageDealt":138,"firstDamageAt":100733.33333333333,"quickDamageHits":5},
             {"id":2},
-            {"id":3,"damageTaken":106}
+            {"id":3,"damageTaken":138}
           ],
           "events": [
             {
-              "at": 933.3333333333334,
+              "at": 733.3333333333334,
               "k": "hit",
-              "t": 100933.33333333333,
+              "t": 100733.33333333333,
               "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
               "target": {"playerId":3,"profileId":0,"team":"kaida","battleTeam":"viking","name":"Enemy"},
               "cause": "panacea",
@@ -19708,9 +19753,9 @@
               "comboName": null
             },
             {
-              "at": 2233.3333333333335,
+              "at": 1333.3333333333335,
               "k": "hit",
-              "t": 102233.33333333333,
+              "t": 101333.33333333333,
               "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
               "target": {"playerId":3,"profileId":0,"team":"kaida","battleTeam":"viking","name":"Enemy"},
               "cause": "panacea",
@@ -19744,9 +19789,9 @@
               "comboName": null
             },
             {
-              "at": 3533.3333333333335,
+              "at": 1933.3333333333335,
               "k": "hit",
-              "t": 103533.33333333333,
+              "t": 101933.33333333333,
               "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
               "target": {"playerId":3,"profileId":0,"team":"kaida","battleTeam":"viking","name":"Enemy"},
               "cause": "panacea",
@@ -19780,9 +19825,9 @@
               "comboName": null
             },
             {
-              "at": 4833.333333333334,
+              "at": 2533.3333333333335,
               "k": "hit",
-              "t": 104833.33333333333,
+              "t": 102533.33333333333,
               "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
               "target": {"playerId":3,"profileId":0,"team":"kaida","battleTeam":"viking","name":"Enemy"},
               "cause": "panacea",
@@ -19814,18 +19859,55 @@
               "fullCharge": false,
               "comboId": null,
               "comboName": null
+            },
+            {
+              "at": 3133.3333333333335,
+              "k": "hit",
+              "t": 103133.33333333333,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"kaida","battleTeam":"viking","name":"Enemy"},
+              "cause": "panacea",
+              "abilityId": "panacea",
+              "meleeSlot": null,
+              "amount": 32,
+              "actualDamage": 32,
+              "hpBefore": 194,
+              "hpAfter": 162,
+              "killed": false,
+              "crit": true,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
             }
           ],
           "fx": [
-            {"at":500,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
-            {"at":933.3333333333334,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":32,"cr":1,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
-            {"at":1800,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
-            {"at":2233.3333333333335,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":21,"cr":0,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
-            {"at":3100,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
-            {"at":3533.3333333333335,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":32,"cr":1,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
-            {"at":4400,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
-            {"at":4833.333333333334,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":21,"cr":0,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
-            {"at":5000,"k":"diora_panacea_end","id":1,"x":415,"y":678,"interrupted":false,"team":"diora"}
+            {"at":733.3333333333334,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":32,"cr":1,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":900,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
+            {"at":1333.3333333333335,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":21,"cr":0,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":1500,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
+            {"at":1933.3333333333335,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":32,"cr":1,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":2100,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
+            {"at":2533.3333333333335,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":21,"cr":0,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":2700,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
+            {"at":3000,"k":"diora_panacea_end","id":1,"x":415,"y":678,"interrupted":false,"team":"diora"},
+            {"at":3133.3333333333335,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":32,"cr":1,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
           ],
           "feed": []
         }
@@ -19882,7 +19964,7 @@
           "label": "cast",
           "at": 0,
           "frames": 1,
-          "sha256": "a243f850d016f907cd1683b4ec22f74682221c4a4f5d52c5ece1d68ac3fc805a",
+          "sha256": "e658a11f51ead2f40b01a6ddeacf0709d1e8b6b01573bebaa0226acdaab926b6",
           "players": [
             {
               "i": 1,
@@ -19915,7 +19997,7 @@
               "lowHp": false,
               "targetId": 3,
               "hostile": true,
-              "durationMs": 5000
+              "durationMs": 3000
             }
           ],
           "fx": [
@@ -19927,11 +20009,11 @@
           "label": "impact",
           "at": 300,
           "frames": 19,
-          "sha256": "e200ac9ed3674f516ceed77d4830d4d950a5e8912022eebbc8f8250c97bb0b7f",
+          "sha256": "1f7a4e3e16d31227bc3f6a3e14ed92aa5ee7f40619f59a16bbad15810287e291",
           "players": [
             {
               "i": 1,
-              "dp": 0.06,
+              "dp": 0.1,
               "cd": {"a5":59700}
             },
             {"i":2},
@@ -19946,14 +20028,16 @@
             {"id":3}
           ],
           "events": [],
-          "fx": [],
+          "fx": [
+            {"at":300,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"}
+          ],
           "feed": []
         },
         {
           "label": "finished",
           "at": 5500,
           "frames": 313,
-          "sha256": "b33c3bd60137e80c150443f39a71c55b60b42d171b881d35605a4b7d812d10bc",
+          "sha256": "14358378eff793ec8f3c35249434ec6ea3607f7db8f9225a2617430414450ad5",
           "players": [
             {
               "i": 1,
@@ -19964,21 +20048,21 @@
             {"i":2},
             {
               "i": 3,
-              "hp": 224,
+              "hp": 192,
               "dh": 0,
               "cd": {"a2":4500}
             }
           ],
           "stats": [
-            {"id":1,"hits":4,"critHits":2,"damageDealt":76,"firstDamageAt":100933.33333333333,"quickDamageHits":4},
+            {"id":1,"hits":5,"critHits":3,"damageDealt":108,"firstDamageAt":100733.33333333333,"quickDamageHits":5},
             {"id":2},
-            {"id":3,"damageTaken":76}
+            {"id":3,"damageTaken":108}
           ],
           "events": [
             {
-              "at": 933.3333333333334,
+              "at": 733.3333333333334,
               "k": "hit",
-              "t": 100933.33333333333,
+              "t": 100733.33333333333,
               "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
               "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
               "cause": "panacea",
@@ -20012,9 +20096,9 @@
               "comboName": null
             },
             {
-              "at": 2233.3333333333335,
+              "at": 1333.3333333333335,
               "k": "hit",
-              "t": 102233.33333333333,
+              "t": 101333.33333333333,
               "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
               "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
               "cause": "panacea",
@@ -20048,9 +20132,9 @@
               "comboName": null
             },
             {
-              "at": 3533.3333333333335,
+              "at": 1933.3333333333335,
               "k": "hit",
-              "t": 103533.33333333333,
+              "t": 101933.33333333333,
               "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
               "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
               "cause": "panacea",
@@ -20084,9 +20168,9 @@
               "comboName": null
             },
             {
-              "at": 4833.333333333334,
+              "at": 2533.3333333333335,
               "k": "hit",
-              "t": 104833.33333333333,
+              "t": 102533.33333333333,
               "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
               "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
               "cause": "panacea",
@@ -20118,19 +20202,56 @@
               "fullCharge": false,
               "comboId": null,
               "comboName": null
+            },
+            {
+              "at": 3133.3333333333335,
+              "k": "hit",
+              "t": 103133.33333333333,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
+              "cause": "panacea",
+              "abilityId": "panacea",
+              "meleeSlot": null,
+              "amount": 32,
+              "actualDamage": 32,
+              "hpBefore": 224,
+              "hpAfter": 192,
+              "killed": false,
+              "crit": true,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
             }
           ],
           "fx": [
-            {"at":500,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
-            {"at":933.3333333333334,"k":"diora_barrier_hit","id":3,"by":1,"x":475,"y":678,"amount":30,"left":0,"team":"diora"},
-            {"at":933.3333333333334,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":2,"cr":1,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
-            {"at":1800,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
-            {"at":2233.3333333333335,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":21,"cr":0,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
-            {"at":3100,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
-            {"at":3533.3333333333335,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":32,"cr":1,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
-            {"at":4400,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
-            {"at":4833.333333333334,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":21,"cr":0,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
-            {"at":5000,"k":"diora_panacea_end","id":1,"x":415,"y":678,"interrupted":false,"team":"diora"}
+            {"at":733.3333333333334,"k":"diora_barrier_hit","id":3,"by":1,"x":475,"y":678,"amount":30,"left":0,"team":"diora"},
+            {"at":733.3333333333334,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":2,"cr":1,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":900,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
+            {"at":1333.3333333333335,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":21,"cr":0,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":1500,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
+            {"at":1933.3333333333335,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":32,"cr":1,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":2100,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
+            {"at":2533.3333333333335,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":21,"cr":0,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":2700,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
+            {"at":3000,"k":"diora_panacea_end","id":1,"x":415,"y":678,"interrupted":false,"team":"diora"},
+            {"at":3133.3333333333335,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":32,"cr":1,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
           ],
           "feed": []
         }
@@ -20162,7 +20283,7 @@
           "label": "cast",
           "at": 0,
           "frames": 1,
-          "sha256": "81d5a2e0854dcd9b311ab70165ac7789b8a27011f6bf9f4eb8e9aa862ec980af",
+          "sha256": "d39e433c3cd8a10418d6bf63a39f4339e909952f0fac152d4a842efd9b7a243e",
           "players": [
             {
               "i": 1,
@@ -20195,7 +20316,7 @@
               "lowHp": false,
               "targetId": 3,
               "hostile": true,
-              "durationMs": 5000
+              "durationMs": 3000
             }
           ],
           "fx": [
@@ -20207,11 +20328,11 @@
           "label": "impact",
           "at": 300,
           "frames": 19,
-          "sha256": "899dde51683fb86245236d8fda4f638d98511b1da60b06b3e8302e50fe3688cb",
+          "sha256": "f6170da98af7dc0a6b5327f1ae5e5b3473dc15255ca910ceef08d75b15c608c6",
           "players": [
             {
               "i": 1,
-              "dp": 0.06,
+              "dp": 0.1,
               "cd": {"a5":59700}
             },
             {"i":2},
@@ -20223,14 +20344,16 @@
             {"id":3}
           ],
           "events": [],
-          "fx": [],
+          "fx": [
+            {"at":300,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"}
+          ],
           "feed": []
         },
         {
           "label": "finished",
           "at": 5500,
           "frames": 313,
-          "sha256": "83182ebc43ae129345e7b284f878fd99335dc67c92a1ac00132f1cd55f0b7a05",
+          "sha256": "68d1a01a7db687863b3ce3cdf8c2a0a31283e59f045bc0523e9b86421270a015",
           "players": [
             {
               "i": 1,
@@ -20239,27 +20362,45 @@
               "cd": {"a5":54500}
             },
             {"i":2},
-            {"i":3,"hp":215,"iv":0}
+            {"i":3,"hp":247,"iv":0}
           ],
           "stats": [
-            {"id":1,"hits":3,"critHits":2,"damageDealt":85,"firstDamageAt":102233.33333333333,"quickDamageHits":3},
+            {"id":1,"hits":2,"critHits":1,"damageDealt":53,"firstDamageAt":102533.33333333333,"quickDamageHits":2},
             {"id":2},
-            {"id":3,"damageTaken":85}
+            {"id":3,"damageTaken":53}
           ],
           "events": [
             {
-              "at": 933.3333333333334,
+              "at": 733.3333333333334,
               "k": "protected_hit",
-              "t": 100933.33333333333,
+              "t": 100733.33333333333,
               "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
               "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
               "cause": "panacea",
               "abilityId": "panacea"
             },
             {
-              "at": 2233.3333333333335,
+              "at": 1333.3333333333335,
+              "k": "protected_hit",
+              "t": 101333.33333333333,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
+              "cause": "panacea",
+              "abilityId": "panacea"
+            },
+            {
+              "at": 1933.3333333333335,
+              "k": "protected_hit",
+              "t": 101933.33333333333,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
+              "cause": "panacea",
+              "abilityId": "panacea"
+            },
+            {
+              "at": 2533.3333333333335,
               "k": "hit",
-              "t": 102233.33333333333,
+              "t": 102533.33333333333,
               "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
               "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
               "cause": "panacea",
@@ -20293,9 +20434,9 @@
               "comboName": null
             },
             {
-              "at": 3533.3333333333335,
+              "at": 3133.3333333333335,
               "k": "hit",
-              "t": 103533.33333333333,
+              "t": 103133.33333333333,
               "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
               "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
               "cause": "panacea",
@@ -20327,54 +20468,19 @@
               "fullCharge": false,
               "comboId": null,
               "comboName": null
-            },
-            {
-              "at": 4833.333333333334,
-              "k": "hit",
-              "t": 104833.33333333333,
-              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
-              "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
-              "cause": "panacea",
-              "abilityId": "panacea",
-              "meleeSlot": null,
-              "amount": 32,
-              "actualDamage": 32,
-              "hpBefore": 247,
-              "hpAfter": 215,
-              "killed": false,
-              "crit": true,
-              "backstab": false,
-              "targetWasStunned": false,
-              "targetStunnedBy": 0,
-              "targetStunnedCause": "",
-              "sourceHadKebab": false,
-              "sourceHadEnrage": false,
-              "sourceHadBerserk": false,
-              "targetHadBerserk": false,
-              "buffStack": false,
-              "retaliation": false,
-              "quickDamage": true,
-              "surviveUnder10Hp": false,
-              "lowHpKill": false,
-              "harpoonSetupKill": false,
-              "range": 0,
-              "longRange": false,
-              "strength": 0,
-              "fullCharge": false,
-              "comboId": null,
-              "comboName": null
             }
           ],
           "fx": [
-            {"at":500,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
-            {"at":933.3333333333334,"k":"block","id":3,"x":475,"y":678},
-            {"at":1800,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
-            {"at":2233.3333333333335,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":32,"cr":1,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
-            {"at":3100,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
-            {"at":3533.3333333333335,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":21,"cr":0,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
-            {"at":4400,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
-            {"at":4833.333333333334,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":32,"cr":1,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
-            {"at":5000,"k":"diora_panacea_end","id":1,"x":415,"y":678,"interrupted":false,"team":"diora"}
+            {"at":733.3333333333334,"k":"block","id":3,"x":475,"y":678},
+            {"at":900,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
+            {"at":1333.3333333333335,"k":"block","id":3,"x":475,"y":678},
+            {"at":1500,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
+            {"at":1933.3333333333335,"k":"block","id":3,"x":475,"y":678},
+            {"at":2100,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
+            {"at":2533.3333333333335,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":32,"cr":1,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":2700,"k":"diora_panacea_orb","id":1,"target":3,"x":447,"y":658,"tx":475,"ty":678,"hostile":true,"team":"diora"},
+            {"at":3000,"k":"diora_panacea_end","id":1,"x":415,"y":678,"interrupted":false,"team":"diora"},
+            {"at":3133.3333333333335,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":21,"cr":0,"cause":"panacea","abilityId":"panacea","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
           ],
           "feed": []
         }
@@ -21532,13 +21638,13 @@
           "label": "preparation",
           "at": 100,
           "frames": 8,
-          "sha256": "5ceb7c65704782c1c02e67fea1765bd1e4e2b1ccb4c9af243a58b5173a0f305f",
+          "sha256": "fc2a679d3c33c93ba2ea2b7bf79bbb63cd13178890a7074b5cbbe6eee019c939",
           "players": [
             {
               "i": 1,
               "dt": 3,
               "dl": 2,
-              "dp": 0.02,
+              "dp": 0.03333333333333333,
               "dpt": 3,
               "cd": {"a5":59900}
             },
@@ -21565,7 +21671,7 @@
               "lowHp": false,
               "targetId": 3,
               "hostile": true,
-              "durationMs": 5000
+              "durationMs": 3000
             }
           ],
           "fx": [
@@ -21651,13 +21757,13 @@
           "label": "preparation",
           "at": 100,
           "frames": 8,
-          "sha256": "5ceb7c65704782c1c02e67fea1765bd1e4e2b1ccb4c9af243a58b5173a0f305f",
+          "sha256": "fc2a679d3c33c93ba2ea2b7bf79bbb63cd13178890a7074b5cbbe6eee019c939",
           "players": [
             {
               "i": 1,
               "dt": 3,
               "dl": 2,
-              "dp": 0.02,
+              "dp": 0.03333333333333333,
               "dpt": 3,
               "cd": {"a5":59900}
             },
@@ -21684,7 +21790,7 @@
               "lowHp": false,
               "targetId": 3,
               "hostile": true,
-              "durationMs": 5000
+              "durationMs": 3000
             }
           ],
           "fx": [
@@ -21823,13 +21929,13 @@
           "label": "preparation",
           "at": 100,
           "frames": 8,
-          "sha256": "5ceb7c65704782c1c02e67fea1765bd1e4e2b1ccb4c9af243a58b5173a0f305f",
+          "sha256": "fc2a679d3c33c93ba2ea2b7bf79bbb63cd13178890a7074b5cbbe6eee019c939",
           "players": [
             {
               "i": 1,
               "dt": 3,
               "dl": 2,
-              "dp": 0.02,
+              "dp": 0.03333333333333333,
               "dpt": 3,
               "cd": {"a5":59900}
             },
@@ -21856,7 +21962,7 @@
               "lowHp": false,
               "targetId": 3,
               "hostile": true,
-              "durationMs": 5000
+              "durationMs": 3000
             }
           ],
           "fx": [
@@ -22009,13 +22115,13 @@
           "label": "preparation",
           "at": 100,
           "frames": 8,
-          "sha256": "5ceb7c65704782c1c02e67fea1765bd1e4e2b1ccb4c9af243a58b5173a0f305f",
+          "sha256": "fc2a679d3c33c93ba2ea2b7bf79bbb63cd13178890a7074b5cbbe6eee019c939",
           "players": [
             {
               "i": 1,
               "dt": 3,
               "dl": 2,
-              "dp": 0.02,
+              "dp": 0.03333333333333333,
               "dpt": 3,
               "cd": {"a5":59900}
             },
@@ -22042,7 +22148,7 @@
               "lowHp": false,
               "targetId": 3,
               "hostile": true,
-              "durationMs": 5000
+              "durationMs": 3000
             }
           ],
           "fx": [
@@ -22054,13 +22160,13 @@
           "label": "interrupted",
           "at": 200,
           "frames": 7,
-          "sha256": "cc3bbbd19ab2f4502599252b3aa8ccf644609fc8d0897182fca067369247f16a",
+          "sha256": "4ddea9f45899d8a6209bcf5ea181e2ed8621c2e0b5b289fc65870d9ef3833802",
           "players": [
             {
               "i": 1,
               "hp": 0,
               "d": 1,
-              "dp": 0.04,
+              "dp": 0.06666666666666667,
               "de": 1,
               "rs": 2900,
               "cd": {"a5":59800}
@@ -22109,7 +22215,7 @@
           "label": "input-after-interruption",
           "at": 200,
           "frames": 1,
-          "sha256": "10af17a94c8c624fc3abd1136d75f57fa2bf5f762616dd0784317842e0bb1302",
+          "sha256": "99a54629abe281a6f5148c8a5b602b97df368da2feb5cbd051f59cbffbf2d13f",
           "players": [
             {"i":1},
             {"i":2},
@@ -22128,7 +22234,7 @@
           "label": "recovered",
           "at": 5300,
           "frames": 307,
-          "sha256": "b89488bcf1e9c9efb8d497a29f64c0726e0dc97801a229d2d990c19a69c6b277",
+          "sha256": "84a088c0acb98e0f5db9fc98ba895765f12dc4e606904a0632ff0a67c1a04aa6",
           "players": [
             {
               "i": 1,
@@ -22561,13 +22667,13 @@
           "label": "active",
           "at": 200,
           "frames": 14,
-          "sha256": "1caa302f7adfd33238302fc0693c9686ba2749eaf8d4ee13cc7e926d4686e8f4",
+          "sha256": "fcbdca8bb0b32c92ec772586119c4a25b6c0459c4a34c37a231fd891a2b62a9f",
           "players": [
             {
               "i": 1,
               "dt": 3,
               "dl": 2,
-              "dp": 0.04,
+              "dp": 0.06666666666666667,
               "dpt": 3,
               "cd": {"a5":59800}
             },
@@ -22594,7 +22700,7 @@
               "lowHp": false,
               "targetId": 3,
               "hostile": true,
-              "durationMs": 5000
+              "durationMs": 3000
             }
           ],
           "fx": [
@@ -22606,7 +22712,7 @@
           "label": "dead",
           "at": 200,
           "frames": 1,
-          "sha256": "cffc50868581dbf484b6dff2ed0f70464d5bae2a164522b73efe3cae435e2dd3",
+          "sha256": "7bdebec51499e8da45ea184c29c7674687b4f4ea3f46c47a5c474fb262ff07ca",
           "players": [
             {"i":1,"hp":0,"d":1,"de":1,"rs":3000},
             {"i":2},
@@ -22653,7 +22759,7 @@
           "label": "respawn",
           "at": 3200,
           "frames": 181,
-          "sha256": "f774720ebb42ed40f0ab995f264ebaba5fb6d83cbc0419eee3edb04376d8aa3d",
+          "sha256": "bcfbc800ef2b8394fe18e14d0a41463daa8c1f62442d4a5009a1389538b2359a",
           "players": [
             {
               "i": 1,
@@ -24557,7 +24663,7 @@
           "label": "cast",
           "at": 0,
           "frames": 2,
-          "sha256": "610d8587df018a9788bb121f87e18e5f11cb96d6f635fc67f98827131c657375",
+          "sha256": "cb0eed886086ef97a2b1e34698c68556912d4a665c4ba08f86e10a26d52dfef2",
           "players": [
             {
               "i": 1,
@@ -24590,7 +24696,7 @@
               "lowHp": false,
               "targetId": 2,
               "hostile": false,
-              "durationMs": 5000
+              "durationMs": 3000
             }
           ],
           "fx": [
@@ -24602,7 +24708,7 @@
           "label": "ready",
           "at": 5000,
           "frames": 301,
-          "sha256": "e458f9be7bb124c0c68f6c04963a0dea508ecea26bba0bdecaf1eb01575b7851",
+          "sha256": "621b39b680d9253d44b65d1f5824bfae92343ff178a74b1773d2c228cf0e6612",
           "players": [
             {
               "i": 1,
@@ -24610,7 +24716,7 @@
               "dpt": 0,
               "cd": {}
             },
-            {"i":2,"hp":250},
+            {"i":2,"hp":280},
             {"i":3,"dt":2,"dl":2}
           ],
           "stats": [
@@ -24620,15 +24726,17 @@
           ],
           "events": [],
           "fx": [
-            {"at":500.00000000000006,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"},
-            {"at":933.3333333333334,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
-            {"at":1800.0000000000002,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"},
-            {"at":2233.3333333333335,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
-            {"at":3100,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"},
-            {"at":3533.3333333333335,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
-            {"at":4400,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"},
-            {"at":4833.333333333334,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
-            {"at":5000,"k":"diora_panacea_end","id":1,"x":415,"y":678,"interrupted":false,"team":"diora"}
+            {"at":300,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"},
+            {"at":733.3333333333334,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
+            {"at":900.0000000000001,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"},
+            {"at":1333.3333333333335,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
+            {"at":1500,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"},
+            {"at":1933.3333333333335,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
+            {"at":2100,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"},
+            {"at":2533.3333333333335,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
+            {"at":2700,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"},
+            {"at":3000,"k":"diora_panacea_end","id":1,"x":415,"y":678,"interrupted":false,"team":"diora"},
+            {"at":3133.3333333333335,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":30,"abilityId":"panacea","team":"diora"}
           ],
           "feed": []
         },
@@ -24636,7 +24744,7 @@
           "label": "cast",
           "at": 5000,
           "frames": 1,
-          "sha256": "8fe0f1c38ae9a3d9395254a62a2f6b4fbf4080ae8cf6b5d1deced2f9d1893aab",
+          "sha256": "43298de9e9cec0d9f0a136181977d69a327c2931f232749a92723f04b3ae662a",
           "players": [
             {
               "i": 1,
@@ -24667,7 +24775,7 @@
               "lowHp": false,
               "targetId": 2,
               "hostile": false,
-              "durationMs": 5000
+              "durationMs": 3000
             }
           ],
           "fx": [
@@ -24679,14 +24787,14 @@
           "label": "reuse",
           "at": 6500,
           "frames": 91,
-          "sha256": "2b5699c4b84b1ebc46b36bcba1b0b00153da25298e27196919003878b3e4d4e5",
+          "sha256": "b65fc1f9578985faf980d8825780f435919f5aeac8ca4ac4dbd3bd3de383eb18",
           "players": [
             {
               "i": 1,
-              "dp": 0.3,
+              "dp": 0.5,
               "cd": {"a5":3500}
             },
-            {"i":2,"hp":280},
+            {"i":2,"hp":300},
             {"i":3}
           ],
           "stats": [
@@ -24696,8 +24804,11 @@
           ],
           "events": [],
           "fx": [
-            {"at":5500,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"},
-            {"at":5933.333333333333,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":30,"abilityId":"panacea","team":"diora"}
+            {"at":5300,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"},
+            {"at":5733.333333333333,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":20,"abilityId":"panacea","team":"diora"},
+            {"at":5900,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"},
+            {"at":6333.333333333334,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":0,"abilityId":"panacea","team":"diora"},
+            {"at":6500,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"}
           ],
           "feed": []
         }
@@ -24867,13 +24978,13 @@
           "label": "orb-in-flight",
           "at": 500,
           "frames": 32,
-          "sha256": "18bddb1b55e7fca03dba2dd4aab3f7c03470cf4270a840963d714ffe0fc6c75d",
+          "sha256": "15bfead7cbbdcc149097437ba75234e68fe825237280ee51ca33712b8e5574fc",
           "players": [
             {
               "i": 1,
               "dt": 2,
               "dl": 1,
-              "dp": 0.1,
+              "dp": 0.16666666666666666,
               "dpt": 2,
               "cd": {"a5":59500}
             },
@@ -24900,12 +25011,12 @@
               "lowHp": false,
               "targetId": 2,
               "hostile": false,
-              "durationMs": 5000
+              "durationMs": 3000
             }
           ],
           "fx": [
             {"at":16.666666666666668,"k":"diora_panacea_start","id":1,"target":2,"x":415,"y":678,"tx":465,"ty":678,"hostile":false,"team":"diora"},
-            {"at":500,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"}
+            {"at":300,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"}
           ],
           "feed": []
         },
@@ -24997,13 +25108,13 @@
           "label": "orb-in-flight",
           "at": 500,
           "frames": 32,
-          "sha256": "18bddb1b55e7fca03dba2dd4aab3f7c03470cf4270a840963d714ffe0fc6c75d",
+          "sha256": "15bfead7cbbdcc149097437ba75234e68fe825237280ee51ca33712b8e5574fc",
           "players": [
             {
               "i": 1,
               "dt": 2,
               "dl": 1,
-              "dp": 0.1,
+              "dp": 0.16666666666666666,
               "dpt": 2,
               "cd": {"a5":59500}
             },
@@ -25030,12 +25141,12 @@
               "lowHp": false,
               "targetId": 2,
               "hostile": false,
-              "durationMs": 5000
+              "durationMs": 3000
             }
           ],
           "fx": [
             {"at":16.666666666666668,"k":"diora_panacea_start","id":1,"target":2,"x":415,"y":678,"tx":465,"ty":678,"hostile":false,"team":"diora"},
-            {"at":500,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"}
+            {"at":300,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"}
           ],
           "feed": []
         },
@@ -25094,13 +25205,13 @@
           "label": "orb-in-flight",
           "at": 500,
           "frames": 32,
-          "sha256": "18bddb1b55e7fca03dba2dd4aab3f7c03470cf4270a840963d714ffe0fc6c75d",
+          "sha256": "15bfead7cbbdcc149097437ba75234e68fe825237280ee51ca33712b8e5574fc",
           "players": [
             {
               "i": 1,
               "dt": 2,
               "dl": 1,
-              "dp": 0.1,
+              "dp": 0.16666666666666666,
               "dpt": 2,
               "cd": {"a5":59500}
             },
@@ -25127,12 +25238,12 @@
               "lowHp": false,
               "targetId": 2,
               "hostile": false,
-              "durationMs": 5000
+              "durationMs": 3000
             }
           ],
           "fx": [
             {"at":16.666666666666668,"k":"diora_panacea_start","id":1,"target":2,"x":415,"y":678,"tx":465,"ty":678,"hostile":false,"team":"diora"},
-            {"at":500,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"}
+            {"at":300,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":465,"ty":678,"hostile":false,"team":"diora"}
           ],
           "feed": []
         },
@@ -25140,13 +25251,13 @@
           "label": "arrival",
           "at": 930,
           "frames": 27,
-          "sha256": "2fea71db4ff51d104adc09fe3eef3e40d5afdded9198dfbb095b76d0fb748067",
+          "sha256": "890e5760025a114805fe98471c11cac656323b41a546495b25948d9fb0af8d96",
           "players": [
             {
               "i": 1,
               "dt": 3,
               "dl": 2,
-              "dp": 0.186,
+              "dp": 0.31,
               "cd": {"a5":59070}
             },
             {"i":2,"x":1400,"hp":160},
@@ -25159,7 +25270,8 @@
           ],
           "events": [],
           "fx": [
-            {"at":930,"k":"diora_heal","id":2,"by":1,"x":1415,"y":678,"amount":30,"abilityId":"panacea","team":"diora"}
+            {"at":733.3333333333334,"k":"diora_heal","id":2,"by":1,"x":1415,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
+            {"at":900,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":1415,"ty":678,"hostile":false,"team":"diora"}
           ],
           "feed": []
         },
@@ -25167,7 +25279,7 @@
           "label": "finished",
           "at": 5230,
           "frames": 259,
-          "sha256": "b06bbd7e599e52891dcbb272376a01cab4685354347cb66f47a4fea09a3dd982",
+          "sha256": "e5ce3d16bff925654bb0769a6684645a7dd60158ce3e660a2336b212d830f163",
           "players": [
             {
               "i": 1,
@@ -25175,7 +25287,7 @@
               "dpt": 0,
               "cd": {"a5":54770}
             },
-            {"i":2,"hp":250},
+            {"i":2,"hp":280},
             {"i":3}
           ],
           "stats": [
@@ -25185,13 +25297,14 @@
           ],
           "events": [],
           "fx": [
-            {"at":1813.3333333333335,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":1415,"ty":678,"hostile":false,"team":"diora"},
-            {"at":2246.666666666667,"k":"diora_heal","id":2,"by":1,"x":1415,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
-            {"at":3113.3333333333335,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":1415,"ty":678,"hostile":false,"team":"diora"},
-            {"at":3546.666666666667,"k":"diora_heal","id":2,"by":1,"x":1415,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
-            {"at":4413.333333333334,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":1415,"ty":678,"hostile":false,"team":"diora"},
-            {"at":4846.666666666667,"k":"diora_heal","id":2,"by":1,"x":1415,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
-            {"at":5013.333333333334,"k":"diora_panacea_end","id":1,"x":415,"y":678,"interrupted":false,"team":"diora"}
+            {"at":1330,"k":"diora_heal","id":2,"by":1,"x":1415,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
+            {"at":1513.3333333333335,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":1415,"ty":678,"hostile":false,"team":"diora"},
+            {"at":1946.6666666666667,"k":"diora_heal","id":2,"by":1,"x":1415,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
+            {"at":2113.3333333333335,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":1415,"ty":678,"hostile":false,"team":"diora"},
+            {"at":2546.666666666667,"k":"diora_heal","id":2,"by":1,"x":1415,"y":678,"amount":30,"abilityId":"panacea","team":"diora"},
+            {"at":2713.3333333333335,"k":"diora_panacea_orb","id":1,"target":2,"x":447,"y":658,"tx":1415,"ty":678,"hostile":false,"team":"diora"},
+            {"at":3013.3333333333335,"k":"diora_panacea_end","id":1,"x":415,"y":678,"interrupted":false,"team":"diora"},
+            {"at":3146.666666666667,"k":"diora_heal","id":2,"by":1,"x":1415,"y":678,"amount":30,"abilityId":"panacea","team":"diora"}
           ],
           "feed": []
         }

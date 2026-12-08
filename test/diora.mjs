@@ -32,9 +32,10 @@ function place(p, x, facing) {
 }
 
 function advance(g, ms) {
-  const end = clock + ms;
-  while (clock < end) {
-    clock = Math.min(end, clock + TICK_MS);
+  const start = clock;
+  const ticks = Math.ceil(ms / TICK_MS);
+  for (let tick = 1; tick <= ticks; tick++) {
+    clock = start + Math.min(ms, tick * TICK_MS);
     g.update();
   }
 }
@@ -168,6 +169,8 @@ function advance(g, ms) {
   g.action(diora, 'dioraCycleLink');
   advance(g, ABILITY_TUNING.diora.panaceaDurationMs);
   assert.equal(diora.hp, 100 + 4 * ABILITY_TUNING.diora.panaceaHeal);
+  advance(g, ABILITY_TUNING.diora.panaceaOrbTravelMs);
+  assert.equal(diora.hp, 100 + 5 * ABILITY_TUNING.diora.panaceaHeal, 'the fifth self-healing orb arrives after the channel ends');
   assert.equal(enemy.hp, PLAYER.maxHp);
 }
 
@@ -272,10 +275,10 @@ function advance(g, ms) {
   advance(g, ABILITY_TUNING.diora.panaceaDurationMs - 100);
   assert.equal(diora.x, beforeX, 'Diora stands still while channeling');
   advance(g, 100);
-  assert.equal(friend.hp, 220, 'four Panacea orbs heal 30 HP each');
+  assert.equal(friend.hp, 220, 'four orbs have arrived when the three-second channel ends');
   assert.equal(diora.dioraChannel, null);
   const orbs = g.fx.filter((fx) => fx.k === 'diora_panacea_orb');
-  assert.equal(orbs.length, 4);
+  assert.equal(orbs.length, 5, 'all five orbs launch before the channel ends');
   assert.deepEqual(
     { x: orbs[0].x, y: orbs[0].y },
     {
@@ -284,6 +287,9 @@ function advance(g, ms) {
     },
     'Panacea orbs leave the ornamental tip of Diora\'s staff',
   );
+  advance(g, ABILITY_TUNING.diora.panaceaOrbTravelMs);
+  assert.equal(friend.hp, 250, 'all five Panacea orbs heal 30 HP each');
+  assert.ok(diora.x > beforeX, 'movement resumes after the channel ends');
 }
 
 {
@@ -291,7 +297,43 @@ function advance(g, ms) {
   g.update();
   g.action(diora, 'a5');
   advance(g, ABILITY_TUNING.diora.panaceaDurationMs);
-  assert.equal(enemy.hp, PLAYER.maxHp - ABILITY_TUNING.diora.panaceaDamage * 4, 'red-link Panacea deals four damage pulses');
+  assert.equal(enemy.hp, PLAYER.maxHp - ABILITY_TUNING.diora.panaceaDamage * 4, 'four hostile orbs have arrived at channel end');
+  advance(g, ABILITY_TUNING.diora.panaceaOrbTravelMs);
+  assert.equal(enemy.hp, PLAYER.maxHp - 105, 'all five hostile orbs deal 21 damage each');
+}
+
+// Pin the approved timing independently of tuning. Every launch and impact
+// must occur at its own boundary, including the final impact after channel end.
+for (const targetKind of ['ally', 'enemy', 'self']) {
+  const { g, diora, friend, enemy } = scenario({ ally: targetKind === 'ally' });
+  const target = targetKind === 'ally' ? friend : targetKind === 'enemy' ? enemy : diora;
+  const hostile = targetKind === 'enemy';
+  target.hp = hostile ? PLAYER.maxHp : 100;
+  const initialHp = target.hp;
+  const started = clock;
+  g.action(diora, 'a5', null, [diora.id], targetKind === 'self');
+  assert.equal(diora.dioraChannel.targetId, target.id);
+  assert.equal(diora.dioraChannel.until, started + 3000, 'Panacea channels for three seconds');
+  const timeline = [300, 900, 1500, 2100, 2700].flatMap(at => [
+    { at, type: 'launch' }, { at: at + 430, type: 'impact' },
+  ]).concat({ at: 3000, type: 'end' }).sort((a, b) => a.at - b.at);
+  let launched = 0, arrived = 0;
+  const assertProgress = label => {
+    assert.equal(g.fx.filter(fx => fx.k === 'diora_panacea_orb').length, launched, `${targetKind}: ${label} orb count`);
+    assert.equal(target.hp, initialHp + arrived * (hostile ? -21 : 30), `${targetKind}: ${label} HP`);
+  };
+  for (const { at, type } of timeline) {
+    advance(g, started + at - clock - 1);
+    assertProgress(`before ${type} at ${at} ms`);
+    if (at <= 3000) assert.ok(diora.dioraChannel, 'the channel remains active until 3000 ms');
+    advance(g, 1);
+    if (type === 'launch') launched++;
+    if (type === 'impact') arrived++;
+    if (at >= 3000) assert.equal(diora.dioraChannel, null, 'the final orb arrives after the channel ends');
+    assertProgress(`${type} at ${at} ms`);
+  }
+  assert.equal(g.dioraPanaceaImpacts.length, 0, 'every launched orb has resolved');
+  assert.equal(diora.stats.abilityUses.panacea, 1, 'five orbs count as one ability use');
 }
 
 {
@@ -311,15 +353,20 @@ function advance(g, ms) {
   enemy.hp = ABILITY_TUNING.diora.panaceaDamage;
   g.update();
   g.action(diora, 'a5');
+  const channelEnds = diora.dioraChannel.until;
   advance(g, ABILITY_TUNING.diora.panaceaOrbTimes[0]);
   assert.equal(enemy.dead, false, 'the target lives while the first Panacea orb is travelling');
   advance(g, ABILITY_TUNING.diora.panaceaOrbTravelMs);
   assert.equal(enemy.dead, true, 'the first Panacea orb kills the low-health target');
+  // Respawn early enough to exercise target reuse within the shorter channel.
+  enemy.respawnAt = clock + 100;
   advance(g, TICK_MS);
   assert.equal(diora.dioraChannel, null, 'Panacea releases a target as soon as it dies');
   const orbCount = g.fx.filter((fx) => fx.k === 'diora_panacea_orb').length;
-  advance(g, PLAYER.respawnMs + 100);
+  advance(g, 100);
+  assert.ok(clock < channelEnds, 'the respawn is inside the original channel window');
   assert.equal(enemy.dead, false, 'the target has respawned while the original channel would still be active');
+  advance(g, channelEnds - clock + ABILITY_TUNING.diora.panaceaOrbTravelMs);
   assert.equal(g.fx.filter((fx) => fx.k === 'diora_panacea_orb').length, orbCount, 'the old channel does not attack the respawned target');
   const snapshot = g.snapshot().players.find((p) => p.i === diora.id);
   assert.equal(snapshot.dp, 0, 'the old Panacea beam stays gone after target respawn');

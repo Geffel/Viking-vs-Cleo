@@ -82,6 +82,20 @@ old scales, covering all five abilities, both melee slots, every combo finisher,
 direct/landing fall bonuses, modifier stacking and reflection without stacking
 damage scales. `test/browser-kaida.mjs` also checks the displayed damage ranges.
 
+The 2026-12-08 test repair updates 16 reviewed Diora scenarios for the approved
+Panacea balance change: a 3000 ms channel and five launches at 300, 900, 1500,
+2100 and 2700 ms, with the existing 430 ms travel time. These are her eleven
+`a5` scenarios, death/respawn, training cooldown, and three target-lifecycle
+scenarios. Channel progress, effects, healing/damage and corresponding events
+and statistics now reflect that schedule. All sampling points stay fixed;
+the other 158 scenarios remain unchanged. As a provenance check, restoring
+only the former 5000 ms duration and launch times (500, 1800, 3100, 4400 ms)
+in an isolated process reproduced all 174 previous scenarios and their replay.
+`test/diora.mjs` independently checks every new launch/arrival boundary for
+ally, enemy and self-casts, including the last impact at 3130 ms after channel
+end, movement recovery and an early target respawn. `test/bot-ai.mjs` checks
+five-orb healing and both retreat/hold decisions at the expanded ally range.
+
 This captures current behavior, including existing defects. It does not
 certify that balance, descriptions or visuals are correct, or replace browser,
 network, persistence, migration and performance checks. No module extraction

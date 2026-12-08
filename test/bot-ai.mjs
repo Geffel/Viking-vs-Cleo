@@ -139,7 +139,9 @@ check('Panacea heals a wounded ally rather than damaging an enemy', () => {
   const foe = enemy(1000); reserve(bot, 'a5'); act();
   assert.equal(bot.dioraChannel.targetId, ally.id);
   assert.equal(bot.dioraChannel.hostile, false);
-  advance(5100); assert.equal(ally.hp, 230); assert.equal(foe.hp, PLAYER.maxHp);
+  advance(ABILITY_TUNING.diora.panaceaDurationMs + ABILITY_TUNING.diora.panaceaOrbTravelMs);
+  assert.equal(ally.hp, 260, 'all five Panacea orbs heal the chosen ally');
+  assert.equal(foe.hp, PLAYER.maxHp);
 });
 
 check('Multiple supports account for healing already on its way', () => {
@@ -147,7 +149,7 @@ check('Multiple supports account for healing already on its way', () => {
   const first = add('Covered patient', 'kaida', 500, 210);
   const second = add('Needs serum', 'viking', 540, 230);
   const healer = add('Channeling support', 'diora', 600);
-  healer.dioraChannel = { targetId: first.id, hostile: false, started: now(), until: now() + 5000, nextOrb: 0 };
+  healer.dioraChannel = { targetId: first.id, hostile: false, started: now(), until: now() + ABILITY_TUNING.diora.panaceaDurationMs, nextOrb: 0 };
   act(); assert.equal(first.hp, 210); assert.equal(second.hp, 280);
   bot.cd.a1 = Infinity; bot.nextBotAbilityAt = 0;
   game.driveCombatBot(bot, now()); assert.equal(bot.stats.abilityUses.panacea, undefined);
@@ -170,10 +172,18 @@ check('Support backs away and heals the weakest reachable ally in the same decis
 
 check('Support holds healing range when backing away would abandon her patient', () => {
   const { bot, add, enemy, act } = arena();
-  const patient = add('At link edge', 'viking', 650, 25);
+  const patient = add('At link edge', 'viking', bot.x + ABILITY_TUNING.diora.allyLinkRange - 30, 25);
   enemy(540); act();
   assert.equal(patient.hp, 75);
   assert.equal(bot.input.left, false); assert.equal(bot.input.right, false);
+});
+
+check('Support can back away when her patient stays within the expanded ally range', () => {
+  const { bot, add, enemy, act } = arena();
+  const patient = add('Inside expanded link', 'viking', bot.x + 250, 25);
+  enemy(540); act();
+  assert.equal(patient.hp, 75);
+  assert.equal(bot.input.left, true); assert.equal(bot.input.right, false);
 });
 
 check('FFA never heals or buffs another player, including the same fighter', () => {
