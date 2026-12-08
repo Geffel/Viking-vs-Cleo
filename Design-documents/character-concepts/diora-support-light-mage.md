@@ -98,18 +98,27 @@ redskapen ger en asymmetrisk silhuett och tydliga kastposer.
 
 ### Grön länk till lagkamrat
 
-När en levande lagkamrat finns inom länkradien väljs den närmaste automatiskt.
-En tunn, svag och halvtransparent grön linje dras mellan Diora och målet.
-Lagkamraten får en lätt grön outline. Den personen tar emot Dioras healing,
-buffs och sköldar.
+När en levande lagkamrat finns inom länkradien på **336 pixlar** väljs den
+närmaste automatiskt. Räckvidden ökades med **20 procent**, från 280 pixlar,
+den 7 december 2026. Samma räckvidd gäller för manuellt länkbyte och bottarnas stöd.
+En grön linje dras mellan Diora och målet. Den egna Dioras länk har mörk
+kant och ljus kärna; andra Dioras länkar tonas ned när en lokal Diora finns.
+En grönvit diamant med mörk kant visas ovanför målets namn, framför figurer
+och stridseffekter. Den personen tar emot Dioras healing, buffs och sköldar.
+
+När länken får ett nytt mål förstoras diamanten kort och en ljuspuls färdas
+från Diora till målet under 0,3 sekunder. Markeringen följer Panaceas låsta
+mål under kanaliseringen. Vid delad skärm anges vilken lokal spelare länken
+tillhör; flera lokala länkar till samma mål delar en diamant med spelaretiketter.
 
 Det automatiska valet följer avståndet till målet.
 
 ### Röd länk till fiende
 
-Om ingen lagkamrat är inom radien, men en fiende är det, skapas i stället en
-röd linje till närmaste fiende enligt samma avståndslogik. Motsvarande lätt
-röd outline föreslogs för att göra målet tydligt.
+Om ingen lagkamrat är inom sin länkradie, men en fiende finns inom **280 pixlar**,
+skapas i stället en röd linje till närmaste fiende. En rödvit diamant
+och motsvarande målbytespuls visar fiendemålet. Under Panacea blir länken
+och diamanten ljusgula.
 
 Chockampull och Panacea kan då användas offensivt mot fienden. Förmågor utan
 offensiv funktion används på Diora själv, även när den röda linjen syns.
@@ -143,7 +152,7 @@ sköldvärden Diora får vid användning på sig själv återstår att balansera
 | Barriärblandning | Sköldar lagkamraten | Sköldar Diora | Sköldar Diora |
 | Stridstonikum | Buffar lagkamraten | Buffar Diora | Buffar Diora |
 | Chockampull | Fäster på lagkamraten och skyddar området | Fäster på fienden och detonerar | Fäster på Diora och skyddar området |
-| Panacea | Fyra läkande ljusklot | Fyra skadande ljusklot | Fyra läkande ljusklot på Diora |
+| Panacea | Fem läkande ljusklot | Fem skadande ljusklot | Fem läkande ljusklot på Diora |
 
 ## Förmågor och animationer
 
@@ -211,20 +220,21 @@ senaste specificerade effekten.
 
 ### 5 Panacea
 
-Diora ställer sig och kanaliserar under **fem sekunder**. Under kanaliseringen
-skickar hon ut **fyra stora ljusgula klot** mot målet.
+Diora ställer sig och kanaliserar under **tre sekunder**. Under kanaliseringen
+skickar hon ut **fem stora ljusgula klot** mot målet. Kanaliseringslängden
+och antalet klot uppdaterades den 7 december 2026.
 
 Hon riktar den långa staven utåt mot målet med ena handen och håller den
 andra armen, med spiran, upp i luften. Posen hålls både vid aktivering och
 under kanaliseringen.
 
-En **ljusgul linje** ritas mellan Diora och målet. Efter **0,5 sekunder**
+En **ljusgul linje** ritas mellan Diora och målet. Efter **0,3 sekunder**
 kommer det första klotet. Klotet färdas längs linjen och träffar målet.
 Varje träff ger en tydlig show av ljusglitter.
 
-- På lagkamrat healar varje klot cirka **30 HP**, totalt cirka **120 HP**.
+- På lagkamrat healar varje klot cirka **30 HP**, totalt cirka **150 HP**.
 - På fiende gör varje klot **70 procent av healvärdet**, alltså cirka
-  **21 skada**, totalt cirka **84 skada**.
+  **21 skada**, totalt cirka **105 skada**.
 - Utan länk används förmågan på Diora enligt det gemensamma länksystemet.
   En eventuell reduktion av självläkningen är inte fastställd.
 
@@ -232,9 +242,9 @@ Den ljusgula linjen föreslogs tillfälligt ersätta den vanliga gröna eller
 röda linjen under Panacea. Förmågan ska kännas som en tydlig, sammanhängande
 kanalisering där kloten färdas mellan stav och mål.
 
-Tidpunkter för resterande tre klot, låsning av mål, räckvidd under
-kanaliseringen och avbrottsregler behöver beslutas. Tidigare förslag finns
-i avsnittet om balans och regler nedan.
+Kloten avfyras efter **0,3 / 0,9 / 1,5 / 2,1 / 2,7 sekunder**.
+Tidigare förslag om låsning av mål, räckvidd under kanaliseringen och
+avbrottsregler finns i avsnittet om balans och regler nedan.
 
 ## Närstrid och återanvändning av animationer
 
@@ -286,7 +296,7 @@ definieras, liksom hantering av lika avstånd, väggar och siktlinje.
 | Stridstonikum | Ökad fart och cirka 10 procent mer skada i 5 s | Inte fastställt |
 | Egen Stridstonikum | Full effekt på Diora | Inte fastställt |
 | Panacea cooldown | Omkring 60 s | Inte fastställd |
-| Panacea avfyrningar | 0,5 / 1,8 / 3,1 / 4,4 s | Endast första klotets 0,5 s är specificerat av användaren |
+| Panacea avfyrningar | 0,5 / 1,8 / 3,1 / 4,4 s | Ersatt av fem klot vid 0,3 / 0,9 / 1,5 / 2,1 / 2,7 s |
 | Panacea självläkning | 20 HP per klot | Inte fastställd |
 
 ### Kanaliseringsregler för Panacea
@@ -337,8 +347,8 @@ grön länk och därefter kompletterat med röd fiendelänk.
 Tidiga kit innehöll Läkelänk med en offensiv reservprojektil,
 Adrenalinmoln, Fältstation och ultin Sista chansen. En senare version av
 Akutprotokoll gav direkt heal och sköld följt av läkepulser. Dessa är ersatta
-av det nuvarande femdelade kitet och Panacea med fyra resande klot under
-fem sekunder.
+av det femdelade kitet och Panacea, som då hade fyra resande klot under
+fem sekunder. Den 7 december 2026 ändrades Panacea till fem klot under tre sekunder.
 
 Livsserums äldre lägre healvärden är ersatta av 50 HP. En offensiv variant
 för varje förmåga avvisades till förmån för högst två offensiva förmågor.

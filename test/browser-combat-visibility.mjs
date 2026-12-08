@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { chromium } from 'playwright-core';
+import { launchTestBrowser } from './test-browser.mjs';
 import { startTestServer } from './test-server.mjs';
 
 const executablePath = process.env.VVC_BROWSER_PATH || [
@@ -14,7 +14,7 @@ let server;
 let browser;
 try {
   server = await startTestServer();
-  browser = await chromium.launch({ executablePath, headless: true });
+  browser = await launchTestBrowser({ executablePath, headless: true });
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));

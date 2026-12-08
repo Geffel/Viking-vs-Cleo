@@ -426,7 +426,13 @@ ABILITIES.diora = {
   a2: { id: 'barrierBlend', name: 'Barrier blend', icon: 'BB', iconImage: '/assets/diora/icons/barrier_blend.png', cooldown: 10000, desc: 'Give the linked ally, or Diora, a temporary 30 HP barrier.' },
   a3: { id: 'battleTonic', name: 'Battle tonic', icon: 'BT', iconImage: '/assets/diora/icons/battle_tonic.png', cooldown: 14000, desc: 'Give the linked ally, or Diora, 10% more speed and damage for 5 seconds. A stored powerup is delivered with the tonic.' },
   a4: { id: 'shockAmpoule', name: 'Shock ampoule', icon: 'SA', iconImage: '/assets/diora/icons/shock_ampoule.png', cooldown: 12000, desc: 'Pulse around the linked target: damage enemies and protect a friendly anchor.' },
-  a5: { id: 'panacea', name: 'Panacea', icon: 'PA', iconImage: '/assets/diora/icons/panacea.png', cooldown: 60000, desc: 'Channel four light orbs over 5 seconds. They heal allies or damage an enemy link.' },
+  a5: {
+    id: 'panacea', name: 'Panacea', icon: 'PA', iconImage: '/assets/diora/icons/panacea.png', cooldown: 60000,
+    get desc() {
+      const cfg = ABILITY_TUNING.diora;
+      return `Channel ${cfg.panaceaOrbTimes.length} light orbs over ${cfg.panaceaDurationMs / 1000} seconds. They heal allies or damage an enemy link.`;
+    },
+  },
 };
 
 export const ABILITY_BINDS = [
@@ -690,7 +696,8 @@ export const ABILITY_TUNING = {
     },
   },
   diora: {
-    linkRange: 280,
+    linkRange: 280, // Hostile links.
+    allyLinkRange: 336,
     lifeSerumHeal: 50,
     barrierHp: 30,
     barrierMs: 5000,
@@ -699,8 +706,8 @@ export const ABILITY_TUNING = {
     ampouleRadius: 105,
     ampouleDamage: 18,
     ampouleFriendlyBarrier: 18,
-    panaceaDurationMs: 5000,
-    panaceaOrbTimes: [500, 1800, 3100, 4400],
+    panaceaDurationMs: 3000,
+    panaceaOrbTimes: [300, 900, 1500, 2100, 2700],
     panaceaOrbTravelMs: 430,
     panaceaHeal: 30,
     panaceaDamage: 21,

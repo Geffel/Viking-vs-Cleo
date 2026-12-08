@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile } from 'node:fs/promises';
-import { chromium } from 'playwright-core';
+import { launchTestBrowser } from './test-browser.mjs';
 import { startTestServer } from './test-server.mjs';
 
 const executablePath = process.env.VVC_BROWSER_PATH || [
@@ -14,7 +14,7 @@ let server;
 let browser;
 try {
   server = await startTestServer({ authenticatedProfiles: ['Corvin Tester'] });
-  browser = await chromium.launch({ executablePath, headless: true });
+  browser = await launchTestBrowser({ executablePath, headless: true });
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await context.addCookies([{
     name: 'vvc_session',

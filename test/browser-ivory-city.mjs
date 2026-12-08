@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
-import { chromium } from 'playwright-core';
+import { launchTestBrowser, waitForTestSession } from './test-browser.mjs';
 import { IVORY_CITY_MAP as layout, PLAYER } from '../shared/constants.js';
 import { startTestServer } from './test-server.mjs';
 
@@ -17,7 +17,7 @@ let server, browser, currentPage;
 try {
   await mkdir(output,{recursive:true});
   server = await startTestServer({authenticatedProfiles:['Ivory runner','Ivory opponent']});
-  browser = await chromium.launch({executablePath,headless:true});
+  browser = await launchTestBrowser({executablePath,headless:true});
   async function session(index) {
     const context = await browser.newContext({viewport:{width:1440,height:900}});
     await context.addCookies([{name:'vvc_session',value:decodeURIComponent(server.authCookies[index].split('=',2)[1]),url:server.origin}]);
@@ -38,6 +38,7 @@ try {
   const {context,page} = await session(0);
   currentPage = page;
   await page.goto(server.origin);
+  await waitForTestSession(page);
   await page.locator('#training-mode').click();
   await page.locator('[data-character="cleo"]').click();
   await page.locator('[data-map-id="ivory_city"]').click();
@@ -127,11 +128,13 @@ try {
     const host=await session(0), guest=await session(1);
     currentPage=host.page;
     await host.page.goto(server.origin);
+    await waitForTestSession(host.page);
     await host.page.locator('#create-match').click();
     await host.page.locator('[data-game-mode="'+mode+'"]').click();
     await host.page.waitForFunction(mode=>window.vvc.net.match?.gameMode===mode,mode);
     const id=await host.page.evaluate(()=>window.vvc.net.match.id);
     await guest.page.goto(server.origin);
+    await waitForTestSession(guest.page);
     await guest.page.locator(`[data-join-match="${id}"]`).click();
     await guest.page.locator('#match-room').waitFor({state:'visible'});
     if(mode==='teamBattle') {

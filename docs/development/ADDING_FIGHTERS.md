@@ -20,6 +20,9 @@ Read this before implementation. Use the approved design under
   Explicitly wire any update/channel/status hooks, including effects that
   remain on players of another fighter. See `test/fighter-modules.mjs` for
   registry coverage and tests that tuning changes actual combat.
+- [ ] Allow fighter-specific network actions in `server/protocol.js`. Verify
+  that real browser input changes the authoritative state, not only that the
+  client sends a message.
 - [ ] Search for hardcoded fighter lists and two-character fallbacks throughout
   server, client and tests. Do not add a new roster list alongside the registry.
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
-import { chromium } from 'playwright-core';
+import { launchTestBrowser, waitForTestSession } from './test-browser.mjs';
 import { startTestServer } from './test-server.mjs';
 import { Game } from '../server/game.js';
 import { ABILITIES, ABILITY_TUNING, GAME_MODES, PLAYER, TICK_MS } from '../shared/constants.js';
@@ -31,7 +31,7 @@ function reflectionFixtures() {
 let server,browser;
 try {
   server=await startTestServer({authenticatedProfiles:['Kaida Tester']});
-  browser=await chromium.launch({executablePath,headless:true});
+  browser=await launchTestBrowser({executablePath,headless:true});
   const context=await browser.newContext({viewport:{width:1280,height:720}});
   await context.addCookies([{name:'vvc_session',value:decodeURIComponent(server.authCookies[0].split('=',2)[1]),url:server.origin}]);
   const page=await context.newPage(), errors=[];
@@ -46,6 +46,7 @@ try {
       && (fx.k === 'swing' || fx.k === 'kaida_cast'))) pendingCast.resolve();
   }));
   await page.goto(server.origin);
+  await waitForTestSession(page);
   await page.locator('#open-instructions').click();
   await page.locator('#instructions-tab-abilities').click();
   await page.locator('#instructions-fighter-kaida').click();

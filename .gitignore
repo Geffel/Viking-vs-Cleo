@@ -1,6 +1,8 @@
 # Beroenden och lokal runtime
 node_modules/
 .runtime/
+.server-manager/
+manager.config.json
 
 # Tillfälliga mellanled och QA-previews
 tmp/

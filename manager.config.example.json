@@ -1,0 +1,9 @@
+{
+  "repository": "https://github.com/Geffel/Viking-vs-Cleo",
+  "port": 3000,
+  "dataDir": "data",
+  "pollSeconds": 300,
+  "autoUpdate": false,
+  "autoRestart": true,
+  "nightlyRestart": "02:00"
+}

@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
-import { chromium } from 'playwright-core';
+import { launchTestBrowser } from './test-browser.mjs';
 import { ABILITIES, MAPS, PERFORMANCE_TEST, TEAM_IDS } from '../shared/constants.js';
 import { startTestServer } from './test-server.mjs';
 
@@ -17,10 +16,11 @@ let server;
 let browser;
 try {
   server = await startTestServer({ timeScale: 20, env: { VVC_PERFORMANCE_ENABLED: '1' } });
-  browser = await chromium.launch({ executablePath: browserPath, headless: true });
+  browser = await launchTestBrowser({ executablePath: browserPath, headless: true });
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await context.newPage();
   await page.goto(`${server.origin}/performance-test`, { waitUntil: 'domcontentloaded', timeout: 10_000 });
+  await page.waitForFunction(() => window.vvc?.net.connected);
 
   await page.locator('#performance-mode').click();
   await page.locator('#performance-max-bots').fill('4');
@@ -49,7 +49,9 @@ try {
   const downloadPromise = page.waitForEvent('download');
   await page.evaluate(() => window.vvc.netDebug.download());
   const download = await downloadPromise;
-  const rows = (await readFile(await download.path(), 'utf8')).trim().split('\n').map((line) => JSON.parse(line));
+  // Streams work for both a standalone browser and a shared-browser connection.
+  const report = await download.createReadStream();
+  const rows = Buffer.concat(await report.toArray()).toString('utf8').trim().split('\n').map((line) => JSON.parse(line));
   const meta = rows[0];
   const measured = rows.find((row) => row.type === 'sample' && row.metrics?.frameSamples > 0);
 

@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
-import { chromium } from 'playwright-core';
+import { launchTestBrowser, waitForTestSession } from './test-browser.mjs';
 import { MAPS, mapLayoutFor, PLAYER } from '../shared/constants.js';
 import { startTestServer } from './test-server.mjs';
 
@@ -20,7 +20,7 @@ let server, browser, currentPage;
 try {
   await mkdir(output, { recursive: true });
   server = await startTestServer({ authenticatedProfiles: ['Wide arenas'] });
-  browser = await chromium.launch({ executablePath, headless: true });
+  browser = await launchTestBrowser({ executablePath, headless: true });
   for (const map of selectedMaps) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     await context.addCookies([{
@@ -35,6 +35,7 @@ try {
       if (response.status() >= 400 && /\/assets\//.test(response.url())) failures.push(response.url());
     });
     await page.goto(server.origin);
+    await waitForTestSession(page);
     await page.locator('#training-mode').click();
     await page.locator('[data-character="cleo"]').click();
     await page.locator(`[data-map-id="${map.id}"]`).click();

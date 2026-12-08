@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { chromium } from 'playwright-core';
+import { launchTestBrowser } from './test-browser.mjs';
 import { startTestServer } from './test-server.mjs';
 
 const browserPath = process.env.VVC_BROWSER_PATH || [
@@ -17,7 +17,7 @@ try {
   server = await startTestServer({ legacyProfiles: [{
     name: 'Old Fighter', points: 12, playMs: 5000, stats: { matches: { played: 2 } },
   }] });
-  browser = await chromium.launch({ executablePath: browserPath, headless: true });
+  browser = await launchTestBrowser({ executablePath: browserPath, headless: true });
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   await context.addInitScript(() => localStorage.setItem('vvc.clientId', 'test-browser-1'));
 

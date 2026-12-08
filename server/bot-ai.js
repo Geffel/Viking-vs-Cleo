@@ -107,7 +107,7 @@ function supportChoices(g, p, t, s) {
   const cfg = ABILITY_TUNING.diora;
   const choices = [];
   const add = (slot, score, target) => choices.push({ slot, score, target });
-  const reachable = s.allies.filter(a => distance(p, a) <= cfg.linkRange);
+  const reachable = s.allies.filter(a => distance(p, a) <= cfg.allyLinkRange);
   const injured = s.wounded.filter(a => reachable.includes(a));
   // HP is the primary triage order, including Diora herself. A distant
   // casualty is still the movement goal while reachable allies get help.
@@ -300,10 +300,10 @@ function positionSupport(g, p, t, s) {
   const engagement = a => (s.enemies.length ? Math.min(...s.enemies.map(e => distance(a, e))) : 0) + distance(p, a) * 0.25;
   const companion = patient ?? s.allies.filter(a => a.id !== p.id)
     .sort((a, b) => engagement(a) - engagement(b))[0];
-  if (s.nearest && distance(p, s.nearest) < 190 && (!patient || distance(p, patient) <= ABILITY_TUNING.diora.linkRange)) {
+  if (s.nearest && distance(p, s.nearest) < 190 && (!patient || distance(p, patient) <= ABILITY_TUNING.diora.allyLinkRange)) {
     // Keep an injured ally in link range even when the safe direction points
     // away from them. Healing takes priority over reaching perfect spacing.
-    backAway(g, p, s.nearest, patient, ABILITY_TUNING.diora.linkRange - 10);
+    backAway(g, p, s.nearest, patient, ABILITY_TUNING.diora.allyLinkRange - 10);
   } else navigate(g, p, companion ?? s.nearest, companion ? 190 : 220, t);
 }
 
@@ -355,7 +355,7 @@ export function driveCombatBot(g, p, t) {
     if (!s.target || t >= p.botChannelReleaseAt || distance(p, s.target) < 100 || incomingProjectile(g, p)) g.releaseAction(p, p.channel.slot);
     return;
   }
-  const urgent = p.team === 'diora' && s.wounded.some(a => critical(a) && distance(p, a) <= ABILITY_TUNING.diora.linkRange);
+  const urgent = p.team === 'diora' && s.wounded.some(a => critical(a) && distance(p, a) <= ABILITY_TUNING.diora.allyLinkRange);
   if (urgent || t >= p.nextBotAbilityAt) useBotAbility(g, p, t, s);
   if (p.kaida || p.corvin && Corvin.actionsLocked(p, t)) { stop(p); return; }
   const target = s.target;

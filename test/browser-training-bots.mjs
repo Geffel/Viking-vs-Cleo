@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
-import { chromium } from 'playwright-core';
+import { launchTestBrowser, waitForTestSession } from './test-browser.mjs';
 import { TEAM_IDS } from '../shared/constants.js';
 import { startTestServer } from './test-server.mjs';
 
@@ -16,7 +16,7 @@ let server, browser;
 try {
   server = await startTestServer({ timeScale: 20, authenticatedProfiles: ['Bot browser'],
     env: { VVC_PERFORMANCE_ENABLED: '0' } });
-  browser = await chromium.launch({ executablePath, headless: true });
+  browser = await launchTestBrowser({ executablePath, headless: true });
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   await context.addCookies([{ name: 'vvc_session', value: decodeURIComponent(server.authCookies[0].split('=', 2)[1]), url: server.origin }]);
   const page = await context.newPage();
@@ -32,6 +32,9 @@ try {
     };
   });
   await page.goto(server.origin, { waitUntil: 'domcontentloaded' });
+  // With optional CDN requests removed, DOM readiness can precede the
+  // authenticated WebSocket. A training request needs that connection.
+  await waitForTestSession(page);
   await page.locator('#training-mode').click();
   await page.locator('[data-character="cleo"]').click();
   await page.locator('[data-map-id="sakura_bridge"]').click();

@@ -1,5 +1,14 @@
 # Maintainer tools
 
+`node tools/server-manager.mjs` opens the local server control console.
+The Windows entry points are `Manager.bat`, `Start.bat`, and `PerformanceTest.bat`.
+The separate desktop app is built with `npm run manager:build`; see
+[Windows Server Manager](../docs/operations/DESKTOP_MANAGER.md).
+See [Server Manager operations](../docs/operations/SERVER_MANAGER.md) for
+GitHub Release polling, safe updates, configuration, backups, and recovery.
+`npm run release:build -- v0.1.0` builds a Windows server ZIP and checksum from
+an existing Git tag. See [publishing releases](../docs/operations/RELEASES.md).
+
 The commands exposed through package.json are the normal entry points for
 building sprites, powerups, map thumbnails and ice spikes.
 

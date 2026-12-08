@@ -1,8 +1,10 @@
 import { spawn } from 'node:child_process';
 import { startTestServer } from './test-server.mjs';
+import { startSharedTestBrowser } from './test-browser.mjs';
 
 const node = process.execPath;
 const logicTests = [
+  ['server-manager', 'test/server-manager.mjs'],
   ['fighter-behavior', 'test/fighter-behavior.mjs'],
   ['fighter-modules', 'test/fighter-modules.mjs'],
   ['kaida', 'test/kaida.mjs'],
@@ -51,22 +53,29 @@ const logicTests = [
   ['admin-http', 'test/admin-http.mjs'],
 ];
 
-// Concurrent Chromium renderers can stall a test's rendered view past the
-// server's legitimate melee rewind limit. Keep real-time browser checks
-// isolated; pure logic and database tests still run in parallel.
-const browserTests = [
+// These suites inspect rendering with explicit fixtures, without driving a
+// real-time match. Only these may overlap with other browser suites.
+const renderTests = [
+  ['browser-fonts', 'test/browser-fonts.mjs'],
   ['browser-camera', 'test/browser-camera.mjs'],
-  ['browser-frozen-fjord', 'test/browser-frozen-fjord.mjs'],
-  ['browser-ivory-city', 'test/browser-ivory-city.mjs'],
-  ['browser-wide-arenas', 'test/browser-wide-arenas.mjs'],
   ['browser-sakura-weather', 'test/browser-sakura-weather.mjs'],
   ['browser-powerup-render', 'test/browser-powerup-render.mjs'],
   ['browser-combat-visibility', 'test/browser-combat-visibility.mjs'],
   ['browser-cleo-render', 'test/browser-cleo-render.mjs'],
-  ['browser-diora-assets', 'test/browser-diora-assets.mjs'],
   ['browser-corvin-assets', 'test/browser-corvin-assets.mjs'],
-  ['browser-corvin', 'test/browser-corvin.mjs'],
   ['ko-assets', 'test/ko-assets.mjs'],
+];
+
+// Concurrent renderers can stall a match's rendered view past the legitimate
+// melee rewind limit. Run all real-time browser checks alone, even when the
+// rendering pool above has spare capacity.
+const browserTests = [
+  ['browser-frozen-fjord', 'test/browser-frozen-fjord.mjs'],
+  ['browser-ivory-city', 'test/browser-ivory-city.mjs'],
+  ['browser-wide-arenas', 'test/browser-wide-arenas.mjs'],
+  ['browser-diora-assets', 'test/browser-diora-assets.mjs'],
+  ['browser-diora-links', 'test/browser-diora-links.mjs'],
+  ['browser-corvin', 'test/browser-corvin.mjs'],
   ['browser-kaida', 'test/browser-kaida.mjs'],
   ['browser-migration-account', 'test/browser-migration-account.mjs'],
   ['browser-settings', 'test/browser-settings.mjs'],
@@ -78,6 +87,10 @@ const browserTests = [
 ];
 
 const smokeScale = Number(process.env.SMOKE_TIME_SCALE || 10);
+const renderWorkers = Number(process.env.VVC_TEST_RENDER_WORKERS || 2);
+if (!Number.isSafeInteger(renderWorkers) || renderWorkers < 1) {
+  throw new Error('VVC_TEST_RENDER_WORKERS must be a positive integer.');
+}
 
 function runNode(name, script, env = {}) {
   const started = performance.now();
@@ -96,6 +109,7 @@ function runNode(name, script, env = {}) {
     child.stderr.on('data', (chunk) => {
       stderr += chunk;
     });
+    child.on('error', (error) => { stderr += `${error.stack || error.message}\n`; });
     child.on('close', (code) => {
       resolve({ name, code, stdout, stderr, ms: performance.now() - started });
     });
@@ -106,6 +120,20 @@ function printResult(result) {
   console.log(`\n--- ${result.name} (${Math.round(result.ms)} ms) ---`);
   process.stdout.write(result.stdout);
   process.stderr.write(result.stderr);
+}
+
+async function runPool(tests, workers, env) {
+  const results = new Array(tests.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(workers, tests.length) }, async () => {
+    while (next < tests.length) {
+      const index = next++;
+      const [name, script] = tests[index];
+      results[index] = await runNode(name, script, env);
+      printResult(results[index]);
+    }
+  }));
+  return results;
 }
 
 async function runSmoke() {
@@ -135,12 +163,17 @@ console.log('Kor direkttester parallellt...');
 const logicResults = await Promise.all(logicTests.map(([name, script]) => runNode(name, script)));
 for (const result of logicResults) printResult(result);
 
-console.log('\nKor webblasartester i foljd...');
-const browserResults = [];
-for (const [name, script] of browserTests) {
-  const result = await runNode(name, script);
-  browserResults.push(result);
-  printResult(result);
+let browserServer;
+let browserResults;
+try {
+  if (process.env.VVC_TEST_REUSE_BROWSER !== '0') browserServer = await startSharedTestBrowser();
+  const env = { VVC_TEST_BROWSER_ENDPOINT: browserServer?.wsEndpoint() ?? '' };
+  console.log(`\nKor renderingstester med ${renderWorkers} arbetare...`);
+  const renderResults = await runPool(renderTests, renderWorkers, env);
+  console.log('\nKor realtids-webblasartester i foljd...');
+  browserResults = [...renderResults, ...await runPool(browserTests, 1, env)];
+} finally {
+  await browserServer?.close();
 }
 const checkedResults = [...logicResults, ...browserResults];
 const failedLogic = checkedResults.filter((result) => result.code !== 0);
@@ -154,6 +187,9 @@ if (!failedLogic.length) {
 const results = smokeResult ? [...checkedResults, smokeResult] : checkedResults;
 const failed = results.filter((result) => result.code !== 0);
 console.log(`\nKlart pa ${(performance.now() - started).toFixed(0)} ms.`);
+console.log(`${results.length - failed.length}/${results.length} testgrupper OK${smokeResult ? '' : ' (smoke hoppades over efter testfel)'}.`);
+console.log('Langsammaste grupper: ' + [...results].sort((a, b) => b.ms - a.ms).slice(0, 5)
+  .map(({ name, ms }) => `${name} ${(ms / 1000).toFixed(1)} s`).join(', '));
 
 if (failed.length) {
   console.error(`TEST MISSLYCKADES: ${failed.map((result) => result.name).join(', ')}`);

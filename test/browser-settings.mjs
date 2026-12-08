@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { chromium } from 'playwright-core';
+import { launchTestBrowser, waitForTestSession } from './test-browser.mjs';
 import { startTestServer } from './test-server.mjs';
 
 const browserPath = process.env.VVC_BROWSER_PATH || [
@@ -20,7 +20,7 @@ let server;
 let browser;
 try {
   server = await startTestServer({ authenticatedProfiles: ['Settings Test'] });
-  browser = await chromium.launch({ executablePath: browserPath, headless: true });
+  browser = await launchTestBrowser({ executablePath: browserPath, headless: true });
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   await context.addCookies([{
     name: 'vvc_session',
@@ -30,15 +30,19 @@ try {
 
   const page = await context.newPage();
   await page.goto(server.origin, { waitUntil: 'domcontentloaded', timeout: 10_000 });
+  await waitForTestSession(page);
   await page.locator('#open-settings').waitFor({ state: 'visible', timeout: 10_000 });
   await page.evaluate(() => localStorage.removeItem('vvc.audio.master'));
   await page.locator('#open-settings').click();
 
   const slider = page.locator('[data-mix-slider="master"]');
   await slider.waitFor({ state: 'visible' });
-  await page.locator('#settings-audio').evaluate(async (panel) => {
-    const entrance = panel.getAnimations().filter((animation) => animation.effect?.target === panel);
-    await Promise.all(entrance.map((animation) => animation.finished));
+  await page.waitForFunction(() => {
+    const panel = document.getElementById('settings-audio');
+    // View updates can replace an entrance animation. Poll the current ones
+    // instead of awaiting a cancelled Animation.finished promise.
+    return panel.getAnimations().filter((animation) => animation.effect?.target === panel)
+      .every((animation) => animation.playState === 'finished');
   });
   const box = await slider.boundingBox();
   assert(box, 'masterreglaget ska ha en synlig yta');

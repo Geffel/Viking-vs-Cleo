@@ -8,6 +8,12 @@
     "node": "24.22.2"
   },
   "scripts": {
+    "manager": "node tools/server-manager.mjs",
+    "test:manager": "node test/server-manager.mjs",
+    "release:build": "node tools/build-release.mjs",
+    "manager:desktop": "npm --prefix apps/server-manager start",
+    "manager:build": "npm --prefix apps/server-manager run build",
+    "test:manager-desktop": "node test/server-manager-desktop.mjs",
     "check:runtime": "node tools/check-runtime.mjs",
     "prestart": "npm run check:runtime",
     "start": "node server/index.js",

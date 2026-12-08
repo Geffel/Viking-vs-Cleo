@@ -289,7 +289,7 @@ export function abilityText(id) {
     case 'shockAmpoule':
       return `Release a pulse in a ${reach(t.diora.ampouleRadius)} area around the linked target. It deals ${t.diora.ampouleDamage} damage to enemies and gives a friendly anchor a small barrier.`;
     case 'panacea':
-      return `Stand still and channel four light orbs over ${sec(t.diora.panaceaDurationMs)}. Each orb heals ${t.diora.panaceaHeal} HP through a green link or deals ${t.diora.panaceaDamage} damage through a red link.`;
+      return `Stand still and channel ${t.diora.panaceaOrbTimes.length} light orbs over ${sec(t.diora.panaceaDurationMs)}. Each orb heals ${t.diora.panaceaHeal} HP through a green link or deals ${t.diora.panaceaDamage} damage through a red link.`;
     default:
       return Object.values(ABILITIES).flatMap(Object.values).find(ability => ability.id === id)?.desc ?? '';
   }

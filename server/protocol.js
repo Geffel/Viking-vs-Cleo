@@ -8,7 +8,7 @@ const optional = (msg, key, check) => msg[key] === undefined || check(msg[key]);
 const seat = (value) => LOCAL_SEAT_IDS.includes(value);
 const character = (value) => FIGHTER_IDS.includes(value);
 const battleTeam = (value) => BATTLE_TEAM_IDS.includes(value);
-const actionIds = new Set(['jump', 'drop', 'melee', ...ACTION_SLOTS]);
+const actionIds = new Set(['jump', 'drop', 'melee', 'dioraCycleLink', ...ACTION_SLOTS]);
 const action = (value) => actionIds.has(value);
 const device = (value) => record(value)
   && (value.type === 'keyboard' || (value.type === 'gamepad' && Number.isInteger(value.index) && value.index >= 0 && value.index <= 15))

@@ -75,6 +75,11 @@ const LEADERBOARD_MAX_ROWS = 10;
 const HOST_SEAT_ID = LOCAL_SEAT_IDS[0] ?? 'P1';
 
 const app = express();
+// Freeze new work before flushing storage during managed maintenance.
+app.use((_req, res, next) => {
+  if (shuttingDown) return res.status(503).set('Connection', 'close').send('Server maintenance');
+  next();
+});
 app.use(
   express.static(path.join(ROOT, 'public'), {
     setHeaders(res, filePath) {
@@ -123,8 +128,14 @@ const globalStats = {
 let nextProfileId = 1;
 let nextSessionId = 1;
 let shuttingDown = false;
+let shutdownPromise = null;
+const serviceTimers = [];
+function serverInterval(callback, delay) {
+  const timer = setInterval(callback, delay);
+  serviceTimers.push(timer);
+  return timer;
+}
 let lastLeaderboardBroadcastSig = '';
-let authCleanupTimer = null;
 
 // Deklareras fore loadProfiles() - den anropar cleanClientId/cleanName som
 // laser denna, och en const i temporal dead zone skulle annars krascha inlasningen.
@@ -185,6 +196,7 @@ installAdminRoutes(app, accountService, {
 
 server.on('upgrade', async (request, socket, head) => {
   socket.on('error', () => {});
+  if (shuttingDown) return rejectWebSocketUpgrade(socket, 503, 'Server maintenance');
   if (!isAllowedWebSocketOrigin(request)) {
     rejectWebSocketUpgrade(socket, 403, 'Forbidden');
     return;
@@ -209,6 +221,7 @@ server.on('upgrade', async (request, socket, head) => {
     return;
   }
 
+  if (shuttingDown) return rejectWebSocketUpgrade(socket, 503, 'Server maintenance');
   wss.handleUpgrade(request, socket, head, (ws) => {
     wss.emit('connection', ws, request, authSession, sessionToken, performanceGuest);
   });
@@ -280,6 +293,7 @@ wss.on('connection', (ws, _request, authSession, sessionToken, performanceGuest 
   });
 
   ws.on('close', () => {
+    if (shuttingDown) return;
     if (ws.name) {
       const match = ws.matchId ? matches.get(ws.matchId) : null;
       gameLog('PLAYER', `Left: ${playerLabel(ws)}${match ? `, ${matchLabel(match)}` : ''}.`);
@@ -292,6 +306,7 @@ wss.on('connection', (ws, _request, authSession, sessionToken, performanceGuest 
 });
 
 function handleMessage(ws, msg) {
+  if (shuttingDown) return;
   if ((!ws.accountId || !ws.authProfileId) && !ws.performanceGuest) {
     send(ws, { t: 'appError', code: 'AUTH_REQUIRED', message: 'Authentication required.' });
     ws.close(1008, 'Authentication required');
@@ -1797,10 +1812,26 @@ function adminError(code, message) {
 }
 
 async function shutdown() {
-  if (shuttingDown) return;
+  if (!shutdownPromise) shutdownPromise = drainAndSave();
+  return shutdownPromise;
+}
+
+async function drainAndSave() {
   shuttingDown = true;
-  if (authCleanupTimer) clearInterval(authCleanupTimer);
+  for (const timer of serviceTimers) clearInterval(timer);
   gameLog('SERVER', 'Shutting down gracefully.');
+
+  const httpClosed = new Promise((resolve) => server.close(resolve));
+  server.closeIdleConnections();
+  const clients = [...wss.clients, ...leaderboardWss.clients];
+  for (const ws of clients) ws.close(1012, 'Server maintenance');
+  const closeTimer = setTimeout(() => {
+    for (const ws of clients) ws.terminate();
+    server.closeAllConnections();
+  }, 5000);
+  await httpClosed;
+  clearTimeout(closeTimer);
+  for (const ws of clients) ws.terminate();
 
   for (const player of allPlayers()) finalizeProfile(player);
   saveProfiles();
@@ -2143,14 +2174,14 @@ function sendGameSnapshot(targetGame, predicate, { statsEnabled = true } = {}) {
   broadcastTo(JSON.stringify(snap), predicate);
 }
 
-setInterval(() => {
+serverInterval(() => {
   broadcastLeaderboard();
 }, LEADERBOARD_BROADCAST_MS);
 
 // Security metadata has a short operational lifetime. Remove expired/revoked
 // sessions and rate-limit rows outside their active windows at startup (above)
 // and hourly thereafter, without logging account identifiers or source IPs.
-authCleanupTimer = setInterval(() => {
+serverInterval(() => {
   accountService.cleanupAuthData().catch((error) => {
     console.warn('Kunde inte rensa utgangen auth-data:', error.message);
   });
@@ -2159,7 +2190,7 @@ authCleanupTimer = setInterval(() => {
 // A WebSocket may outlive the cookie that opened it. Revalidate active
 // sessions so expiry, password resets and server-side revocation also remove
 // access from already connected game clients.
-setInterval(() => {
+serverInterval(() => {
   for (const ws of wss.clients) {
     if (ws.readyState !== ws.OPEN || ws.sessionCheckPending || ws.performanceGuest) continue;
     ws.sessionCheckPending = true;
@@ -2174,7 +2205,7 @@ setInterval(() => {
   }
 }, SESSION_REVALIDATE_MS);
 
-setInterval(() => {
+serverInterval(() => {
   const changes = matches.advancePhases({
     resultForMatch: (match) => {
       const matchGame = matchGames.get(match.id);
@@ -2210,7 +2241,7 @@ let acc = 0;
 let snapshotAcc = SNAPSHOT_MS;
 let last = performance.now();
 
-setInterval(() => {
+serverInterval(() => {
   const tickStarted = performance.now();
   const nowMs = performance.now();
   const elapsed = nowMs - last;
@@ -2250,7 +2281,7 @@ setInterval(() => {
 // en signal om att anslutningen lever - svarar ingen pa 15 sekunder ryker den.
 const DEAD_AFTER_MS = 15000;
 
-setInterval(() => {
+serverInterval(() => {
   const t = Date.now();
   for (const clients of [wss.clients, leaderboardWss.clients]) {
     for (const ws of clients) {
@@ -2267,7 +2298,7 @@ setInterval(() => {
 
 // Checkpointar pagaende sessioner till disk med jamna mellanrum sa poang och
 // speltid overlever aven en hard krasch som aldrig hinner kora shutdown().
-setInterval(() => {
+serverInterval(() => {
   let dirty = false;
   for (const profile of profiles.values()) {
     if (commitPending(profile)) dirty = true;
@@ -2275,24 +2306,32 @@ setInterval(() => {
   if (dirty) saveProfiles();
 }, AUTOSAVE_MS);
 
-server.listen(PORT, '0.0.0.0', () => {
+server.listen(PORT, process.env.VVC_HOST || '0.0.0.0', () => {
   const port = server.address().port;
   gameLog('SERVER', `Started on port ${port}.`);
   console.log('\n  Viking vs Cleo is running!\n');
   console.log(`  On this computer:  http://localhost:${port}`);
   for (const url of lanUrls(port)) console.log(`  On the network:    ${url}`);
   console.log('');
+  if (process.send) process.send({ type: 'vvc:ready', protocol: 1, port, pid: process.pid });
 });
 
-process.on('SIGINT', async () => {
-  await shutdown();
-  process.exit(process.exitCode ?? 0);
+async function requestShutdown() {
+  try { await shutdown(); }
+  catch (error) { console.error('Shutdown failed:', error); process.exitCode = 1; }
+  const code = process.exitCode ?? 0;
+  if (process.connected) {
+    await new Promise((resolve) => process.send({ type: 'vvc:stopped', ok: code === 0 }, () => resolve()));
+  }
+  process.exit(code);
+}
+process.on('SIGINT', requestShutdown);
+process.on('SIGTERM', requestShutdown);
+// IPC works on Windows too, where child.kill() would bypass the save handlers.
+process.on('message', (message) => {
+  if (message?.type === 'vvc:shutdown') void requestShutdown();
 });
-
-process.on('SIGTERM', async () => {
-  await shutdown();
-  process.exit(process.exitCode ?? 0);
-});
+if (process.send) process.on('disconnect', requestShutdown);
 
 function lanUrls(port) {
   const urls = [];

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
-import { chromium } from 'playwright-core';
+import { launchTestBrowser, waitForTestSession } from './test-browser.mjs';
 import { startTestServer } from './test-server.mjs';
 
 const browserPath = process.env.VVC_BROWSER_PATH || [
@@ -82,7 +82,7 @@ let server;
 let browser;
 try {
   server = await startTestServer({ authenticatedProfiles: ['Shared Input'] });
-  browser = await chromium.launch({ executablePath: browserPath, headless: true });
+  browser = await launchTestBrowser({ executablePath: browserPath, headless: true });
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
   const [, cookieValue] = server.authCookies[0].split('=', 2);
   await context.addCookies([{ name: 'vvc_session', value: decodeURIComponent(cookieValue), url: server.origin }]);
@@ -112,6 +112,7 @@ try {
     };
   });
   await page.goto(server.origin, { waitUntil: 'domcontentloaded', timeout: 10_000 });
+  await waitForTestSession(page);
   await page.locator('#create-match').click();
   await page.locator('#match-room').waitFor({ state: 'visible' });
 

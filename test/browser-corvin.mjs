@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
-import { chromium } from 'playwright-core';
+import { launchTestBrowser, waitForTestSession } from './test-browser.mjs';
 import { startTestServer } from './test-server.mjs';
 
 const executablePath = process.env.VVC_BROWSER_PATH || [
@@ -18,7 +18,7 @@ try {
   server = await startTestServer({ authenticatedProfiles: [{
     name: 'Corvin browser', playMs: 180_000, teamPlayMs: { corvin: 180_000 },
   }] });
-  browser = await chromium.launch({ executablePath, headless: true });
+  browser = await launchTestBrowser({ executablePath, headless: true });
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await context.addCookies([{ name: 'vvc_session', value: decodeURIComponent(server.authCookies[0].split('=', 2)[1]), url: server.origin }]);
   const page = await context.newPage();
@@ -37,7 +37,7 @@ try {
   await mkdir(output, { recursive: true });
 
   await page.goto(server.origin);
-  await page.waitForFunction(() => window.vvc?.net.connected && window.vvc.net.profileId);
+  await waitForTestSession(page);
   await page.evaluate(() => window.vvc.renderer.animationsReady);
   assert.deepEqual(await page.evaluate(() => window.vvc.renderer.spriteErrors), []);
   const favoriteRow = page.locator('.lb-row', { hasText: 'Corvin browser' });

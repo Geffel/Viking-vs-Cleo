@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'">
+  <title>VVC Server Manager</title>
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-8 5 16 3-8h4"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7V4h7l3 3h8v13H3zm0 0h18"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 14 8-14 8Z"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 5v6h-6M4 19v-6h6M5 8a8 8 0 0 1 13-3l2 3M4 16l2 3a8 8 0 0 0 13-3"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 2 9 4v6c0 5-9 10-9 10S3 17 3 12V6Zm-4 9 3 3 5-6"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M14 3h7v7m0-7L10 14m0-10H3v17h17v-7"/></symbol>
+  </defs></svg>
+
+  <header class="titlebar"><img src="../assets/mark.svg" alt=""><span>Viking vs Cleo <b>/</b> Server Manager</span></header>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><div><span class="viking">VIKING</span><em>VS</em><span class="cleo">CLEO</span></div><p>SERVER MANAGER</p></div>
+      <div class="nav-caption">KONTROLLPANEL</div>
+      <nav aria-label="Huvudmeny">
+        <button data-page="overview" class="nav active" aria-current="page"><svg><use href="#i-grid"/></svg>Översikt<span class="nav-dot"></span></button>
+        <button data-page="releases" class="nav"><svg><use href="#i-download"/></svg>Uppdateringar<span id="release-dot" class="notification" hidden></span></button>
+        <button data-page="performance" class="nav"><svg><use href="#i-pulse"/></svg>Prestanda</button>
+        <button data-page="logs" class="nav"><svg><use href="#i-terminal"/></svg>Loggar</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="installation-label"><span class="dot" id="connection-dot"></span><span id="connection-label">Ingen anslutning</span></div>
+        <p id="sidebar-root" class="installation-name">Välj din serverkatalog</p>
+        <button class="button folder-button" id="select-folder"><svg><use href="#i-folder"/></svg><span>Välj serverkatalog</span></button>
+        <button class="text-button" id="reconnect" hidden>Anslut igen <span>↗</span></button>
+        <div class="sidebar-footer"><span id="app-version">v0.1.0 · WINDOWS</span><button class="text-button" data-open="help">Hjälp ↗</button></div>
+      </div>
+    </aside>
+
+    <main>
+      <header class="page-heading"><div><span class="eyebrow">VIKING VS CLEO / DRIFT</span><h1 id="page-title">Serveröversikt</h1><p id="page-description">Din arena. Under kontroll.</p></div><div class="connection-pill" id="connection-pill"><span class="dot"></span><span id="connection-text">Välj installation</span></div></header>
+      <div class="notice" id="notice" role="alert" hidden><span id="notice-copy"></span><button aria-label="Stäng meddelande" id="dismiss-notice">×</button></div>
+      <div class="busy-banner" id="busy-banner" role="status" hidden><span class="spinner"></span><span id="busy-copy">Arbetar…</span></div>
+      <div class="recovery-banner" id="recovery-banner" hidden><div><strong>En uppdatering behöver ses över</strong><p id="recovery-copy"></p></div><button class="button" data-command="recover">Återställ kod</button></div>
+
+      <section data-view="overview">
+        <div id="welcome" class="welcome panel">
+          <div class="welcome-copy"><span class="eyebrow cyan">REDO NÄR DU ÄR</span><h2>En plats för<br>hela servern.</h2><p>Starta arenan, installera nya versioner och följ serverns aktivitet. Börja med att välja din serverinstallation.</p><button class="button primary" id="welcome-select"><svg><use href="#i-folder"/></svg>Välj serverkatalog<svg><use href="#i-arrow"/></svg></button><span class="welcome-note">Välj mappen som innehåller spelets <code>server</code>-katalog.</span></div>
+          <div class="server-art" aria-hidden="true"><div class="art-halo"></div><div class="rack"><div class="rack-line"><i></i><b></b><b></b></div><div class="rack-line"><i></i><b></b><b></b></div><div class="rack-line"><i></i><b></b><b></b></div><div class="rack-base"></div></div><span class="art-caption">VVC / SERVER CONTROL</span></div>
+        </div>
+        <div id="server-panel" hidden>
+          <div class="server-hero panel"><div class="hero-top"><div><span class="eyebrow">SPELSERVER</span><div class="server-state"><span class="status-light" id="server-light"></span><h2 id="server-status">Stoppad</h2></div><p id="server-status-copy">Servern är redo att startas.</p></div><div class="hero-mark" aria-hidden="true">V<span>/</span>C</div></div><div class="hero-actions"><button class="button primary" data-command="start"><svg><use href="#i-play"/></svg>Starta server</button><button class="button" data-command="restart"><svg><use href="#i-refresh"/></svg>Starta om</button><button class="button danger" data-command="stop"><svg><use href="#i-stop"/></svg>Stäng server</button><button class="text-button push-right" data-open="game">Öppna spelet <svg><use href="#i-link"/></svg></button></div><div class="hero-foot"><svg><use href="#i-shield"/></svg>Statistik sparas vid kontrollerad nedstängning.<span id="server-pid"></span></div></div>
+          <div class="metrics"><div class="metric panel"><span class="eyebrow">SERVERPORT</span><strong id="metric-port">—</strong><span>Lokalt nätverk</span></div><div class="metric panel"><span class="eyebrow">DRIFTTID</span><strong id="metric-uptime">—</strong><span>Sedan senaste start</span></div><div class="metric panel"><span class="eyebrow">INSTALLERAD VERSION</span><strong id="metric-version">—</strong><span id="metric-release-note">GitHub Releases</span></div></div>
+        </div>
+        <div class="overview-bottom"><div class="panel info-panel"><div class="section-title"><svg><use href="#i-shield"/></svg><h3>Spelardata</h3></div><p>Data hålls separat från programfilerna och säkerhetskopieras före varje uppdatering.</p><div class="path-row"><span id="data-path">Ingen server vald</span><button class="icon-button" data-open="data" aria-label="Öppna datakatalog"><svg><use href="#i-folder"/></svg></button></div></div><div class="panel info-panel"><div class="section-title"><svg><use href="#i-download"/></svg><h3>Nästa release</h3><span class="small-badge">STABIL</span></div><p id="overview-release">Kontrollera GitHub för att se om en ny version finns.</p><button class="text-button" data-command="check">Sök uppdateringar <svg><use href="#i-arrow"/></svg></button></div></div>
+        <div class="recent-activity"><div class="section-title"><h3>Senaste aktivitet</h3><button class="text-button push-right" data-page-link="logs">Visa alla loggar ↗</button></div><div id="recent-log" class="recent-log"><p class="muted">Aktivitet visas när du ansluter en server.</p></div></div>
+      </section>
+
+      <section data-view="releases" hidden>
+        <div class="panel release-panel"><div class="section-title"><span class="eyebrow cyan">GITHUB RELEASES</span><span class="small-badge push-right">STABILA VERSIONER</span></div><h2>Uppdatera när du är redo.</h2><p class="muted">Publicerade versioner hämtas från ditt GitHub-repository.</p><div class="release-versions"><div><span>Installerad</span><strong id="installed-version">—</strong></div><svg><use href="#i-arrow"/></svg><div><span>Senaste release</span><strong id="latest-version">Ej kontrollerad</strong></div></div><p id="release-status" role="status">Anslut en server för att kontrollera uppdateringar.</p><div class="button-row"><button class="button" data-command="check"><svg><use href="#i-refresh"/></svg>Sök uppdateringar</button><button class="button primary" data-command="update"><svg><use href="#i-download"/></svg>Installera release</button><span id="last-checked" class="muted small"></span></div></div>
+        <div class="panel settings-panel"><div class="setting-row"><div><h3>Bevaka nya releases</h3><p>Kontrollera GitHub med serverns inställda intervall.</p></div><label class="switch"><input id="watch-toggle" type="checkbox" aria-label="Bevaka nya releases"><span></span></label></div><div class="setting-row"><div><h3>Installera automatiskt</h3><p>Tillåt serverstopp och uppdatering vid ny release. Gäller denna session.</p></div><label class="switch"><input id="auto-toggle" type="checkbox" aria-label="Installera automatiskt"><span></span></label></div></div>
+        <div class="update-flow"><span><b>01</b> Kontrollera paket</span><i>→</i><span><b>02</b> Spara & säkerhetskopiera</span><i>→</i><span><b>03</b> Uppdatera & starta</span></div><p class="muted small repo-line" id="repository">Ingen server vald</p>
+      </section>
+
+      <section data-view="performance" hidden>
+        <div class="performance-grid"><div class="panel performance-card"><div class="feature-icon"><svg><use href="#i-pulse"/></svg></div><span class="eyebrow cyan">VISUELLT TEST</span><h2>Se arenan under last.</h2><p>Öppna spelets prestandavy i webbläsaren. Testservern använder en egen datakatalog och en ledig lokal port.</p><div class="feature-status" id="performance-status"><span class="dot"></span>Testservern är stoppad</div><div class="button-row"><button class="button primary" data-command="perf">Öppna prestandatest <svg><use href="#i-link"/></svg></button><button class="button" data-command="perf-stop">Stoppa test</button></div></div><div class="panel performance-card"><div class="feature-icon pink"><svg><use href="#i-terminal"/></svg></div><span class="eyebrow pink">TICKMÄTNING</span><h2>Mät serverarbetet.</h2><p>Kör serverns benchmark med temporära profiler. Resultatet visas i loggen när mätningen är klar.</p><p class="muted small">Testet använder datorns resurser. Kör det när belastningen på spelservern tillåter.</p><button class="button" data-command="benchmark">Kör benchmark <svg><use href="#i-arrow"/></svg></button></div></div>
+      </section>
+
+      <section data-view="logs" hidden>
+        <div class="panel log-panel"><div class="log-toolbar"><div class="section-title"><span class="dot green"></span><h3>Serverlogg</h3><span id="log-count" class="small muted">0 rader</span></div><div class="log-options"><input id="log-filter" type="search" placeholder="Filtrera loggen…" aria-label="Filtrera loggen"><label class="small"><input id="autoscroll" type="checkbox" checked> Följ loggen</label><button class="icon-button" data-open="logs" aria-label="Öppna loggkatalog"><svg><use href="#i-folder"/></svg></button></div></div><div id="log-output" class="log-output" role="log" aria-label="Serverhändelser" tabindex="0"><p class="muted">Loggen är tom. Välj en serverkatalog för att börja.</p></div><div class="log-footer">Visar de senaste 500 händelserna. Fullständig logg sparas i serverkatalogen.</div></div>
+      </section>
+
+      <div class="dependencies panel" id="dependencies" hidden><div><h3>Förbered servern</h3><p>Installera serverns beroenden innan första starten.</p></div><button class="button" data-command="install">Installera beroenden</button></div>
+      <footer class="main-footer"><span id="runtime-label">LOKAL SERVERHANTERING</span><span id="nightly-label">Spara. Uppdatera. Spela.</span></footer>
+    </main>
+  </div>
+</body>
+</html>

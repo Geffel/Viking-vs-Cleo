@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
-import { chromium } from 'playwright-core';
+import { launchTestBrowser, waitForTestSession } from './test-browser.mjs';
 import { startTestServer } from './test-server.mjs';
 import { FROZEN_FJORD_MAP as layout, PLAYER } from '../shared/constants.js';
 
@@ -17,7 +17,7 @@ const output = 'tmp/previews/frozen-fjord';
 let server, browser;
 try {
   server = await startTestServer({ authenticatedProfiles: ['Fjord browser'] });
-  browser = await chromium.launch({ executablePath, headless: true });
+  browser = await launchTestBrowser({ executablePath, headless: true });
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await context.addCookies([{
     name: 'vvc_session', value: decodeURIComponent(server.authCookies[0].split('=', 2)[1]), url: server.origin,
@@ -31,6 +31,7 @@ try {
   });
   await mkdir(output, { recursive: true });
   await page.goto(server.origin);
+  await waitForTestSession(page);
   await page.locator('#training-mode').click();
   await page.locator('[data-character="cleo"]').click();
   await page.locator('[data-map-id="fjord"]').click();

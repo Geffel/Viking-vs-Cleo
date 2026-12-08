@@ -183,6 +183,13 @@ const DIORA_FX = {
   enemy: '#ff6b78',
 };
 
+const DIORA_LINK_FX = {
+  travelMs: 300,
+  pulseMs: 480,
+  otherAlpha: 0.35,
+  markerSize: 10,
+};
+
 // Panaceas langa stav pekar framat i kanalposen. Samma matt anvands av servern
 // nar kloten skapas, sa lank och klot alltid lamnar stavens ornamenterade topp.
 const DIORA_PANACEA_STAFF_TIP = {
@@ -348,6 +355,8 @@ export class Renderer {
     this.silhouettes = new Map(); // bild -> farg -> fardig rod hinna (byggs en gang)
     this.dioraScaledSprites = new WeakMap(); // Dioras statusbilder i faktisk ritstorlek
     this.dioraFlashSprites = new Map(); // farg -> fardigrastrerad radial ljusstot
+    this.dioraLinkStates = new Map(); // Diora ID -> current target and acquisition time
+    this.dioraLinks = []; // resolved links shared by the body and foreground passes
     this.cleoFxSprites = new Map(); // fardigrastrerade glod-, sigill- och partikelbilder
     this.cleoScaledSprites = new WeakMap(); // Cleos stora kallbilder i faktisk ritstorlek
     this.vikingFxSprites = new Map(); // Vikings statiska glod- och dimlager
@@ -1908,6 +1917,7 @@ export class Renderer {
     if (this.isForestArena()) this.drawForestForeground(ctx, performance.now());
     if (this.isIvoryCityArena()) this.drawIvoryCityForeground(ctx, performance.now());
     this.drawLocalReadability(ctx);
+    this.drawDioraLinkHighlights(ctx);
   }
 
   drawBackground(ctx) {
@@ -3316,10 +3326,27 @@ export class Renderer {
   drawDioraLinks(ctx, players) {
     const lookup = new Map(players.filter((p) => !p.d).map((p) => [p.i, p]));
     const now = performance.now();
-    for (const p of players) {
-      if (p.d || p.tm !== 'diora') continue;
+    const sources = players.filter(p => !p.d && p.tm === 'diora');
+    const ownDiora = sources.some(p => this.isLocalPlayer(p.i));
+    const liveIds = new Set(sources.map(p => p.i));
+    for (const id of this.dioraLinkStates.keys()) {
+      if (!liveIds.has(id)) this.dioraLinkStates.delete(id);
+    }
+    this.dioraLinks = [];
+    // Keep our link above other Dioras when several connections overlap.
+    sources.sort((a, b) => Number(this.isLocalPlayer(a.i)) - Number(this.isLocalPlayer(b.i)));
+    for (const p of sources) {
+      // Panacea keeps its actual recipient even if the ordinary link changes.
       const target = lookup.get(p.dp > 0 ? p.dpt : p.dt);
-      if (!target || target.i === p.i) continue;
+      const targetId = target?.i ?? 0;
+      let state = this.dioraLinkStates.get(p.i);
+      if (!state || state.targetId !== targetId) {
+        state = { targetId, changedAt: now };
+        this.dioraLinkStates.set(p.i, state);
+      }
+      if (!target) continue;
+      const owned = this.isLocalPlayer(p.i);
+      const emphasis = ownDiora && !owned ? DIORA_LINK_FX.otherAlpha : 1;
       const color = p.dp > 0 ? DIORA_FX.gold : p.dl === 2 ? DIORA_FX.enemy : DIORA_FX.life;
       const feetY = p.y + PLAYER.h;
       const x0 = p.dp > 0
@@ -3330,34 +3357,129 @@ export class Renderer {
         : p.y + PLAYER.h * 0.5;
       const x1 = target.x + PLAYER.w / 2;
       const y1 = target.y + PLAYER.h * 0.5;
-      const pulse = 0.58 + Math.sin(now / 180 + p.i) * 0.08;
+      this.dioraLinks.push({ source: p, target, owned, emphasis, color, changedAt: state.changedAt, x0, y0, x1, y1 });
+      if (target.i === p.i) continue;
+      const pulse = (owned ? 0.86 : 0.58) + Math.sin(now / 180 + p.i) * 0.06;
       ctx.save();
-      ctx.globalCompositeOperation = 'screen';
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(x0, y0);
       ctx.lineTo(x1, y1);
+      if (owned) {
+        // A dark edge preserves contrast against bright arenas and spell effects.
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.strokeStyle = '#081a14';
+        ctx.globalAlpha = 0.8;
+        ctx.lineWidth = p.dp > 0 ? 10 : 8;
+        ctx.stroke();
+      }
+      ctx.globalCompositeOperation = 'screen';
       if (p.dp > 0) {
         // Canvas shadowBlur pa en lang, rorlig lank ar mycket dyrt pa aldre
         // integrerade GPU:er. Tre vanliga streck ger samma mjuka silhuett utan
         // att webblasaren maste blurra en stor mellanbuffer varje bildruta.
-        strokeDioraGlow(ctx, color, 0.76, 7, 18);
-        // A bright moving core makes the five-second channel read as active power.
+        strokeDioraGlow(ctx, color, 0.76 * emphasis, 7, 18);
+        // A bright moving core makes the channel read as active power.
         ctx.setLineDash([19, 32]);
         ctx.lineDashOffset = -now / 22;
         ctx.beginPath();
         ctx.moveTo(x0, y0);
         ctx.lineTo(x1, y1);
-        strokeDioraGlow(ctx, DIORA_FX.lifeCore, 0.5 + Math.sin(now / 95) * 0.16, 2.5, 9);
+        strokeDioraGlow(ctx, DIORA_FX.lifeCore, (0.5 + Math.sin(now / 95) * 0.16) * emphasis, 2.5, 9);
         ctx.setLineDash([]);
-        fillDioraGlow(ctx, x0, y0, 5 + Math.sin(now / 95) * 1.5, DIORA_FX.lifeCore, 0.85, 9);
+        fillDioraGlow(ctx, x0, y0, 5 + Math.sin(now / 95) * 1.5, DIORA_FX.lifeCore, 0.85 * emphasis, 9);
       } else {
-        strokeDioraGlow(ctx, color, pulse, 6, 14);
+        strokeDioraGlow(ctx, color, pulse * emphasis, owned ? 5 : 3, owned ? 12 : 8);
+        if (owned) strokeDioraGlow(ctx, DIORA_FX.lifeCore, 0.8, 1.5, 3);
       }
       ctx.beginPath();
       ctx.arc(x1, y1, 23 + Math.sin(now / 130) * 2, 0, Math.PI * 2);
-      if (p.dp > 0) strokeDioraGlow(ctx, DIORA_FX.lifeCore, 0.85, 2.5, 10);
-      else strokeDioraGlow(ctx, color, pulse, 6, 14);
+      if (p.dp > 0) strokeDioraGlow(ctx, DIORA_FX.lifeCore, 0.85 * emphasis, 2.5, 10);
+      else strokeDioraGlow(ctx, color, pulse * emphasis, owned ? 4 : 2.5, 10);
+      ctx.restore();
+    }
+  }
+
+  drawDioraLinkHighlights(ctx) {
+    if (!this.dioraLinks.length) return;
+    const now = performance.now();
+    const targets = new Map();
+    const transform = ctx.getTransform();
+    const deviceScale = this.canvas.width / (this.canvas.clientWidth || this.canvas.width);
+    // Keep the symbol legible at camera zoom and on a scaled shared screen.
+    const unit = deviceScale / Math.max(0.01, Math.hypot(transform.a, transform.b));
+    for (const link of this.dioraLinks) {
+      const group = targets.get(link.target.i) ?? [];
+      group.push(link);
+      targets.set(link.target.i, group);
+      const elapsed = now - link.changedAt;
+      if (elapsed < 0 || elapsed >= DIORA_LINK_FX.travelMs || link.source.i === link.target.i) continue;
+      const progress = elapsed / DIORA_LINK_FX.travelMs;
+      const x = link.x0 + (link.x1 - link.x0) * progress;
+      const y = link.y0 + (link.y1 - link.y0) * progress;
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = link.emphasis;
+      ctx.fillStyle = '#081a14';
+      ctx.beginPath();
+      ctx.arc(x, y, 6 * unit, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'screen';
+      fillDioraGlow(ctx, x, y, 4 * unit, link.color, link.emphasis, 6 * unit);
+      fillDioraGlow(ctx, x, y, 2 * unit, DIORA_FX.lifeCore, link.emphasis, 2 * unit);
+      ctx.restore();
+    }
+    const groups = [...targets.values()].sort((a, b) => Number(a.some(link => link.owned)) - Number(b.some(link => link.owned)));
+    for (const group of groups) {
+      // One symbol per target; a local connection takes priority over remote ones.
+      const own = group.filter(link => link.owned);
+      const links = own.length ? own : group;
+      const link = links[0];
+      const plate = this.playerPlates.get(link.target.i);
+      if (!plate) continue;
+      const pop = Math.max(...links.map(item => {
+        const progress = clamp((now - item.changedAt) / DIORA_LINK_FX.pulseMs, 0, 1);
+        return Math.sin(progress * Math.PI);
+      }));
+      const radius = DIORA_LINK_FX.markerSize * (1 + pop * 0.45);
+      // Local-player arrows and seat labels already occupy the space above names.
+      const localGap = this.isLocalPlayer(link.target.i) ? (this.localPlayerIds.size > 1 ? 40 : 22) : 0;
+      const x = plate.cx;
+      const y = plate.top - localGap - 18 * unit;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(unit, unit);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = link.emphasis;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#081a14';
+      ctx.lineWidth = 5;
+      ctx.fillStyle = link.color;
+      ctx.beginPath();
+      ctx.moveTo(0, -radius);
+      ctx.lineTo(radius * 0.8, 0);
+      ctx.lineTo(0, radius);
+      ctx.lineTo(-radius * 0.8, 0);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fill();
+      ctx.fillStyle = DIORA_FX.lifeCore;
+      ctx.beginPath();
+      ctx.moveTo(0, -radius * 0.45);
+      ctx.lineTo(radius * 0.3, 0);
+      ctx.lineTo(0, radius * 0.45);
+      ctx.lineTo(-radius * 0.3, 0);
+      ctx.closePath();
+      ctx.fill();
+      if (this.localPlayerIds.size > 1 && own.length) {
+        ctx.font = '800 12px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        const label = own.map(item => this.localStyle(item.source.i).label).join('/');
+        ctx.lineWidth = 4;
+        ctx.strokeText(label, radius + 6, 0);
+        ctx.fillText(label, radius + 6, 0);
+      }
       ctx.restore();
     }
   }

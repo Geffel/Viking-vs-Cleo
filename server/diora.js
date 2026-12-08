@@ -16,14 +16,15 @@ function isAlly(g, source, target) {
 }
 
 function selectLinkTarget(g, p, hostile, preferredId, cycle) {
+  const range = hostile ? cfg.linkRange : cfg.allyLinkRange;
   let nearest = null;
   let preferred = null;
-  let best = cfg.linkRange;
+  let best = range;
   const candidates = cycle ? [] : null;
   for (const target of g.players.values()) {
     if (target.dead || !(hostile ? g.isEnemy(p, target) : isAlly(g, p, target))) continue;
     const d = distance(p, target);
-    if (d > cfg.linkRange) continue;
+    if (d > range) continue;
     if (d <= best) {
       best = d;
       nearest = target;

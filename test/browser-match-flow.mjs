@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { chromium } from 'playwright-core';
+import { launchTestBrowser, waitForTestSession } from './test-browser.mjs';
 import { startTestServer } from './test-server.mjs';
 
 const browserPath = process.env.VVC_BROWSER_PATH || [
@@ -27,7 +27,7 @@ try {
   // The accelerated clock keeps the vote visible long enough to click while
   // reducing a full six-minute round to about eighteen seconds.
   server = await startTestServer({ timeScale: 20, authenticatedProfiles: ['Browser Cleo', 'Browser Viking'] });
-  browser = await chromium.launch({
+  browser = await launchTestBrowser({
     executablePath: browserPath,
     headless: true,
     args: ['--autoplay-policy=no-user-gesture-required'],
@@ -47,6 +47,7 @@ try {
     cleo.goto(server.origin, { waitUntil: 'domcontentloaded', timeout: 10_000 }),
     viking.goto(server.origin, { waitUntil: 'domcontentloaded', timeout: 10_000 }),
   ]);
+  await Promise.all([waitForTestSession(cleo), waitForTestSession(viking)]);
   await Promise.all([
     waitForVisible(cleo, '#create-match', 'Cleo ska se den globala lobbyn.'),
     waitForVisible(viking, '#create-match', 'Viking ska se den globala lobbyn.'),
@@ -60,6 +61,15 @@ try {
   await waitForVisible(cleo, '#fighter-profile', 'Den egna profilen ska öppnas.');
   assert.match(await cleo.locator('#fighter-profile-tiles').textContent(), /All-time points/);
   assert.equal(await cleo.locator('#fighter-profile-tabs [aria-selected="true"]').textContent().then((s) => s.trim()), 'All time');
+  // Both identifications broadcast lobby profiles. Drain those queued frames
+  // through a real round trip before installing the client-only display fixture.
+  const profileBarrier = await cleo.evaluate(() => {
+    const net = window.vvc.net;
+    net.sendMetricPing();
+    return { id: net.metricPingSeq, lost: net.metrics.pingLost };
+  });
+  await cleo.waitForFunction(({ id, lost }) => !window.vvc.net.pendingMetricPings.has(id)
+    && window.vvc.net.metrics.pingLost === lost, profileBarrier);
   await cleo.evaluate(() => window.vvc.net.setProfile({
     ...window.vvc.net.profile,
     fav: 'Cleo',
