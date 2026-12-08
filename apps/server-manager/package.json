@@ -1,6 +1,6 @@
 {
   "name": "vvc-server-manager",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Windows-panel för Viking vs Cleo-servrar",
   "author": "Viking vs Cleo",
@@ -8,8 +8,8 @@
   "scripts": {
     "prepare:assets": "node prepare-assets.mjs",
     "start": "npm run prepare:assets && electron .",
-    "build": "npm run prepare:assets && electron-builder --win nsis --x64 --publish never",
-    "build:dir": "npm run prepare:assets && electron-builder --win dir --x64 --publish never"
+    "build": "npm run prepare:assets && electron-builder --win nsis --x64 --publish never && node verify-runtime.mjs",
+    "build:dir": "npm run prepare:assets && electron-builder --win dir --x64 --publish never && node verify-runtime.mjs"
   },
   "devDependencies": {
     "electron": "45.6.1",
@@ -18,11 +18,12 @@
   "build": {
     "appId": "se.vikingvscleo.servermanager",
     "productName": "VVC Server Manager",
+    "afterPack": "after-pack.cjs",
     "directories": { "output": "../../tmp/server-manager-dist" },
     "files": ["main.cjs", "preload.cjs", "ui/**/*", "assets/**/*"],
     "extraResources": [
       { "from": "../../tools", "to": "backend/tools", "filter": ["server-manager.mjs", "check-runtime.mjs", "server-manager/**/*"] },
-      { "from": "../../.runtime/node-v24.22.2-win-x64", "to": "runtime", "filter": ["node.exe", "node_modules/npm/**/*", "LICENSE"] },
+      { "from": "../../.runtime/node-v24.22.2-win-x64", "to": "runtime", "filter": ["node.exe", "LICENSE"] },
       { "from": "../../docs/operations", "to": "help", "filter": ["SERVER_MANAGER.md", "RELEASES.md", "DESKTOP_MANAGER.md"] }
     ],
     "win": { "icon": "assets/icon.ico", "target": ["nsis"] },

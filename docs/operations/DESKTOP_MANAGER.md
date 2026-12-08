@@ -6,7 +6,7 @@ cyan/rosa accenter och de medföljande Anton/Oswald-typsnitten.
 
 ## Installera och starta
 
-Kör `VVC-Server-Manager-0.1.0-Setup.exe` från Windows-bygget. Installationen
+Kör den senaste `VVC-Server-Manager-*-Setup.exe` från Windows-bygget. Installationen
 sker per användare och skapar en genväg till **VVC Server Manager**.
 Programmet innehåller sin egen Node 24.22.2-runtime och npm. Ingen global
 installation av Node eller Git behövs för att hantera en server från ett
@@ -76,13 +76,14 @@ npm run manager:build
 Bygget använder Node-runtime från `.runtime/node-v24.22.2-win-x64/`. Den ska
 finnas före paketeringen, och versionen ska matcha spelets runtime. Resultat:
 
-- `tmp/server-manager-dist/VVC-Server-Manager-0.1.0-Setup.exe`.
+- `tmp/server-manager-dist/VVC-Server-Manager-0.1.1-Setup.exe`.
 - `tmp/server-manager-dist/win-unpacked/VVC Server Manager.exe`, för lokal
   verifiering. Hela `win-unpacked`-mappen behövs om den varianten flyttas.
 
 Byggverktyget laddar vid behov ned Electron och NSIS. Det publicerar inget
 automatiskt. Installationsprogrammet är osignerat tills ett kodsigneringscertifikat
 har konfigurerats; Windows kan därför visa SmartScreen eller okänd utgivare.
+Bygget verifierar att både Node och npm finns i den paketerade applikationen.
 
 Speluppdateringar uppdaterar den valda serverinstallationen. En ny version av
 Windows-programmet distribueras separat via ett nytt installationsprogram.
