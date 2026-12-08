@@ -79,6 +79,10 @@ starta om, med en gräns på tre försök fram till nästa manuella start/restar
 Manuellt stopp och misslyckad uppdatering utlöser ingen automatisk omstart.
 Ett fel under installation pausar automatisk patchning för panelsessionen.
 
+Skrivbordspanelen kan ändra `nightlyRestart` under **Schemalagd omstart**;
+ändringen sparas i `manager.config.json`. När servern är igång skickas
+varningar i varje aktiv matchlobby/spelchatt 10, 5 och 1 minut före omstarten.
+
 ## Installation och dataskydd
 
 Packa upp det byggda releasepaketet i en separat serverkatalog och öppna

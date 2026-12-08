@@ -90,6 +90,14 @@ export class ManagedServer extends EventEmitter {
       if (result.code !== 0 || !result.clean) throw new Error('Servern kunde inte bekräfta att all data sparats. Patchningen har avbrutits.');
     } finally { clearTimeout(timer); }
   }
+
+  announce(text) {
+    if (!this.running || !this.child.connected) return false;
+    this.child.send({ type: 'vvc:announcement', text }, (error) => {
+      if (error) this.log(`[Manager] Kunde inte skicka spelvarning: ${error.message}`);
+    });
+    return true;
+  }
 }
 
 export function run(command, args, { cwd, log = () => {}, timeoutMs = 300000, env = {} } = {}) {

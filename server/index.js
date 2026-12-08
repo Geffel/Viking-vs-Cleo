@@ -856,6 +856,18 @@ function sendMatchChat(match, message) {
   }
 }
 
+function broadcastMaintenanceNotice(text) {
+  const cleanText = String(text ?? '').trim().slice(0, 160);
+  if (!cleanText) return;
+  for (const match of matches.matches.values()) {
+    if (![MATCH_PHASES.matchLobby, MATCH_PHASES.mapVote, MATCH_PHASES.countdown, MATCH_PHASES.playing].includes(match.phase)) continue;
+    const message = { id: match.nextChatMessageId++, senderId: 'server', name: 'Server', text: cleanText, sentAt: Date.now() };
+    match.chatMessages.push(message);
+    if (match.chatMessages.length > 100) match.chatMessages.splice(0, match.chatMessages.length - 100);
+    sendMatchChat(match, message);
+  }
+}
+
 function prepareGameForMatch(match) {
   recordMapVoteStats(match);
   clearGameSessions(match.id);
@@ -2330,6 +2342,7 @@ process.on('SIGTERM', requestShutdown);
 // IPC works on Windows too, where child.kill() would bypass the save handlers.
 process.on('message', (message) => {
   if (message?.type === 'vvc:shutdown') void requestShutdown();
+  else if (message?.type === 'vvc:announcement' && typeof message.text === 'string') broadcastMaintenanceNotice(message.text);
 });
 if (process.send) process.on('disconnect', requestShutdown);
 

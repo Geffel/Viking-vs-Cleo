@@ -1238,3 +1238,4 @@ code {
   }
 }
 
+.schedule-panel{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:22px 24px}.schedule-panel h3{margin:4px 0}.schedule-panel p{margin:0;color:var(--muted);font-size:13px}.schedule-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.schedule-controls label{color:var(--muted);font-size:12px}.schedule-controls input{min-width:130px;padding:10px;background:#10151d;border:1px solid var(--line);border-radius:8px;color:var(--text);font:inherit;color-scheme:dark}@media(max-width:700px){.schedule-panel{align-items:flex-start;flex-direction:column}.schedule-controls{width:100%}}

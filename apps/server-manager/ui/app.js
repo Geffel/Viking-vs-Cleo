@@ -86,6 +86,10 @@ function render() {
   text('#repository', s?.repository || 'Ingen server vald');
   text('#runtime-label', connected ? `NODE ${s.runtime} · LOKAL SERVERHANTERING` : 'LOKAL SERVERHANTERING');
   text('#nightly-label', connected ? (s.nightlyRestart ? `NATTLIG OMSTART ${s.nightlyRestart}` : 'NATTLIG OMSTART AV') : 'Spara. Uppdatera. Spela.');
+  if (document.activeElement !== $('#restart-time')) $('#restart-time').value = s?.nightlyRestart || '';
+  $('#restart-time').disabled = !connected || blocked;
+  $('#save-schedule').disabled = !connected || blocked || !/^([01]\d|2[0-3]):[0-5]\d$/.test($('#restart-time').value);
+  $('#disable-schedule').disabled = !connected || blocked || !s?.nightlyRestart;
   text('#performance-status', performance ? `Testservern kör på port ${s.performance.port || '…'}` : 'Testservern är stoppad');
   visible('#busy-banner', Boolean(blocked));
   text('#busy-copy', model.loading ? 'Ansluter till serverinstallationen…' : operationNames[s?.operation] || 'Arbetar…');
@@ -170,6 +174,9 @@ $('#reconnect').addEventListener('click', () => { void action('connect'); });
 $('#dismiss-notice').addEventListener('click', () => notice(''));
 $('#watch-toggle').addEventListener('change', () => { void action('command', `watch ${$('#watch-toggle').checked ? 'on' : 'off'}`); });
 $('#auto-toggle').addEventListener('change', () => { void action('command', `auto ${$('#auto-toggle').checked ? 'on' : 'off'}`); });
+$('#save-schedule').addEventListener('click', () => { void action('command', `schedule ${$('#restart-time').value}`); });
+$('#disable-schedule').addEventListener('click', () => { void action('command', 'schedule off'); });
+$('#restart-time').addEventListener('input', () => render());
 $('#log-filter').addEventListener('input', renderLogs);
 $('#autoscroll').addEventListener('change', renderLogs);
 window.manager.subscribe((event) => {

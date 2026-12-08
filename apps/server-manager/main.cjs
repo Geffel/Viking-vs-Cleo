@@ -21,7 +21,7 @@ let preferences = {};
 const logs = [];
 const requests = new Map();
 const commands = new Set(['start', 'stop', 'restart', 'check', 'update', 'perf', 'perf-stop', 'benchmark',
-  'recover', 'install', 'watch on', 'watch off', 'auto on', 'auto off']);
+  'recover', 'install', 'watch on', 'watch off', 'auto on', 'auto off', 'schedule off']);
 const repositoryRoot = path.resolve(__dirname, '../..');
 const backend = app.isPackaged ? path.join(process.resourcesPath, 'backend') : repositoryRoot;
 const runtime = app.isPackaged ? path.join(process.resourcesPath, 'runtime/node.exe')
@@ -160,7 +160,7 @@ async function invoke(action, payload) {
       return current();
     case 'disconnect': await disconnect(); return current();
     case 'command':
-      if (!commands.has(payload)) throw new Error('Kommandot är inte tillåtet.');
+      if (!commands.has(payload) && !/^schedule (?:([01]\d|2[0-3]):[0-5]\d)$/.test(payload)) throw new Error('Kommandot är inte tillåtet.');
       await request(payload);
       return current();
     case 'open': await openLocation(payload); return current();

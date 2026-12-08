@@ -81,6 +81,7 @@ let autoUpdate = config.autoUpdate;
 let desiredRunning = false;
 let restartAttempts = 0;
 let lastNight = '';
+let sentRestartWarnings = new Set();
 let lastRemote = '';
 let pendingFatal = false;
 let retryTimer;
@@ -152,6 +153,20 @@ async function restart() {
   await stop();
   await start();
 }
+function scheduledRestartAt(now = new Date()) {
+  if (!config.nightlyRestart) return null;
+  const [hours, minutes] = config.nightlyRestart.split(':').map(Number);
+  const at = new Date(now);
+  at.setHours(hours, minutes, 0, 0);
+  if (at <= now) at.setDate(at.getDate() + 1);
+  return at;
+}
+function announceRestartWarning(minutes) {
+  const message = minutes === 1
+    ? 'Server restart in 1 minute. Please finish your match.'
+    : `Server restart in ${minutes} minutes. Please finish your match.`;
+  if (server.announce(message)) log(`Skickade spelvarning: omstart om ${minutes} minuter.`);
+}
 function browser(url) {
   if (ipcMode) { send('open-performance', { url }); return; }
   const child = process.platform === 'win32'
@@ -209,10 +224,19 @@ async function status() {
     `Uppdatering: ${transaction ? `${transaction.phase}, backup ${transaction.backup}` : 'ingen pågående transaktion'}\n` +
     `Prestandaserver: ${performanceServer?.ready ? `port ${performanceServer.ready.port}` : 'av'}`);
 }
+async function setSchedule(value) {
+  if (value !== 'off' && !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) throw new Error('Använd schedule HH:MM eller schedule off.');
+  config.nightlyRestart = value === 'off' ? null : value;
+  sentRestartWarnings = new Set();
+  await writeJson(path.join(root, 'manager.config.json'), config);
+  log(`Schemalagd omstart ${config.nightlyRestart ? `aktiverad ${config.nightlyRestart}` : 'avstängd'} (datorns lokala tid).`);
+  await publishState();
+}
 function help() {
   console.log(`
   start / stop / restart    Starta, spara och stoppa, eller starta om servern
   status                   Process, datakatalog och uppdateringsstatus
+  schedule HH:MM|off       Schemalägg daglig omstart eller stäng av den
   check / update           Kontrollera GitHub Releases / installera ny release
   watch on|off             Slå på/av bevakning
   auto on|off              Automatisk installation vid ny release (nuvarande session)
@@ -238,7 +262,7 @@ async function quit() {
 async function command(line) {
   const [name, value, ...extra] = line.trim().toLowerCase().split(/\s+/);
   if (extra.length) throw new Error('För många argument. Skriv help.');
-  if (!['watch', 'auto'].includes(name) && value) throw new Error('Kommandot tar inga argument.');
+  if (!['watch', 'auto', 'schedule'].includes(name) && value) throw new Error('Kommandot tar inga argument.');
   switch (name) {
     case '': break;
     case 'help': help(); break;
@@ -252,6 +276,7 @@ async function command(line) {
       if (!['on', 'off'].includes(value)) throw new Error('Använd on eller off.');
       if (name === 'watch') watch = value === 'on'; else autoUpdate = value === 'on';
       await status(); break;
+    case 'schedule': await setSchedule(value || ''); break;
     case 'perf': await updater.requireIdle(); await performanceTest(); break;
     case 'perf-stop': await performanceServer?.stop(); log('Prestandatest stoppat.'); break;
     case 'benchmark':
@@ -316,12 +341,25 @@ timers.push(setInterval(() => {
   });
 }, config.pollSeconds * 1000));
 timers.push(setInterval(() => {
+  if (busy || quitting || pendingFatal || !server.ready || !config.nightlyRestart) return;
   const now = new Date();
+  const target = scheduledRestartAt(now);
+  const seconds = Math.ceil((target - now) / 1000);
+  const key = `${target.toDateString()}`;
+  for (const minutes of [10, 5, 1]) {
+    const warningKey = `${key}:${minutes}`;
+    if (seconds <= minutes * 60 && seconds > minutes * 60 - 10 && !sentRestartWarnings.has(warningKey)) {
+      sentRestartWarnings.add(warningKey);
+      announceRestartWarning(minutes);
+    }
+  }
+  const dueKey = `${now.toDateString()}:${config.nightlyRestart}`;
   const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  if (busy || quitting || pendingFatal || !server.ready || hhmm !== config.nightlyRestart || lastNight === now.toDateString()) return;
-  lastNight = now.toDateString();
-  void exclusive(restart);
-}, 10000));
+  if (hhmm === config.nightlyRestart && lastNight !== dueKey) {
+    lastNight = dueKey;
+    void exclusive(restart);
+  }
+}, 1000));
 terminal?.prompt();
 if (ipcMode) await finished;
 else await new Promise((resolve) => terminal.once('close', resolve));
