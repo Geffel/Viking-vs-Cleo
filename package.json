@@ -17,7 +17,7 @@
     "check:runtime": "node tools/check-runtime.mjs",
     "prestart": "npm run check:runtime",
     "start": "node server/index.js",
-    "test": "node test/run-all.mjs",
+    "test": "node tools/run-tests.mjs",
     "test:browser": "node test/browser-match-flow.mjs",
     "test:browser-gameplay": "node test/browser-gameplay-input.mjs",
     "test:net": "node test/netcode.mjs && node test/server-protocol.mjs",

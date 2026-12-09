@@ -289,6 +289,7 @@ renderer.ready
   });
 
 const achievementsUi = new AchievementsUi({
+  now: () => net.serverNow(),
   playerName: () => currentName,
   onBack: closeAchievements,
   onViewAll: openAchievements,

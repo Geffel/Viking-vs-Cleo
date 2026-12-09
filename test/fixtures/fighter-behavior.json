@@ -9451,7 +9451,7 @@
           "label": "cast",
           "at": 0,
           "frames": 2,
-          "sha256": "4b938962d39a43af2e1b221639d92d82bfb3cef89f478ea18394ae2df1a59fbd",
+          "sha256": "ac6e859a7da9db84a8957b1480aeb86decf45103ad5fd2db6099d014d02621b1",
           "players": [
             {
               "i": 1,
@@ -9459,7 +9459,7 @@
               "dl": 1,
               "cd": {"a3":14000}
             },
-            {"i":2,"du":5000},
+            {"i":2,"du":20000},
             {"i":3}
           ],
           "stats": [
@@ -9481,11 +9481,11 @@
               "hpBefore": 190,
               "lowHp": false,
               "targetId": 2,
-              "durationMs": 5000
+              "durationMs": 20000
             }
           ],
           "fx": [
-            {"at":0,"k":"diora_tonic","id":2,"by":1,"x":465,"y":678,"durationMs":5000,"team":"diora"}
+            {"at":0,"k":"diora_tonic","id":2,"by":1,"x":465,"y":678,"durationMs":20000,"team":"diora"}
           ],
           "feed": []
         },
@@ -9493,13 +9493,13 @@
           "label": "100ms",
           "at": 100,
           "frames": 7,
-          "sha256": "9d262becd3764e3b598c9149cb4b64f78a79000d059e4ee9b2bdf1d27a9ac9c8",
+          "sha256": "8515520071f991095b7ed06ed3b22a0e25cc73108da730684fc84da0195a4460",
           "players": [
             {
               "i": 1,
               "cd": {"a3":13900}
             },
-            {"i":2,"du":4900},
+            {"i":2,"du":19900},
             {"i":3,"dt":2,"dl":2}
           ],
           "stats": [
@@ -9515,13 +9515,13 @@
           "label": "1600ms",
           "at": 1600,
           "frames": 91,
-          "sha256": "4a6cf706a46460540c77be5e11f37b60e6528db10de67f2b3cd4eaf1c4ee83a4",
+          "sha256": "58532620e13cedc00278c83c2138b6809ddc886c291524ff09e93ffa147f8b02",
           "players": [
             {
               "i": 1,
               "cd": {"a3":12400}
             },
-            {"i":2,"du":3400},
+            {"i":2,"du":18400},
             {"i":3}
           ],
           "stats": [
@@ -9537,13 +9537,13 @@
           "label": "5200ms",
           "at": 5200,
           "frames": 217,
-          "sha256": "32a20a33b9be8d7246e1b80df793ed0a249ea220da3bc8b442ace0536f616253",
+          "sha256": "a8f2f8fa78a256aae0db7a2ac4b80917939153c397c21ee4e8a38eb045545999",
           "players": [
             {
               "i": 1,
               "cd": {"a3":8800}
             },
-            {"i":2,"du":0},
+            {"i":2,"du":14800},
             {"i":3}
           ],
           "stats": [
@@ -9564,7 +9564,7 @@
           "label": "cast",
           "at": 0,
           "frames": 2,
-          "sha256": "cedcae41b2486f10d667eb5b1a8f32720ec8961f6b0dfdbb0838d6a55d257fd2",
+          "sha256": "0746a6d940701c8370bd7caf9845ab67c9003b0a9b968798556db6040359f4c8",
           "players": [
             {
               "i": 1,
@@ -9572,7 +9572,7 @@
               "dl": 1,
               "cd": {"a3":14000}
             },
-            {"i":2,"du":5000},
+            {"i":2,"du":20000},
             {"i":3}
           ],
           "stats": [
@@ -9594,11 +9594,11 @@
               "hpBefore": 190,
               "lowHp": false,
               "targetId": 2,
-              "durationMs": 5000
+              "durationMs": 20000
             }
           ],
           "fx": [
-            {"at":0,"k":"diora_tonic","id":2,"by":1,"x":1065,"y":678,"durationMs":5000,"team":"diora"}
+            {"at":0,"k":"diora_tonic","id":2,"by":1,"x":1065,"y":678,"durationMs":20000,"team":"diora"}
           ],
           "feed": []
         },
@@ -9606,13 +9606,13 @@
           "label": "100ms",
           "at": 100,
           "frames": 7,
-          "sha256": "9f309b9a652193be15f024b7a7f13aff45b41ee8fe135adcb5b73f86062ab75d",
+          "sha256": "36ed7ddefa9db481fb336e2fc8be5ffc9f2c827f6a3cc02aaf4588fbf1fc4a25",
           "players": [
             {
               "i": 1,
               "cd": {"a3":13900}
             },
-            {"i":2,"du":4900},
+            {"i":2,"du":19900},
             {"i":3,"dt":2,"dl":2}
           ],
           "stats": [
@@ -9628,13 +9628,13 @@
           "label": "1600ms",
           "at": 1600,
           "frames": 91,
-          "sha256": "6f2970ac5f0cfb71efc86628b87839ca50625d00696e02cd9751dbd67b20b4dd",
+          "sha256": "93168d7e2c27ba9684dafd03ca0de14fed5826dc705b4a5f788df296f3216612",
           "players": [
             {
               "i": 1,
               "cd": {"a3":12400}
             },
-            {"i":2,"du":3400},
+            {"i":2,"du":18400},
             {"i":3}
           ],
           "stats": [
@@ -9650,13 +9650,13 @@
           "label": "5200ms",
           "at": 5200,
           "frames": 217,
-          "sha256": "df8c1fec659ea3f6034047da07cb48688627aa360b1a7e2aff41f959acfdf8df",
+          "sha256": "d79ebefcbde6851767b0b1e28c9b6ac83618d792236a168e1177362b172428b0",
           "players": [
             {
               "i": 1,
               "cd": {"a3":8800}
             },
-            {"i":2,"du":0},
+            {"i":2,"du":14800},
             {"i":3}
           ],
           "stats": [
@@ -9677,11 +9677,11 @@
           "label": "cast",
           "at": 0,
           "frames": 2,
-          "sha256": "6f73d3996958282f99a47916be899268d3feef8d1cf82a6e686a43d98a6bb79d",
+          "sha256": "fea1c914d91209ca8c6642188ef01f6088cfe0a8b942d34f1086e0d1408a4c46",
           "players": [
             {
               "i": 1,
-              "du": 5000,
+              "du": 20000,
               "dt": 2,
               "dl": 2,
               "cd": {"a3":14000}
@@ -9708,11 +9708,11 @@
               "hpBefore": 190,
               "lowHp": false,
               "targetId": 1,
-              "durationMs": 5000
+              "durationMs": 20000
             }
           ],
           "fx": [
-            {"at":0,"k":"diora_tonic","id":1,"by":1,"x":415,"y":678,"durationMs":5000,"team":"diora"}
+            {"at":0,"k":"diora_tonic","id":1,"by":1,"x":415,"y":678,"durationMs":20000,"team":"diora"}
           ],
           "feed": []
         },
@@ -9720,11 +9720,11 @@
           "label": "100ms",
           "at": 100,
           "frames": 7,
-          "sha256": "63f642a54c6e3be8b9e9daa764202ef7024e7848ca814075a42c772313433a59",
+          "sha256": "238407a1b17767dc47f3cb413db7d9091b5b900ffaf001cc2962647c0061c235",
           "players": [
             {
               "i": 1,
-              "du": 4900,
+              "du": 19900,
               "cd": {"a3":13900}
             },
             {"i":2},
@@ -9743,11 +9743,11 @@
           "label": "1600ms",
           "at": 1600,
           "frames": 91,
-          "sha256": "e4febba259e1a94800886531bd4b00ac22ca86a501d4a6e3ec5bacc5163e2cdf",
+          "sha256": "8ca11453ba78d67f67d2047e1d1db562cb033b0f885a0a902d17c81e29dc67e1",
           "players": [
             {
               "i": 1,
-              "du": 3400,
+              "du": 18400,
               "cd": {"a3":12400}
             },
             {"i":2},
@@ -9766,11 +9766,11 @@
           "label": "5200ms",
           "at": 5200,
           "frames": 217,
-          "sha256": "31ce4dceba57bb3ec065f87b3beeeb353df7924051a82be18e79703de8edbbdd",
+          "sha256": "9d0fb704da6fdb055d3d0fef989780ace1a5f8b3c64cb0de540103621827f493",
           "players": [
             {
               "i": 1,
-              "du": 0,
+              "du": 14800,
               "cd": {"a3":8800}
             },
             {"i":2},
@@ -9794,7 +9794,7 @@
           "label": "cast",
           "at": 0,
           "frames": 2,
-          "sha256": "d98a5afb0b950cb4e21643eee77a24ff85021c726928bea66666721c89092cda",
+          "sha256": "6264e5dde466b88e405ced072a1a8c03d7bebd9ff2f6370fad833b19e295e100",
           "players": [
             {
               "i": 1,
@@ -9802,36 +9802,92 @@
               "dl": 1,
               "cd": {"a4":12000}
             },
-            {"i":2,"dh":18},
-            {"i":3,"vx":4,"vy":-2,"hp":273,"g":0}
+            {"i":2},
+            {"i":3}
           ],
           "stats": [
             {
               "id": 1,
-              "hits": 1,
-              "critHits": 1,
-              "damageDealt": 27,
-              "abilityUses": {"shockAmpoule":1},
-              "firstDamageAt": 100000,
-              "quickDamageHits": 1
+              "abilityUses": {"shockAmpoule":1}
             },
             {"id":2},
-            {"id":3,"damageTaken":27}
+            {"id":3}
           ],
           "events": [
             {
               "at": 0,
-              "k": "hit",
+              "k": "ability_use",
               "t": 100000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "abilityId": "shockAmpoule",
+              "slot": "a4",
+              "hpBefore": 190,
+              "lowHp": false,
+              "targetId": 2,
+              "hostile": false,
+              "durationMs": 10000
+            }
+          ],
+          "fx": [
+            {"at":0,"k":"diora_ampoule","id":2,"by":1,"sx":415,"sy":678,"x":465,"y":678,"r":105,"durationMs":10000,"hostile":false,"team":"diora"}
+          ],
+          "feed": []
+        },
+        {
+          "label": "100ms",
+          "at": 100,
+          "frames": 7,
+          "sha256": "279d8e05515f9e4792735527c9648236132ded74f287c6f2af25b95453661d61",
+          "players": [
+            {
+              "i": 1,
+              "cd": {"a4":11900}
+            },
+            {"i":2},
+            {"i":3,"dt":2,"dl":2}
+          ],
+          "stats": [
+            {"id":1},
+            {"id":2},
+            {"id":3}
+          ],
+          "events": [],
+          "fx": [],
+          "feed": []
+        },
+        {
+          "label": "1600ms",
+          "at": 1600,
+          "frames": 91,
+          "sha256": "ba1a179a7d7ba6994edbec4825544bc94db8db63308462d5a15adc36a013ce61",
+          "players": [
+            {
+              "i": 1,
+              "hp": 195,
+              "cd": {"a4":10400}
+            },
+            {"i":2,"hp":135},
+            {"i":3,"hp":292}
+          ],
+          "stats": [
+            {"id":1,"hits":1,"critHits":1,"damageDealt":8,"firstDamageAt":101000,"quickDamageHits":1},
+            {"id":2},
+            {"id":3,"damageTaken":8}
+          ],
+          "events": [
+            {
+              "at": 1000.0000000000001,
+              "k": "hit",
+              "t": 101000,
               "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
               "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
               "cause": "shockAmpoule",
               "abilityId": "shockAmpoule",
               "meleeSlot": null,
-              "amount": 27,
-              "actualDamage": 27,
+              "amount": 8,
+              "actualDamage": 8,
               "hpBefore": 300,
-              "hpAfter": 273,
+              "hpAfter": 292,
               "killed": false,
               "crit": true,
               "backstab": false,
@@ -9854,335 +9910,48 @@
               "fullCharge": false,
               "comboId": null,
               "comboName": null
-            },
-            {
-              "at": 0,
-              "k": "ability_use",
-              "t": 100000,
-              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
-              "abilityId": "shockAmpoule",
-              "slot": "a4",
-              "hpBefore": 190,
-              "lowHp": false,
-              "targetId": 2,
-              "hostile": false,
-              "hits": 1
             }
           ],
           "fx": [
-            {"at":0,"k":"diora_barrier","id":2,"by":1,"x":465,"y":678,"amount":18,"abilityId":"shockAmpoule","team":"diora"},
-            {"at":0,"k":"diora_ampoule","id":2,"by":1,"sx":415,"sy":678,"x":465,"y":678,"r":105,"hostile":false,"team":"diora"},
-            {"at":0,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"diora","dmg":27,"cr":1,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+            {"at":1000.0000000000001,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":1000.0000000000001,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":1000.0000000000001,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"diora","dmg":8,"cr":1,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
           ],
-          "feed": []
-        },
-        {
-          "label": "100ms",
-          "at": 100,
-          "frames": 7,
-          "sha256": "55636e33de5f692f3c49a2b7a10a73cdce90c164defdd798659ef8a521f49b6e",
-          "players": [
-            {
-              "i": 1,
-              "cd": {"a4":11900}
-            },
-            {"i":2},
-            {"i":3,"x":521.16,"vx":2.89,"vy":0,"g":1,"dt":2,"dl":2}
-          ],
-          "stats": [
-            {"id":1},
-            {"id":2},
-            {"id":3}
-          ],
-          "events": [],
-          "fx": [],
-          "feed": []
-        },
-        {
-          "label": "1600ms",
-          "at": 1600,
-          "frames": 91,
-          "sha256": "aa53962548cda37b3dbf2aee8e8fa3a55a38ada13dc8e18537fbcef638a4badd",
-          "players": [
-            {
-              "i": 1,
-              "cd": {"a4":10400}
-            },
-            {"i":2},
-            {"i":3,"x":536.03,"vx":0}
-          ],
-          "stats": [
-            {"id":1},
-            {"id":2},
-            {"id":3}
-          ],
-          "events": [],
-          "fx": [],
           "feed": []
         },
         {
           "label": "5200ms",
           "at": 5200,
           "frames": 217,
-          "sha256": "28e43672b50e248f5fd2e04107e697c06319ad689a46cf17e180ab6db5df0cea",
+          "sha256": "f421675e0a5f33378678d4b4a6274ad7c50059b5e158d11b1f48ec57eda5acf9",
           "players": [
             {
               "i": 1,
+              "hp": 215,
               "cd": {"a4":6800}
             },
-            {"i":2,"dh":0},
-            {"i":3}
+            {"i":2,"hp":155},
+            {"i":3,"hp":266}
           ],
           "stats": [
-            {"id":1},
+            {"id":1,"hits":5,"critHits":3,"damageDealt":34,"quickDamageHits":5},
             {"id":2},
-            {"id":3}
-          ],
-          "events": [],
-          "fx": [],
-          "feed": []
-        }
-      ]
-    },
-    {
-      "name": "diora/a4/team-left",
-      "phases": [
-        {
-          "label": "cast",
-          "at": 0,
-          "frames": 2,
-          "sha256": "b21dcbf8b317ba7f306d3c245dddd2fdf295d01c14c60b85cb289f4920e87e1d",
-          "players": [
-            {
-              "i": 1,
-              "dt": 2,
-              "dl": 1,
-              "cd": {"a4":12000}
-            },
-            {"i":2,"dh":18},
-            {"i":3,"vx":-4,"vy":-2,"hp":273,"g":0}
-          ],
-          "stats": [
-            {
-              "id": 1,
-              "hits": 1,
-              "critHits": 1,
-              "damageDealt": 27,
-              "abilityUses": {"shockAmpoule":1},
-              "firstDamageAt": 100000,
-              "quickDamageHits": 1
-            },
-            {"id":2},
-            {"id":3,"damageTaken":27}
+            {"id":3,"damageTaken":34}
           ],
           "events": [
             {
-              "at": 0,
+              "at": 2000,
               "k": "hit",
-              "t": 100000,
-              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"viking","name":"Actor"},
-              "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Enemy"},
-              "cause": "shockAmpoule",
-              "abilityId": "shockAmpoule",
-              "meleeSlot": null,
-              "amount": 27,
-              "actualDamage": 27,
-              "hpBefore": 300,
-              "hpAfter": 273,
-              "killed": false,
-              "crit": true,
-              "backstab": false,
-              "targetWasStunned": false,
-              "targetStunnedBy": 0,
-              "targetStunnedCause": "",
-              "sourceHadKebab": false,
-              "sourceHadEnrage": false,
-              "sourceHadBerserk": false,
-              "targetHadBerserk": false,
-              "buffStack": false,
-              "retaliation": false,
-              "quickDamage": true,
-              "surviveUnder10Hp": false,
-              "lowHpKill": false,
-              "harpoonSetupKill": false,
-              "range": 0,
-              "longRange": false,
-              "strength": 0,
-              "fullCharge": false,
-              "comboId": null,
-              "comboName": null
-            },
-            {
-              "at": 0,
-              "k": "ability_use",
-              "t": 100000,
-              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"viking","name":"Actor"},
-              "abilityId": "shockAmpoule",
-              "slot": "a4",
-              "hpBefore": 190,
-              "lowHp": false,
-              "targetId": 2,
-              "hostile": false,
-              "hits": 1
-            }
-          ],
-          "fx": [
-            {"at":0,"k":"diora_barrier","id":2,"by":1,"x":1065,"y":678,"amount":18,"abilityId":"shockAmpoule","team":"diora"},
-            {"at":0,"k":"diora_ampoule","id":2,"by":1,"sx":1115,"sy":678,"x":1065,"y":678,"r":105,"hostile":false,"team":"diora"},
-            {"at":0,"k":"hit","id":3,"by":1,"x":1015,"y":678,"f":-1,"team":"diora","dmg":27,"cr":1,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
-          ],
-          "feed": []
-        },
-        {
-          "label": "100ms",
-          "at": 100,
-          "frames": 7,
-          "sha256": "829eff7194c2ee4d545fac1c5d1608975391dd93afb66882017ca89ac87b1f19",
-          "players": [
-            {
-              "i": 1,
-              "cd": {"a4":11900}
-            },
-            {"i":2},
-            {"i":3,"x":978.84,"vx":-2.89,"vy":0,"g":1,"dt":2,"dl":2}
-          ],
-          "stats": [
-            {"id":1},
-            {"id":2},
-            {"id":3}
-          ],
-          "events": [],
-          "fx": [],
-          "feed": []
-        },
-        {
-          "label": "1600ms",
-          "at": 1600,
-          "frames": 91,
-          "sha256": "0d57bec6781060463ba5703e8a83fda4900b6fd058331228524ac424c5afaf44",
-          "players": [
-            {
-              "i": 1,
-              "cd": {"a4":10400}
-            },
-            {"i":2},
-            {"i":3,"x":963.97,"vx":0}
-          ],
-          "stats": [
-            {"id":1},
-            {"id":2},
-            {"id":3}
-          ],
-          "events": [],
-          "fx": [],
-          "feed": []
-        },
-        {
-          "label": "5200ms",
-          "at": 5200,
-          "frames": 217,
-          "sha256": "7a9695f302b349c63a8bcca056106942dfb4fbd2e10144f376cf0d8a57b12c94",
-          "players": [
-            {
-              "i": 1,
-              "cd": {"a4":6800}
-            },
-            {"i":2,"dh":0},
-            {"i":3}
-          ],
-          "stats": [
-            {"id":1},
-            {"id":2},
-            {"id":3}
-          ],
-          "events": [],
-          "fx": [],
-          "feed": []
-        }
-      ]
-    },
-    {
-      "name": "diora/a4/ffa",
-      "phases": [
-        {
-          "label": "cast",
-          "at": 0,
-          "frames": 2,
-          "sha256": "1be2eb9bfa7abefa1872b22e6b761288fc6ed88936af0757af55185f542c77cf",
-          "players": [
-            {
-              "i": 1,
-              "dt": 2,
-              "dl": 2,
-              "cd": {"a4":12000}
-            },
-            {"i":2,"vx":4,"vy":-2,"hp":89,"g":0},
-            {"i":3,"vx":4,"vy":-2,"hp":282,"g":0}
-          ],
-          "stats": [
-            {
-              "id": 1,
-              "hits": 2,
-              "critHits": 1,
-              "backstabHits": 1,
-              "damageDealt": 59,
-              "abilityUses": {"shockAmpoule":1},
-              "firstDamageAt": 100000,
-              "quickDamageHits": 2
-            },
-            {"id":2,"damageTaken":41},
-            {"id":3,"damageTaken":18}
-          ],
-          "events": [
-            {
-              "at": 0,
-              "k": "hit",
-              "t": 100000,
-              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
-              "target": {"playerId":2,"profileId":0,"team":"kaida","battleTeam":"cleo","name":"Ally"},
-              "cause": "shockAmpoule",
-              "abilityId": "shockAmpoule",
-              "meleeSlot": null,
-              "amount": 41,
-              "actualDamage": 41,
-              "hpBefore": 130,
-              "hpAfter": 89,
-              "killed": false,
-              "crit": true,
-              "backstab": true,
-              "targetWasStunned": false,
-              "targetStunnedBy": 0,
-              "targetStunnedCause": "",
-              "sourceHadKebab": false,
-              "sourceHadEnrage": false,
-              "sourceHadBerserk": false,
-              "targetHadBerserk": false,
-              "buffStack": false,
-              "retaliation": false,
-              "quickDamage": true,
-              "surviveUnder10Hp": false,
-              "lowHpKill": false,
-              "harpoonSetupKill": false,
-              "range": 0,
-              "longRange": false,
-              "strength": 0,
-              "fullCharge": false,
-              "comboId": null,
-              "comboName": null
-            },
-            {
-              "at": 0,
-              "k": "hit",
-              "t": 100000,
+              "t": 102000,
               "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
               "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
               "cause": "shockAmpoule",
               "abilityId": "shockAmpoule",
               "meleeSlot": null,
-              "amount": 18,
-              "actualDamage": 18,
-              "hpBefore": 300,
-              "hpAfter": 282,
+              "amount": 5,
+              "actualDamage": 5,
+              "hpBefore": 292,
+              "hpAfter": 287,
               "killed": false,
               "crit": false,
               "backstab": false,
@@ -10207,23 +9976,175 @@
               "comboName": null
             },
             {
+              "at": 3000,
+              "k": "hit",
+              "t": 103000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 8,
+              "actualDamage": 8,
+              "hpBefore": 287,
+              "hpAfter": 279,
+              "killed": false,
+              "crit": true,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            },
+            {
+              "at": 4000,
+              "k": "hit",
+              "t": 104000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 5,
+              "actualDamage": 5,
+              "hpBefore": 279,
+              "hpAfter": 274,
+              "killed": false,
+              "crit": false,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            },
+            {
+              "at": 5000,
+              "k": "hit",
+              "t": 105000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 8,
+              "actualDamage": 8,
+              "hpBefore": 274,
+              "hpAfter": 266,
+              "killed": false,
+              "crit": true,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            }
+          ],
+          "fx": [
+            {"at":2000,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":2000,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":2000,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"diora","dmg":5,"cr":0,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":3000,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":3000,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":3000,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"diora","dmg":8,"cr":1,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":4000,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":4000,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":4000,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"diora","dmg":5,"cr":0,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":5000,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":5000,"k":"diora_heal","id":2,"by":1,"x":465,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":5000,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"diora","dmg":8,"cr":1,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+          ],
+          "feed": []
+        }
+      ]
+    },
+    {
+      "name": "diora/a4/team-left",
+      "phases": [
+        {
+          "label": "cast",
+          "at": 0,
+          "frames": 2,
+          "sha256": "a394250c63b455ac8730918202ca6ece6dcc7dcc18464859bca31e6f792355e2",
+          "players": [
+            {
+              "i": 1,
+              "dt": 2,
+              "dl": 1,
+              "cd": {"a4":12000}
+            },
+            {"i":2},
+            {"i":3}
+          ],
+          "stats": [
+            {
+              "id": 1,
+              "abilityUses": {"shockAmpoule":1}
+            },
+            {"id":2},
+            {"id":3}
+          ],
+          "events": [
+            {
               "at": 0,
               "k": "ability_use",
               "t": 100000,
-              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"viking","name":"Actor"},
               "abilityId": "shockAmpoule",
               "slot": "a4",
               "hpBefore": 190,
               "lowHp": false,
               "targetId": 2,
-              "hostile": true,
-              "hits": 2
+              "hostile": false,
+              "durationMs": 10000
             }
           ],
           "fx": [
-            {"at":0,"k":"diora_ampoule","id":2,"by":1,"sx":415,"sy":678,"x":465,"y":678,"r":105,"hostile":true,"team":"diora"},
-            {"at":0,"k":"hit","id":2,"by":1,"x":465,"y":678,"f":1,"team":"diora","dmg":41,"cr":1,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
-            {"at":0,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"diora","dmg":18,"cr":0,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+            {"at":0,"k":"diora_ampoule","id":2,"by":1,"sx":1115,"sy":678,"x":1065,"y":678,"r":105,"durationMs":10000,"hostile":false,"team":"diora"}
           ],
           "feed": []
         },
@@ -10231,14 +10152,14 @@
           "label": "100ms",
           "at": 100,
           "frames": 7,
-          "sha256": "c47c2ee41df473841ea6af92d81041638d60beb35cb5e4b4cec6a2f91da96397",
+          "sha256": "1f6aa96ab52c962dba974db0f8cccaf2ed7edaff7c2896c4bc6ff527bac75b31",
           "players": [
             {
               "i": 1,
               "cd": {"a4":11900}
             },
-            {"i":2,"x":471.16,"vx":2.89,"vy":0,"g":1},
-            {"i":3,"x":521.16,"vx":2.89,"vy":0,"g":1,"dt":2,"dl":2}
+            {"i":2},
+            {"i":3,"dt":2,"dl":2}
           ],
           "stats": [
             {"id":1},
@@ -10253,14 +10174,307 @@
           "label": "1600ms",
           "at": 1600,
           "frames": 91,
-          "sha256": "83fe2ef1967d58dc956c5a8b6d1283a22c08b1180b52011c4cac33700b700c61",
+          "sha256": "b4b6979e40ed0a1f1b6c4d47f837a8248d342d6a2a3c30673a876f89a59fa9ec",
           "players": [
             {
               "i": 1,
+              "hp": 195,
               "cd": {"a4":10400}
             },
-            {"i":2,"x":486.03,"vx":0},
-            {"i":3,"x":536.03,"vx":0}
+            {"i":2,"hp":135},
+            {"i":3,"hp":292}
+          ],
+          "stats": [
+            {"id":1,"hits":1,"critHits":1,"damageDealt":8,"firstDamageAt":101000,"quickDamageHits":1},
+            {"id":2},
+            {"id":3,"damageTaken":8}
+          ],
+          "events": [
+            {
+              "at": 1000.0000000000001,
+              "k": "hit",
+              "t": 101000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"viking","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Enemy"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 8,
+              "actualDamage": 8,
+              "hpBefore": 300,
+              "hpAfter": 292,
+              "killed": false,
+              "crit": true,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            }
+          ],
+          "fx": [
+            {"at":1000.0000000000001,"k":"diora_heal","id":1,"by":1,"x":1115,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":1000.0000000000001,"k":"diora_heal","id":2,"by":1,"x":1065,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":1000.0000000000001,"k":"hit","id":3,"by":1,"x":1015,"y":678,"f":1,"team":"diora","dmg":8,"cr":1,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+          ],
+          "feed": []
+        },
+        {
+          "label": "5200ms",
+          "at": 5200,
+          "frames": 217,
+          "sha256": "75e88853f9f95d5235153544ca0857a49d727aebdf16ce379e64a08c0ee665a6",
+          "players": [
+            {
+              "i": 1,
+              "hp": 215,
+              "cd": {"a4":6800}
+            },
+            {"i":2,"hp":155},
+            {"i":3,"hp":266}
+          ],
+          "stats": [
+            {"id":1,"hits":5,"critHits":3,"damageDealt":34,"quickDamageHits":5},
+            {"id":2},
+            {"id":3,"damageTaken":34}
+          ],
+          "events": [
+            {
+              "at": 2000,
+              "k": "hit",
+              "t": 102000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"viking","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Enemy"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 5,
+              "actualDamage": 5,
+              "hpBefore": 292,
+              "hpAfter": 287,
+              "killed": false,
+              "crit": false,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            },
+            {
+              "at": 3000,
+              "k": "hit",
+              "t": 103000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"viking","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Enemy"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 8,
+              "actualDamage": 8,
+              "hpBefore": 287,
+              "hpAfter": 279,
+              "killed": false,
+              "crit": true,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            },
+            {
+              "at": 4000,
+              "k": "hit",
+              "t": 104000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"viking","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Enemy"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 5,
+              "actualDamage": 5,
+              "hpBefore": 279,
+              "hpAfter": 274,
+              "killed": false,
+              "crit": false,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            },
+            {
+              "at": 5000,
+              "k": "hit",
+              "t": 105000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"viking","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Enemy"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 8,
+              "actualDamage": 8,
+              "hpBefore": 274,
+              "hpAfter": 266,
+              "killed": false,
+              "crit": true,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            }
+          ],
+          "fx": [
+            {"at":2000,"k":"diora_heal","id":1,"by":1,"x":1115,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":2000,"k":"diora_heal","id":2,"by":1,"x":1065,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":2000,"k":"hit","id":3,"by":1,"x":1015,"y":678,"f":1,"team":"diora","dmg":5,"cr":0,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":3000,"k":"diora_heal","id":1,"by":1,"x":1115,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":3000,"k":"diora_heal","id":2,"by":1,"x":1065,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":3000,"k":"hit","id":3,"by":1,"x":1015,"y":678,"f":1,"team":"diora","dmg":8,"cr":1,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":4000,"k":"diora_heal","id":1,"by":1,"x":1115,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":4000,"k":"diora_heal","id":2,"by":1,"x":1065,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":4000,"k":"hit","id":3,"by":1,"x":1015,"y":678,"f":1,"team":"diora","dmg":5,"cr":0,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":5000,"k":"diora_heal","id":1,"by":1,"x":1115,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":5000,"k":"diora_heal","id":2,"by":1,"x":1065,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":5000,"k":"hit","id":3,"by":1,"x":1015,"y":678,"f":1,"team":"diora","dmg":8,"cr":1,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+          ],
+          "feed": []
+        }
+      ]
+    },
+    {
+      "name": "diora/a4/ffa",
+      "phases": [
+        {
+          "label": "cast",
+          "at": 0,
+          "frames": 2,
+          "sha256": "842c8463df8e0fdfa2a16dde52d556dd9f0e6a8f25ad619fe22741d143d2583f",
+          "players": [
+            {
+              "i": 1,
+              "dt": 2,
+              "dl": 2,
+              "cd": {"a4":12000}
+            },
+            {"i":2},
+            {"i":3}
+          ],
+          "stats": [
+            {
+              "id": 1,
+              "abilityUses": {"shockAmpoule":1}
+            },
+            {"id":2},
+            {"id":3}
+          ],
+          "events": [
+            {
+              "at": 0,
+              "k": "ability_use",
+              "t": 100000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "abilityId": "shockAmpoule",
+              "slot": "a4",
+              "hpBefore": 190,
+              "lowHp": false,
+              "targetId": 2,
+              "hostile": true,
+              "durationMs": 10000
+            }
+          ],
+          "fx": [
+            {"at":0,"k":"diora_ampoule","id":2,"by":1,"sx":415,"sy":678,"x":465,"y":678,"r":105,"durationMs":10000,"hostile":true,"team":"diora"}
+          ],
+          "feed": []
+        },
+        {
+          "label": "100ms",
+          "at": 100,
+          "frames": 7,
+          "sha256": "2b481c3034fa11aaf6820b560ebdacd7b9e515e64467764ede1ea95884b4e0cf",
+          "players": [
+            {
+              "i": 1,
+              "cd": {"a4":11900}
+            },
+            {"i":2},
+            {"i":3,"dt":2,"dl":2}
           ],
           "stats": [
             {"id":1},
@@ -10272,25 +10486,428 @@
           "feed": []
         },
         {
-          "label": "5200ms",
-          "at": 5200,
-          "frames": 217,
-          "sha256": "1459326281fe07ab0fb14ab33ff19da91a0021feb2e2ae6b0a7559e9f1912989",
+          "label": "1600ms",
+          "at": 1600,
+          "frames": 91,
+          "sha256": "5e41614b3014cfda822cad042daaafc518bddf96f5633249f2df1aa793628a8f",
           "players": [
             {
               "i": 1,
-              "cd": {"a4":6800}
+              "hp": 195,
+              "cd": {"a4":10400}
             },
-            {"i":2},
-            {"i":3}
+            {"i":2,"hp":118},
+            {"i":3,"hp":295}
           ],
           "stats": [
-            {"id":1},
-            {"id":2},
-            {"id":3}
+            {"id":1,"hits":2,"critHits":1,"backstabHits":1,"damageDealt":17,"firstDamageAt":101000,"quickDamageHits":2},
+            {"id":2,"damageTaken":12},
+            {"id":3,"damageTaken":5}
           ],
-          "events": [],
-          "fx": [],
+          "events": [
+            {
+              "at": 1000.0000000000001,
+              "k": "hit",
+              "t": 101000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":2,"profileId":0,"team":"kaida","battleTeam":"cleo","name":"Ally"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 12,
+              "actualDamage": 12,
+              "hpBefore": 130,
+              "hpAfter": 118,
+              "killed": false,
+              "crit": true,
+              "backstab": true,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            },
+            {
+              "at": 1000.0000000000001,
+              "k": "hit",
+              "t": 101000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 5,
+              "actualDamage": 5,
+              "hpBefore": 300,
+              "hpAfter": 295,
+              "killed": false,
+              "crit": false,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            }
+          ],
+          "fx": [
+            {"at":1000.0000000000001,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":1000.0000000000001,"k":"hit","id":2,"by":1,"x":465,"y":678,"f":1,"team":"diora","dmg":12,"cr":1,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":1000.0000000000001,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"diora","dmg":5,"cr":0,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+          ],
+          "feed": []
+        },
+        {
+          "label": "5200ms",
+          "at": 5200,
+          "frames": 217,
+          "sha256": "2b5e68025fd056cf0bd691cdc2d4715dd8769f73db52b095fd74795384fc2fb1",
+          "players": [
+            {
+              "i": 1,
+              "hp": 215,
+              "cd": {"a4":6800}
+            },
+            {"i":2,"hp":78},
+            {"i":3,"hp":275}
+          ],
+          "stats": [
+            {"id":1,"hits":10,"critHits":3,"backstabHits":5,"damageDealt":77,"quickDamageHits":10},
+            {"id":2,"damageTaken":52},
+            {"id":3,"damageTaken":25}
+          ],
+          "events": [
+            {
+              "at": 2000,
+              "k": "hit",
+              "t": 102000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":2,"profileId":0,"team":"kaida","battleTeam":"cleo","name":"Ally"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 12,
+              "actualDamage": 12,
+              "hpBefore": 118,
+              "hpAfter": 106,
+              "killed": false,
+              "crit": true,
+              "backstab": true,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            },
+            {
+              "at": 2000,
+              "k": "hit",
+              "t": 102000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 5,
+              "actualDamage": 5,
+              "hpBefore": 295,
+              "hpAfter": 290,
+              "killed": false,
+              "crit": false,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            },
+            {
+              "at": 3000,
+              "k": "hit",
+              "t": 103000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":2,"profileId":0,"team":"kaida","battleTeam":"cleo","name":"Ally"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 12,
+              "actualDamage": 12,
+              "hpBefore": 106,
+              "hpAfter": 94,
+              "killed": false,
+              "crit": true,
+              "backstab": true,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            },
+            {
+              "at": 3000,
+              "k": "hit",
+              "t": 103000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 5,
+              "actualDamage": 5,
+              "hpBefore": 290,
+              "hpAfter": 285,
+              "killed": false,
+              "crit": false,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            },
+            {
+              "at": 4000,
+              "k": "hit",
+              "t": 104000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":2,"profileId":0,"team":"kaida","battleTeam":"cleo","name":"Ally"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 8,
+              "actualDamage": 8,
+              "hpBefore": 94,
+              "hpAfter": 86,
+              "killed": false,
+              "crit": false,
+              "backstab": true,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            },
+            {
+              "at": 4000,
+              "k": "hit",
+              "t": 104000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 5,
+              "actualDamage": 5,
+              "hpBefore": 285,
+              "hpAfter": 280,
+              "killed": false,
+              "crit": false,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            },
+            {
+              "at": 5000,
+              "k": "hit",
+              "t": 105000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":2,"profileId":0,"team":"kaida","battleTeam":"cleo","name":"Ally"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 8,
+              "actualDamage": 8,
+              "hpBefore": 86,
+              "hpAfter": 78,
+              "killed": false,
+              "crit": false,
+              "backstab": true,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            },
+            {
+              "at": 5000,
+              "k": "hit",
+              "t": 105000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 5,
+              "actualDamage": 5,
+              "hpBefore": 280,
+              "hpAfter": 275,
+              "killed": false,
+              "crit": false,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            }
+          ],
+          "fx": [
+            {"at":2000,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":2000,"k":"hit","id":2,"by":1,"x":465,"y":678,"f":1,"team":"diora","dmg":12,"cr":1,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":2000,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"diora","dmg":5,"cr":0,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":3000,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":3000,"k":"hit","id":2,"by":1,"x":465,"y":678,"f":1,"team":"diora","dmg":12,"cr":1,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":3000,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"diora","dmg":5,"cr":0,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":4000,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":4000,"k":"hit","id":2,"by":1,"x":465,"y":678,"f":1,"team":"diora","dmg":8,"cr":0,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":4000,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"diora","dmg":5,"cr":0,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":5000,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":5000,"k":"hit","id":2,"by":1,"x":465,"y":678,"f":1,"team":"diora","dmg":8,"cr":0,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":5000,"k":"hit","id":3,"by":1,"x":515,"y":678,"f":1,"team":"diora","dmg":5,"cr":0,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+          ],
           "feed": []
         }
       ]
@@ -18747,7 +19364,7 @@
           "label": "cast",
           "at": 0,
           "frames": 1,
-          "sha256": "4550c073384800a47ba163676adac71a84c40dcd19a281f126fa5533d16c1ec9",
+          "sha256": "c1f345af0a7881261abf974e494512a5a72e8aad425d978da46df0e7a3e724b3",
           "players": [
             {
               "i": 1,
@@ -18756,7 +19373,7 @@
               "cd": {"a4":12000}
             },
             {"i":2},
-            {"i":3,"ps":2}
+            {"i":3}
           ],
           "stats": [
             {
@@ -18769,18 +19386,6 @@
           "events": [
             {
               "at": 0,
-              "k": "shield_block",
-              "t": 100000,
-              "player": {"playerId":3,"profileId":0,"team":"cleo","battleTeam":"viking","name":"Enemy"},
-              "source": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
-              "cause": "shockAmpoule",
-              "abilityId": "shockAmpoule",
-              "blocksInSet": 1,
-              "fullSet": false,
-              "left": 2
-            },
-            {
-              "at": 0,
               "k": "ability_use",
               "t": 100000,
               "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
@@ -18790,12 +19395,11 @@
               "lowHp": false,
               "targetId": 3,
               "hostile": true,
-              "hits": 1
+              "durationMs": 10000
             }
           ],
           "fx": [
-            {"at":0,"k":"diora_ampoule","id":3,"by":1,"sx":415,"sy":678,"x":475,"y":678,"r":105,"hostile":true,"team":"diora"},
-            {"at":0,"k":"power_shield_hit","id":3,"x":475,"y":678,"team":"cleo","left":2}
+            {"at":0,"k":"diora_ampoule","id":3,"by":1,"sx":415,"sy":678,"x":475,"y":678,"r":105,"durationMs":10000,"hostile":true,"team":"diora"}
           ],
           "feed": []
         },
@@ -18803,7 +19407,7 @@
           "label": "impact",
           "at": 300,
           "frames": 19,
-          "sha256": "00915f86f397699e2d5b4f1668ede9297f8a179c951015153080d4fd60c70cdf",
+          "sha256": "5db2ab1ee70d15e99ecfd0bc9b75fe9d8eb0b762f7eb33f0dd7c60ce9385c856",
           "players": [
             {
               "i": 1,
@@ -18828,25 +19432,148 @@
           "label": "finished",
           "at": 5500,
           "frames": 313,
-          "sha256": "408ce1aeb8d88a2c7eda532d75b6909fb42a12ce78ab01ecc5846bf880e3dc6e",
+          "sha256": "8842f5c9c0b1d1c4b36f7705db40c2a050fda487b17179c42cfa2c4dc5825e7a",
           "players": [
             {
               "i": 1,
+              "hp": 215,
               "cd": {"a4":6500}
             },
             {"i":2},
             {
               "i": 3,
+              "hp": 287,
+              "ps": 0,
               "cd": {"a3":54500}
             }
           ],
           "stats": [
-            {"id":1},
+            {"id":1,"hits":2,"critHits":1,"damageDealt":13,"firstDamageAt":104000,"quickDamageHits":2},
             {"id":2},
-            {"id":3}
+            {"id":3,"damageTaken":13}
           ],
-          "events": [],
-          "fx": [],
+          "events": [
+            {
+              "at": 1000,
+              "k": "shield_block",
+              "t": 101000,
+              "player": {"playerId":3,"profileId":0,"team":"cleo","battleTeam":"viking","name":"Enemy"},
+              "source": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "blocksInSet": 1,
+              "fullSet": false,
+              "left": 2
+            },
+            {
+              "at": 2000.0000000000002,
+              "k": "shield_block",
+              "t": 102000,
+              "player": {"playerId":3,"profileId":0,"team":"cleo","battleTeam":"viking","name":"Enemy"},
+              "source": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "blocksInSet": 2,
+              "fullSet": false,
+              "left": 1
+            },
+            {
+              "at": 3000,
+              "k": "shield_block",
+              "t": 103000,
+              "player": {"playerId":3,"profileId":0,"team":"cleo","battleTeam":"viking","name":"Enemy"},
+              "source": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "blocksInSet": 3,
+              "fullSet": true,
+              "left": 0
+            },
+            {
+              "at": 4000.0000000000005,
+              "k": "hit",
+              "t": 104000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"cleo","battleTeam":"viking","name":"Enemy"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 8,
+              "actualDamage": 8,
+              "hpBefore": 300,
+              "hpAfter": 292,
+              "killed": false,
+              "crit": true,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            },
+            {
+              "at": 5000,
+              "k": "hit",
+              "t": 105000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"cleo","battleTeam":"viking","name":"Enemy"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 5,
+              "actualDamage": 5,
+              "hpBefore": 292,
+              "hpAfter": 287,
+              "killed": false,
+              "crit": false,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            }
+          ],
+          "fx": [
+            {"at":1000,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":1000,"k":"power_shield_hit","id":3,"x":475,"y":678,"team":"cleo","left":2},
+            {"at":2000.0000000000002,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":2000.0000000000002,"k":"power_shield_hit","id":3,"x":475,"y":678,"team":"cleo","left":1},
+            {"at":3000,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":3000,"k":"power_shield_hit","id":3,"x":475,"y":678,"team":"cleo","left":0},
+            {"at":4000.0000000000005,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":4000.0000000000005,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":8,"cr":1,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":5000,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":5000,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":5,"cr":0,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+          ],
           "feed": []
         }
       ]
@@ -18898,7 +19625,7 @@
           "label": "cast",
           "at": 0,
           "frames": 1,
-          "sha256": "5d77d61b1509d40477390533ecfd5f2095ff9cc25edbdbcf47c3f38061fff638",
+          "sha256": "c601525a29e363aa03fcf2683ad54e0e1ae3679664fa9ff198ee7eeb6ddf81b6",
           "players": [
             {
               "i": 1,
@@ -18907,35 +19634,102 @@
               "cd": {"a4":12000}
             },
             {"i":2},
-            {"i":3,"vx":4,"vy":-2,"hp":273,"g":0}
+            {"i":3}
           ],
           "stats": [
             {
               "id": 1,
-              "hits": 1,
-              "critHits": 1,
-              "damageDealt": 27,
-              "abilityUses": {"shockAmpoule":1},
-              "firstDamageAt": 100000,
-              "quickDamageHits": 1
+              "abilityUses": {"shockAmpoule":1}
             },
             {"id":2},
-            {"id":3,"damageTaken":27}
+            {"id":3}
           ],
           "events": [
             {
               "at": 0,
-              "k": "hit",
+              "k": "ability_use",
               "t": 100000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "abilityId": "shockAmpoule",
+              "slot": "a4",
+              "hpBefore": 190,
+              "lowHp": false,
+              "targetId": 3,
+              "hostile": true,
+              "durationMs": 10000
+            }
+          ],
+          "fx": [
+            {"at":0,"k":"diora_ampoule","id":3,"by":1,"sx":415,"sy":678,"x":475,"y":678,"r":105,"durationMs":10000,"hostile":true,"team":"diora"}
+          ],
+          "feed": []
+        },
+        {
+          "label": "impact",
+          "at": 300,
+          "frames": 19,
+          "sha256": "b098912818288768088bedf6388bd07ad27b0c7e2b48b2112728d73c62ef0eed",
+          "players": [
+            {
+              "i": 1,
+              "cd": {"a4":11700}
+            },
+            {"i":2},
+            {
+              "i": 3,
+              "ka": {"slot":"a2","frame":1,"preparing":false},
+              "ds": 1,
+              "cd": {"a2":8700}
+            }
+          ],
+          "stats": [
+            {"id":1},
+            {"id":2},
+            {"id":3}
+          ],
+          "events": [],
+          "fx": [],
+          "feed": []
+        },
+        {
+          "label": "finished",
+          "at": 5500,
+          "frames": 313,
+          "sha256": "d23ecca230ce5f5227b7f7fe2ed8ba080961b662ba6390decc1b7c945486ad00",
+          "players": [
+            {
+              "i": 1,
+              "hp": 215,
+              "cd": {"a4":6500}
+            },
+            {"i":2},
+            {
+              "i": 3,
+              "hp": 266,
+              "ka": null,
+              "ds": 0,
+              "cd": {"a2":3500}
+            }
+          ],
+          "stats": [
+            {"id":1,"hits":5,"critHits":3,"damageDealt":34,"firstDamageAt":101000,"quickDamageHits":5},
+            {"id":2},
+            {"id":3,"damageTaken":34}
+          ],
+          "events": [
+            {
+              "at": 1000,
+              "k": "hit",
+              "t": 101000,
               "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
               "target": {"playerId":3,"profileId":0,"team":"kaida","battleTeam":"viking","name":"Enemy"},
               "cause": "shockAmpoule",
               "abilityId": "shockAmpoule",
               "meleeSlot": null,
-              "amount": 27,
-              "actualDamage": 27,
+              "amount": 8,
+              "actualDamage": 8,
               "hpBefore": 300,
-              "hpAfter": 273,
+              "hpAfter": 292,
               "killed": false,
               "crit": true,
               "backstab": false,
@@ -18960,80 +19754,162 @@
               "comboName": null
             },
             {
-              "at": 0,
-              "k": "ability_use",
-              "t": 100000,
+              "at": 2000.0000000000002,
+              "k": "hit",
+              "t": 102000,
               "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"kaida","battleTeam":"viking","name":"Enemy"},
+              "cause": "shockAmpoule",
               "abilityId": "shockAmpoule",
-              "slot": "a4",
-              "hpBefore": 190,
-              "lowHp": false,
-              "targetId": 3,
-              "hostile": true,
-              "hits": 1
+              "meleeSlot": null,
+              "amount": 5,
+              "actualDamage": 5,
+              "hpBefore": 292,
+              "hpAfter": 287,
+              "killed": false,
+              "crit": false,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            },
+            {
+              "at": 3000,
+              "k": "hit",
+              "t": 103000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"kaida","battleTeam":"viking","name":"Enemy"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 8,
+              "actualDamage": 8,
+              "hpBefore": 287,
+              "hpAfter": 279,
+              "killed": false,
+              "crit": true,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            },
+            {
+              "at": 4000.0000000000005,
+              "k": "hit",
+              "t": 104000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"kaida","battleTeam":"viking","name":"Enemy"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 5,
+              "actualDamage": 5,
+              "hpBefore": 279,
+              "hpAfter": 274,
+              "killed": false,
+              "crit": false,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            },
+            {
+              "at": 5000,
+              "k": "hit",
+              "t": 105000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"kaida","battleTeam":"viking","name":"Enemy"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 8,
+              "actualDamage": 8,
+              "hpBefore": 274,
+              "hpAfter": 266,
+              "killed": false,
+              "crit": true,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
             }
           ],
           "fx": [
-            {"at":0,"k":"diora_ampoule","id":3,"by":1,"sx":415,"sy":678,"x":475,"y":678,"r":105,"hostile":true,"team":"diora"},
-            {"at":0,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":27,"cr":1,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+            {"at":1000,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":1000,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":8,"cr":1,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":2000.0000000000002,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":2000.0000000000002,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":5,"cr":0,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":3000,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":3000,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":8,"cr":1,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":4000.0000000000005,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":4000.0000000000005,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":5,"cr":0,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":5000,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":5000,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":8,"cr":1,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
           ],
-          "feed": []
-        },
-        {
-          "label": "impact",
-          "at": 300,
-          "frames": 19,
-          "sha256": "dfbfe3e8a0ace6a9631e78e05ae544b0444c1800c544f604281dc52d779e290e",
-          "players": [
-            {
-              "i": 1,
-              "cd": {"a4":11700}
-            },
-            {"i":2},
-            {
-              "i": 3,
-              "vx": 0,
-              "vy": 0,
-              "g": 1,
-              "ka": {"slot":"a2","frame":1,"preparing":false},
-              "ds": 1,
-              "cd": {"a2":8700}
-            }
-          ],
-          "stats": [
-            {"id":1},
-            {"id":2},
-            {"id":3}
-          ],
-          "events": [],
-          "fx": [],
-          "feed": []
-        },
-        {
-          "label": "finished",
-          "at": 5500,
-          "frames": 313,
-          "sha256": "5710858a6d35ed900e2a7945f7613624fab8b847bdc1229b9938ec9e057bdc60",
-          "players": [
-            {
-              "i": 1,
-              "cd": {"a4":6500}
-            },
-            {"i":2},
-            {
-              "i": 3,
-              "ka": null,
-              "ds": 0,
-              "cd": {"a2":3500}
-            }
-          ],
-          "stats": [
-            {"id":1},
-            {"id":2},
-            {"id":3}
-          ],
-          "events": [],
-          "fx": [],
           "feed": []
         }
       ]
@@ -19089,7 +19965,7 @@
           "label": "cast",
           "at": 0,
           "frames": 1,
-          "sha256": "f2630259c4ad856efa202b46aeb8ed487a0d54f41e5bc16cab692d0856a79e21",
+          "sha256": "59905883d2b7a0a2d2c072615c8959cdc0a236b24992f3e00753ee956695df56",
           "players": [
             {
               "i": 1,
@@ -19098,7 +19974,7 @@
               "cd": {"a4":12000}
             },
             {"i":2},
-            {"i":3,"dh":3}
+            {"i":3}
           ],
           "stats": [
             {
@@ -19120,12 +19996,11 @@
               "lowHp": false,
               "targetId": 3,
               "hostile": true,
-              "hits": 1
+              "durationMs": 10000
             }
           ],
           "fx": [
-            {"at":0,"k":"diora_ampoule","id":3,"by":1,"sx":415,"sy":678,"x":475,"y":678,"r":105,"hostile":true,"team":"diora"},
-            {"at":0,"k":"diora_barrier_hit","id":3,"by":1,"x":475,"y":678,"amount":27,"left":3,"team":"diora"}
+            {"at":0,"k":"diora_ampoule","id":3,"by":1,"sx":415,"sy":678,"x":475,"y":678,"r":105,"durationMs":10000,"hostile":true,"team":"diora"}
           ],
           "feed": []
         },
@@ -19133,7 +20008,7 @@
           "label": "impact",
           "at": 300,
           "frames": 19,
-          "sha256": "ba31ab10f9f830cca8ff81eb0a9af26c65d9377357042e7c89d88ff702a9fa9a",
+          "sha256": "8937fefc671f0ea9c6aee50ea2ccd37451f31039afaa1774bb451b0b2c32f8e3",
           "players": [
             {
               "i": 1,
@@ -19158,26 +20033,76 @@
           "label": "finished",
           "at": 5500,
           "frames": 313,
-          "sha256": "4040f152e77ff3ed2c74c1d64bf050339baac7d9324cb9fb434a3e296d97e464",
+          "sha256": "199e717080fa62868035d105697ed706adec544986c8f07721206097ce4e8194",
           "players": [
             {
               "i": 1,
+              "hp": 215,
               "cd": {"a4":6500}
             },
             {"i":2},
             {
               "i": 3,
+              "hp": 292,
               "dh": 0,
               "cd": {"a2":4500}
             }
           ],
           "stats": [
-            {"id":1},
+            {"id":1,"hits":1,"critHits":1,"damageDealt":8,"firstDamageAt":105000,"quickDamageHits":1},
             {"id":2},
-            {"id":3}
+            {"id":3,"damageTaken":8}
           ],
-          "events": [],
-          "fx": [],
+          "events": [
+            {
+              "at": 5000,
+              "k": "hit",
+              "t": 105000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 8,
+              "actualDamage": 8,
+              "hpBefore": 300,
+              "hpAfter": 292,
+              "killed": false,
+              "crit": true,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            }
+          ],
+          "fx": [
+            {"at":1000,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":1000,"k":"diora_barrier_hit","id":3,"by":1,"x":475,"y":678,"amount":8,"left":22,"team":"diora"},
+            {"at":2000.0000000000002,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":2000.0000000000002,"k":"diora_barrier_hit","id":3,"by":1,"x":475,"y":678,"amount":5,"left":17,"team":"diora"},
+            {"at":3000,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":3000,"k":"diora_barrier_hit","id":3,"by":1,"x":475,"y":678,"amount":8,"left":9,"team":"diora"},
+            {"at":4000.0000000000005,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":4000.0000000000005,"k":"diora_barrier_hit","id":3,"by":1,"x":475,"y":678,"amount":5,"left":4,"team":"diora"},
+            {"at":5000,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":5000,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":8,"cr":1,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+          ],
           "feed": []
         }
       ]
@@ -19208,7 +20133,7 @@
           "label": "cast",
           "at": 0,
           "frames": 1,
-          "sha256": "4cfd3af3cde5e5931959384485f06dc1c24bbba5f253c6e66acba3d2cf5534db",
+          "sha256": "070ad94c479347ae29d16481812c4d3f19ea686530e3ade29625a3c8ff1b5468",
           "players": [
             {
               "i": 1,
@@ -19230,15 +20155,6 @@
           "events": [
             {
               "at": 0,
-              "k": "protected_hit",
-              "t": 100000,
-              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
-              "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
-              "cause": "shockAmpoule",
-              "abilityId": "shockAmpoule"
-            },
-            {
-              "at": 0,
               "k": "ability_use",
               "t": 100000,
               "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
@@ -19248,12 +20164,11 @@
               "lowHp": false,
               "targetId": 3,
               "hostile": true,
-              "hits": 1
+              "durationMs": 10000
             }
           ],
           "fx": [
-            {"at":0,"k":"diora_ampoule","id":3,"by":1,"sx":415,"sy":678,"x":475,"y":678,"r":105,"hostile":true,"team":"diora"},
-            {"at":0,"k":"block","id":3,"x":475,"y":678}
+            {"at":0,"k":"diora_ampoule","id":3,"by":1,"sx":415,"sy":678,"x":475,"y":678,"r":105,"durationMs":10000,"hostile":true,"team":"diora"}
           ],
           "feed": []
         },
@@ -19283,22 +20198,188 @@
           "label": "finished",
           "at": 5500,
           "frames": 313,
-          "sha256": "666f9b6d04fc5276aab1896ef9b9ecf17e920f1abfd78288eb1e7791e309d4d8",
+          "sha256": "6a9e694902e484c362d2b1c736b6e54c12a490fe8ff67171cb6b5bb5b091d275",
           "players": [
             {
               "i": 1,
+              "hp": 215,
               "cd": {"a4":6500}
             },
             {"i":2},
-            {"i":3,"iv":0}
+            {"i":3,"hp":274,"iv":0}
           ],
           "stats": [
-            {"id":1},
+            {"id":1,"hits":4,"critHits":2,"damageDealt":26,"firstDamageAt":102000,"quickDamageHits":4},
             {"id":2},
-            {"id":3}
+            {"id":3,"damageTaken":26}
           ],
-          "events": [],
-          "fx": [],
+          "events": [
+            {
+              "at": 1000,
+              "k": "protected_hit",
+              "t": 101000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule"
+            },
+            {
+              "at": 2000.0000000000002,
+              "k": "hit",
+              "t": 102000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 8,
+              "actualDamage": 8,
+              "hpBefore": 300,
+              "hpAfter": 292,
+              "killed": false,
+              "crit": true,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            },
+            {
+              "at": 3000,
+              "k": "hit",
+              "t": 103000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 5,
+              "actualDamage": 5,
+              "hpBefore": 292,
+              "hpAfter": 287,
+              "killed": false,
+              "crit": false,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            },
+            {
+              "at": 4000.0000000000005,
+              "k": "hit",
+              "t": 104000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 8,
+              "actualDamage": 8,
+              "hpBefore": 287,
+              "hpAfter": 279,
+              "killed": false,
+              "crit": true,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            },
+            {
+              "at": 5000,
+              "k": "hit",
+              "t": 105000,
+              "player": {"playerId":1,"profileId":0,"team":"diora","battleTeam":"cleo","name":"Actor"},
+              "target": {"playerId":3,"profileId":0,"team":"diora","battleTeam":"viking","name":"Enemy"},
+              "cause": "shockAmpoule",
+              "abilityId": "shockAmpoule",
+              "meleeSlot": null,
+              "amount": 5,
+              "actualDamage": 5,
+              "hpBefore": 279,
+              "hpAfter": 274,
+              "killed": false,
+              "crit": false,
+              "backstab": false,
+              "targetWasStunned": false,
+              "targetStunnedBy": 0,
+              "targetStunnedCause": "",
+              "sourceHadKebab": false,
+              "sourceHadEnrage": false,
+              "sourceHadBerserk": false,
+              "targetHadBerserk": false,
+              "buffStack": false,
+              "retaliation": false,
+              "quickDamage": true,
+              "surviveUnder10Hp": false,
+              "lowHpKill": false,
+              "harpoonSetupKill": false,
+              "range": 0,
+              "longRange": false,
+              "strength": 0,
+              "fullCharge": false,
+              "comboId": null,
+              "comboName": null
+            }
+          ],
+          "fx": [
+            {"at":1000,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":1000,"k":"block","id":3,"x":475,"y":678},
+            {"at":2000.0000000000002,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":2000.0000000000002,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":8,"cr":1,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":3000,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":3000,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":5,"cr":0,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":4000.0000000000005,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":4000.0000000000005,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":8,"cr":1,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0},
+            {"at":5000,"k":"diora_heal","id":1,"by":1,"x":415,"y":678,"amount":5,"abilityId":"shockAmpoule","team":"diora"},
+            {"at":5000,"k":"hit","id":3,"by":1,"x":475,"y":678,"f":1,"team":"diora","dmg":5,"cr":0,"cause":"shockAmpoule","abilityId":"shockAmpoule","meleeSlot":null,"comboId":null,"comboName":null,"comboStep":0,"axeStep":0}
+          ],
           "feed": []
         }
       ]
@@ -24858,7 +25939,7 @@
           "label": "delivered",
           "at": 0,
           "frames": 1,
-          "sha256": "703e7a4603dcd09d461674407db636baa2f2a1fd9ba85fecfc33f36c80436519",
+          "sha256": "f00b9c3ddcb64b6b3412cbfe54db96287d20565f08f987d0f21b3487f1910c12",
           "players": [
             {
               "i": 1,
@@ -24867,7 +25948,7 @@
               "dl": 1,
               "cd": {"a3":14000}
             },
-            {"i":2,"hp":175,"du":5000},
+            {"i":2,"hp":175,"du":20000},
             {"i":3}
           ],
           "stats": [
@@ -24889,13 +25970,13 @@
               "hpBefore": 190,
               "lowHp": false,
               "targetId": 2,
-              "durationMs": 5000,
+              "durationMs": 20000,
               "powerup": "pizza"
             }
           ],
           "fx": [
             {"at":0,"k":"pizza","id":2,"x":465,"y":678},
-            {"at":0,"k":"diora_tonic","id":2,"by":1,"x":465,"y":678,"durationMs":5000,"team":"diora"}
+            {"at":0,"k":"diora_tonic","id":2,"by":1,"x":465,"y":678,"durationMs":20000,"team":"diora"}
           ],
           "feed": []
         },
@@ -24903,7 +25984,7 @@
           "label": "buffed-hit",
           "at": 100,
           "frames": 7,
-          "sha256": "2cf77a794d6f770c684c21f87f7e08207f43822aaf8c459020728b267c18b386",
+          "sha256": "c47c03c560fb0a68c5baedae0e51de4d24bcde57aec109bf59390b1bf11a4576",
           "players": [
             {
               "i": 1,
@@ -24912,7 +25993,7 @@
             {
               "i": 2,
               "x": 460,
-              "du": 4900,
+              "du": 19900,
               "cb": 0,
               "cs": 1,
               "cw": 1383,

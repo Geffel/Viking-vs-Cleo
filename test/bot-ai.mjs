@@ -72,12 +72,24 @@ check('Support shields a critical ally when serum is on cooldown', () => {
   assert.equal(ally.dioraShieldOwnerId, bot.id);
 });
 
-check('Support uses Shock ampoule to protect and peel a threatened ally', () => {
-  const { bot, add, enemy, act } = arena();
+check('Support places a healing and damaging Shock ampoule cloud around a threatened ally', () => {
+  const { bot, add, enemy, act, game, advance } = arena();
   const ally = add('Critical', 'kaida', 510, 30);
-  const foe = enemy(550); reserve(bot, 'a4'); act();
-  assert.equal(ally.dioraShieldHp, ABILITY_TUNING.diora.ampouleFriendlyBarrier);
-  assert.ok(foe.hp <= PLAYER.maxHp - ABILITY_TUNING.diora.ampouleDamage);
+  const foe = enemy(550);
+  foe.facing = -1; // Face the caster so the tick has no backstab multiplier.
+  reserve(bot, 'a4'); act();
+  assert.equal(ally.dioraShieldHp, 0, 'Shock Ampoule does not grant a barrier');
+  assert.equal(foe.hp, PLAYER.maxHp, 'cloud damage is delayed until the first tick');
+  assert.equal(game.dioraAmpouleClouds.length, 1);
+  assert.equal(game.dioraAmpouleClouds[0].x, ally.x + PLAYER.w / 2);
+  // Hold the already chosen cast in place while observing its first tick.
+  bot.bot = false;
+  advance(999);
+  assert.equal(ally.hp, 30);
+  assert.equal(foe.hp, PLAYER.maxHp);
+  advance(1);
+  assert.equal(ally.hp, 35, 'the bot cloud heals the threatened ally');
+  assert.equal(foe.hp, PLAYER.maxHp - 5, 'the same cloud damages nearby enemies');
 });
 
 check('Support replaces a nearly depleted barrier to save a critical ally', () => {

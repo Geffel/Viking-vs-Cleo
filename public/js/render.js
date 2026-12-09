@@ -182,6 +182,7 @@ const DIORA_FX = {
   lifeCore: '#efffdc',
   gold: '#ffe27a',
   enemy: '#ff6b78',
+  ampouleEnemy: '#ff783e',
 };
 
 const DIORA_LINK_FX = {
@@ -760,8 +761,9 @@ export class Renderer {
         if (sprite.fx[`barrier${frame}`]) this.dioraScaledSprite(sprite.fx[`barrier${frame}`], 100, 110);
         if (sprite.fx[`tonic${frame}`]) this.dioraScaledSprite(sprite.fx[`tonic${frame}`], 32, 32);
       }
-      for (const color of [DIORA_FX.lifeCore, DIORA_FX.gold, DIORA_FX.enemy]) this.dioraFlashSprite(color);
+      for (const color of [DIORA_FX.lifeCore, DIORA_FX.gold, DIORA_FX.enemy, DIORA_FX.ampouleEnemy]) this.dioraFlashSprite(color);
       dioraCloudAtlas();
+      dioraCloudAtlas(true);
     }
   }
 
@@ -866,7 +868,7 @@ export class Renderer {
           this.effects.push({ kind: 'diora_projectile', x: fx.sx, y: fx.sy, tx: fx.x, ty: fx.y, born: t, life: travelMs, prefix: 'ampoule', count: 1, w: 72, h: 72 });
         }
         this.effects.push({ kind: 'diora_cloud', x: fx.x, y: fx.y + PLAYER.h / 2, born: impactAt, life: fx.durationMs ?? 10000, r: fx.r ?? 105, essential: true });
-        const ampouleColor = fx.hostile ? DIORA_FX.enemy : DIORA_FX.gold;
+        const ampouleColor = DIORA_FX.gold; // Resolved from the viewer's battle side when drawn.
         this.effects.push({ kind: 'diora_flash', x: fx.x, y: fx.y, born: impactAt, life: 320, r: fx.r ?? 105, color: ampouleColor });
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: impactAt, life: 620, r0: 9, r1: fx.r ?? 105, color: ampouleColor });
         if (!hasTravel) this.dioraBurst(fx.x, fx.y, 22, ampouleColor, 5, 0, -2);
@@ -1480,12 +1482,31 @@ export class Renderer {
     for (const [effects, start] of [[this.effects, frontStart], [this.behindEffects, behindStart]]) {
       for (let i = start; i < effects.length; i++) {
         effects[i].ownerId = ownerId;
+        if (fx.k === 'diora_ampoule') {
+          effects[i].dioraAmpoule = true;
+          effects[i].ownerBattleTeam = this.playersById.get(ownerId)?.bt;
+        }
         effects[i].decorationIndex = i - start;
         if (effects[i].kind === 'ring' && (fx.k === 'diora_ampoule' || fx.k === 'slam')) {
           effects[i].essential = true;
         }
       }
     }
+  }
+
+  dioraAmpouleHostile(effect) {
+    const owner = this.playersById.get(effect.ownerId);
+    // Keep the last known side when the caster leaves before the cloud expires.
+    if (owner?.bt) effect.ownerBattleTeam = owner.bt;
+    for (const id of this.localPlayerIds) {
+      const viewer = this.playersById.get(id);
+      if (!viewer || id === effect.ownerId) continue;
+      if (this.matchFreeForAll) return true;
+      if (BATTLE_TEAMS[effect.ownerBattleTeam] && BATTLE_TEAMS[viewer.bt]
+        && viewer.bt !== effect.ownerBattleTeam) return true;
+    }
+    // On a shared screen, red warns if the cloud threatens any local player.
+    return false;
   }
 
   isDecorativeEffect(effect) {
@@ -3524,13 +3545,13 @@ export class Renderer {
     ctx.restore();
   }
 
-  dioraScaledSprite(image, width, height) {
+  dioraScaledSprite(image, width, height, tint = '') {
     let sizes = this.dioraScaledSprites.get(image);
     if (!sizes) {
       sizes = new Map();
       this.dioraScaledSprites.set(image, sizes);
     }
-    const key = `${width}x${height}`;
+    const key = `${width}x${height}:${tint}`;
     let canvas = sizes.get(key);
     if (canvas) return canvas;
     canvas = document.createElement('canvas');
@@ -3539,6 +3560,12 @@ export class Renderer {
     const ctx = canvas.getContext('2d');
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(image, 0, 0, width, height);
+    if (tint) {
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.globalAlpha = 0.8;
+      ctx.fillStyle = tint;
+      ctx.fillRect(0, 0, width, height);
+    }
     sizes.set(key, canvas);
     return canvas;
   }
@@ -4643,7 +4670,10 @@ export class Renderer {
     if (progress < 0) return;
     const frame = Math.min(effect.count - 1, Math.floor(progress * effect.count));
     const key = effect.count === 1 ? effect.prefix : `${effect.prefix}${frame + 1}`;
-    const image = this.sprites.diora?.fx[key];
+    let image = this.sprites.diora?.fx[key];
+    if (image && effect.dioraAmpoule && this.dioraAmpouleHostile(effect)) {
+      image = this.dioraScaledSprite(image, effect.w, effect.h, DIORA_FX.ampouleEnemy);
+    }
     const moving = effect.kind === 'diora_orb' || effect.kind === 'diora_projectile';
     const x = moving ? effect.x + (effect.tx - effect.x) * progress : effect.x;
     const y = moving ? effect.y + (effect.ty - effect.y) * progress : effect.y;
@@ -4951,6 +4981,8 @@ export class Renderer {
   drawEffect(ctx, e, k, t, step, effectAlpha = 1) {
     ctx.save();
     ctx.globalAlpha = effectAlpha;
+    const ampouleHostile = e.dioraAmpoule && this.dioraAmpouleHostile(e);
+    if (e.dioraAmpoule) e.color = ampouleHostile ? DIORA_FX.ampouleEnemy : DIORA_FX.gold;
     if (e.kind === 'corvin_sheet') {
       const image = this.sprites.corvin?.fx[e.file];
       if (image) {
@@ -4995,7 +5027,7 @@ export class Renderer {
       ctx.ellipse(e.x, e.y, 36 + k * 45, 13 + k * 13, 0, 0, Math.PI * 2);
       ctx.fill();
     } else if (e.kind === 'diora_cloud') {
-      drawDioraCloud(ctx, e, t - e.born);
+      drawDioraCloud(ctx, e, t - e.born, ampouleHostile);
     } else if (e.kind === 'diora_sheet' || e.kind === 'diora_orb' || e.kind === 'diora_projectile') {
       this.drawDioraSheet(ctx, e, k);
     } else if (e.kind === 'kaida_sheet') {
@@ -5023,7 +5055,7 @@ export class Renderer {
         // restore them in the right place without flicker or frozen trails.
         if (effectAlpha < 1 && particle % 2 === 1) continue;
         ctx.globalAlpha = effectAlpha * (1 - sparkProgress);
-        ctx.fillStyle = spark.color;
+        ctx.fillStyle = e.dioraAmpoule ? e.color : spark.color;
         ctx.fillRect(spark.x, spark.y, spark.size, spark.size);
       }
     } else if (e.kind === 'ring') {

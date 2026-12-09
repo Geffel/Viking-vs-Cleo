@@ -1,3 +1,5 @@
+import { seasonAt } from './seasons.js';
+
 export const ACHIEVEMENT_CATEGORIES = ['Combat', 'Progression', 'Collection', 'Social'];
 
 export const ACHIEVEMENT_TONES = {
@@ -6,6 +8,35 @@ export const ACHIEVEMENT_TONES = {
   Collection: '#ffd166',
   Social: '#7cf5b0',
 };
+
+// Every season gets the same complete set. Season 2 keeps its original IDs so
+// existing unlocks survive the introduction of the recurring catalog.
+export function seasonAchievements(seasonId) {
+  const id = String(seasonId);
+  if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id)) || Number(id) < 2) return [];
+  const season = `Season ${id}`;
+  const definitions = [
+    { key: 'debut', title: 'Debut', desc: `Complete your first match in ${season}.`, goal: 1, field: 'matches', pts: 15, icon: '/assets/arena_01.png' },
+    { key: 'winner', title: 'Winner', desc: `Win 10 matches during ${season}.`, goal: 10, field: 'wins', pts: 35 },
+    { key: 'slayer', title: 'Slayer', desc: `Score 50 kills during ${season}.`, goal: 50, field: 'kills', pts: 40, cat: 'Combat', icon: '/assets/kaida/icons/katana_cut.png' },
+    { key: 'guardian', title: 'Guardian', desc: `Provide 500 effective support in ${season}.`, goal: 500, pts: 45, cat: 'Social', icon: '/assets/diora/icons/barrier_blend.png' },
+    { key: 'regular', title: 'Regular', desc: `Play 25 matches during ${season}.`, goal: 25, field: 'matches', pts: 40, icon: '/assets/thumbs/fjord.jpg' },
+    { key: 'champion', title: 'Champion', place: 1, pts: 100 },
+    { key: 'runner_up', title: 'Runner-up', place: 2, pts: 75 },
+    { key: 'bronze', title: 'Bronze', place: 3, pts: 50 },
+  ];
+  return definitions.map(({ key, field, place, ...definition }) => ({
+    cat: 'Progression', icon: '/assets/thumbs/arena_01.jpg', goal: 1,
+    ...definition,
+    id: id === '2' ? (place ? `season_${key}` : `season_two_${key}`) : `season_${id}_${key}`,
+    seasonId: id,
+    title: `${season} ${definition.title}`,
+    desc: definition.desc ?? `Finish ${['', '1st', '2nd', '3rd'][place]} in ${season} by total score.`,
+    progress: place
+      ? (p) => Number(p?.stats?.seasonPlacements?.[id] === place)
+      : field ? (p) => seasonStat(p, id, field) : (p) => seasonSupport(p, id),
+  }));
+}
 
 export const ACHIEVEMENTS = [
   {
@@ -695,56 +726,7 @@ export const ACHIEVEMENTS = [
       return k >= 10 && k / Math.max(1, d) >= 2;
     },
   },
-  {
-    id: 'season_two_debut',
-    title: 'Season 2 Debut',
-    desc: 'Complete your first match in Season 2.',
-    cat: 'Progression',
-    icon: '/assets/arena_01.png',
-    pts: 15,
-    goal: 1,
-    progress: (p) => seasonStat(p, '2', 'matches'),
-  },
-  {
-    id: 'season_two_winner',
-    title: 'Season 2 Winner',
-    desc: 'Win 10 matches during Season 2.',
-    cat: 'Progression',
-    icon: '/assets/thumbs/arena_01.jpg',
-    pts: 35,
-    goal: 10,
-    progress: (p) => seasonStat(p, '2', 'wins'),
-  },
-  {
-    id: 'season_two_slayer',
-    title: 'Season 2 Slayer',
-    desc: 'Score 50 kills during Season 2.',
-    cat: 'Combat',
-    icon: '/assets/kaida/icons/katana_cut.png',
-    pts: 40,
-    goal: 50,
-    progress: (p) => seasonStat(p, '2', 'kills'),
-  },
-  {
-    id: 'season_two_guardian',
-    title: 'Season 2 Guardian',
-    desc: 'Provide 500 effective support in Season 2.',
-    cat: 'Social',
-    icon: '/assets/diora/icons/barrier_blend.png',
-    pts: 45,
-    goal: 500,
-    progress: (p) => seasonSupport(p, '2'),
-  },
-  {
-    id: 'season_two_regular',
-    title: 'Season 2 Regular',
-    desc: 'Play 25 matches during Season 2.',
-    cat: 'Progression',
-    icon: '/assets/thumbs/fjord.jpg',
-    pts: 40,
-    goal: 25,
-    progress: (p) => seasonStat(p, '2', 'matches'),
-  },
+  ...seasonAchievements('2'),
   {
     id: 'seasoned_veteran',
     title: 'Seasoned Veteran',
@@ -778,6 +760,23 @@ export const ACHIEVEMENTS = [
   },
 ];
 
+// Generate through the active season on demand, so a running server can cross
+// any future boundary without a release or restart. Old seasons stay visible.
+export function visibleAchievements(now = Date.now()) {
+  const activeId = Number(seasonAt(now)?.id ?? 1);
+  const definitions = ACHIEVEMENTS.filter((def) => !def.seasonId || Number(def.seasonId) <= activeId);
+  for (let id = 3; id <= activeId; id++) definitions.push(...seasonAchievements(id));
+  return definitions;
+}
+
+export function achievementDefinition(id) {
+  const existing = ACHIEVEMENTS.find((def) => def.id === id);
+  if (existing) return existing;
+  const match = /^season_([1-9]\d*)_(debut|winner|slayer|guardian|regular|champion|runner_up|bronze)$/.exec(String(id));
+  if (!match || Number(match[1]) < 3) return null;
+  return seasonAchievements(match[1]).find((def) => def.id === id) ?? null;
+}
+
 export function publicAchievement(def) {
   return {
     id: def.id,
@@ -788,14 +787,15 @@ export function publicAchievement(def) {
     pts: def.pts,
     pct: def.pct,
     goal: def.goal,
+    ...(def.seasonId ? { seasonId: def.seasonId } : {}),
   };
 }
 
-export function publicAchievements(defs = ACHIEVEMENTS) {
+export function publicAchievements(defs = visibleAchievements()) {
   return defs.map(publicAchievement);
 }
 
-export function achievementUnlockStats(profiles = [], defs = ACHIEVEMENTS) {
+export function achievementUnlockStats(profiles = [], defs = visibleAchievements()) {
   const list = Array.from(typeof profiles?.values === 'function' ? profiles.values() : profiles ?? []);
   const totalProfiles = list.length;
   const unlocked = {};
@@ -835,8 +835,8 @@ export function achievementProgress(def, profile) {
   return { cur, max, unlocked, pct: Math.min(100, (cur / max) * 100) };
 }
 
-export function evaluateAchievements(profile) {
-  return ACHIEVEMENTS.map((def) => ({
+export function evaluateAchievements(profile, now = Date.now()) {
+  return visibleAchievements(now).map((def) => ({
     ...publicAchievement(def),
     ...achievementProgress(def, profile),
   }));

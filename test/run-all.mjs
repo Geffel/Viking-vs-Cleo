@@ -33,6 +33,8 @@ const logicTests = [
   ['matches', 'test/matches.mjs'],
   ['round-results', 'test/round-results.mjs'],
   ['contribution-points', 'test/contribution-points.mjs'],
+  ['season-standings', 'test/season-standings.mjs'],
+  ['season-achievements', 'test/season-achievements.mjs'],
   ['ability-layout', 'test/ability-layout.mjs'],
   ['keybinds', 'test/keybinds.mjs'],
   ['auth-ui', 'test/auth-ui.mjs'],

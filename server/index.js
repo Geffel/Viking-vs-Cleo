@@ -10,6 +10,7 @@ import { MatchRegistry } from './matches.js';
 import { buildRoundResult } from './round-results.js';
 import { contributionPoints, freshContribution, lifetimePoints, seasonAt } from './contribution-points.js';
 import { advanceOpenArenaSeason } from './season-rollover.js';
+import { compareSeasonRows, finalizeSeasons } from './season-standings.js';
 import { fighterPlayTimes, favoriteCharacter } from './fighter-profiles.js';
 import { MAX_MESSAGE_BYTES, parseClientMessage } from './protocol.js';
 import { claimRoundRegistration, clearRoundRegistration } from './round-registration.js';
@@ -29,7 +30,7 @@ import {
   sanitizeProfileStats as cleanProfileStats,
 } from './profile-statistics.js';
 import { TickMetrics } from './tick-metrics.js';
-import { ACHIEVEMENTS, achievementUnlockStats, publicAchievements } from '../shared/achievements.js';
+import { visibleAchievements, achievementUnlockStats, publicAchievements } from '../shared/achievements.js';
 import {
   TICK_MS,
   TEAM_IDS,
@@ -124,6 +125,7 @@ const recordedMatchResults = new Set();
 const globalStats = {
   factionWins: { cleo: 0, viking: 0 },
   seasonFactionWins: {},
+  seasonResults: {},
 };
 let nextProfileId = 1;
 let nextSessionId = 1;
@@ -1340,7 +1342,7 @@ function leaderboardSnapshot(now = Date.now(), season = seasonAt(now)) {
     rows.push(leaderboardRow(profile, view));
   }
 
-  rows.sort((a, b) => b.pts - a.pts || b.ms - a.ms || a.n.localeCompare(b.n, 'sv'));
+  rows.sort(season ? compareSeasonRows : (a, b) => b.pts - a.pts || b.ms - a.ms || a.n.localeCompare(b.n, 'sv'));
   return rows.slice(0, LEADERBOARD_MAX_ROWS);
 }
 
@@ -1529,6 +1531,7 @@ async function loadProfiles() {
     nextProfileId = Math.max(1, Number(data.nextProfileId) || 1);
     globalStats.factionWins = cleanFactionWins(data.globalStats?.factionWins);
     globalStats.seasonFactionWins = cleanSeasonFactionWins(data.globalStats?.seasonFactionWins);
+    globalStats.seasonResults = data.globalStats?.seasonResults ?? {};
 
     for (const row of data.profiles ?? []) {
       const clientIdHash = row.clientIdHash || (cleanClientId(row.clientId) ? hashLegacyClientId(row.clientId) : '');
@@ -1679,7 +1682,7 @@ async function adminUser(users, accountId) {
   return {
     ...adminUserSummary(user), kind: 'account',
     stats: adminStatEntries(profile),
-    achievements: ACHIEVEMENTS.map((definition) => ({
+    achievements: visibleAchievements().map((definition) => ({
       id: definition.id, title: definition.title, description: definition.desc,
       category: definition.cat, unlockedAt: Math.max(0, Number(unlocked[definition.id]) || 0),
     })),
@@ -1693,7 +1696,7 @@ async function adminLegacyUser(legacyProfiles, profileId) {
   const unlocked = profile.achievements?.unlocked ?? {};
   return {
     ...adminLegacySummary(legacy), stats: adminStatEntries(profile),
-    achievements: ACHIEVEMENTS.map((definition) => ({
+    achievements: visibleAchievements().map((definition) => ({
       id: definition.id, title: definition.title, description: definition.desc,
       category: definition.cat, unlockedAt: Math.max(0, Number(unlocked[definition.id]) || 0),
     })),
@@ -1913,7 +1916,7 @@ function profileSnapshotFor(ws) {
 }
 
 function notifyAchievementUnlocks(profile, ids) {
-  const defs = publicAchievements(ACHIEVEMENTS.filter((def) => ids.includes(def.id)));
+  const defs = publicAchievements(visibleAchievements().filter((def) => ids.includes(def.id)));
   if (!defs.length) return;
   const profileView = profileSnapshotFor({ profileId: profile.profileId });
   const msg = JSON.stringify({
@@ -2189,6 +2192,24 @@ function sendGameSnapshot(targetGame, predicate, { statsEnabled = true } = {}) {
 serverInterval(() => {
   broadcastLeaderboard();
 }, LEADERBOARD_BROADCAST_MS);
+
+serverInterval(() => {
+  // Flush the open arena first; lobby matches retain their starting season.
+  syncOpenArenaSeason();
+  const pendingSeasonIds = new Set();
+  for (const [matchId, matchGame] of matchGames) {
+    const match = matches.get(matchId);
+    if (match && match.statsEnabled !== false && match.resultCounts !== false
+      && [MATCH_PHASES.countdown, MATCH_PHASES.playing].includes(match.phase)) {
+      if (matchGame.season) pendingSeasonIds.add(matchGame.season.id);
+    }
+  }
+  for (const profile of profiles.values()) commitPending(profile);
+  const { changed, finalized } = finalizeSeasons({
+    profiles: profiles.values(), results: globalStats.seasonResults, now: gameNow(), pendingSeasonIds,
+  });
+  if (finalized.length) persistChangedProfiles(changed, { force: true });
+}, 1000);
 
 // Security metadata has a short operational lifetime. Remove expired/revoked
 // sessions and rate-limit rows outside their active windows at startup (above)

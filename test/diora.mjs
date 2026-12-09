@@ -161,8 +161,13 @@ function advance(g, ms) {
   place(enemy, 200 + ABILITY_TUNING.diora.linkRange, -1);
   g.action(diora, 'a4', null, [diora.id], true);
   assert.ok(g.fx.some((fx) => fx.k === 'diora_ampoule' && fx.id === diora.id && !fx.hostile));
-  assert.equal(diora.dioraShieldHp, ABILITY_TUNING.diora.ampouleFriendlyBarrier);
-  assert.equal(enemy.hp, PLAYER.maxHp, 'the self-cast explosion is centered on Diora');
+  assert.equal(diora.dioraShieldHp, 0, 'Shock Ampoule creates a cloud, not a shield');
+  assert.equal(enemy.hp, PLAYER.maxHp, 'self-casting starts a cloud without instant damage');
+}
+
+{
+  const { g, diora, enemy } = scenario({ ally: false });
+  place(enemy, 200 + ABILITY_TUNING.diora.linkRange, -1);
   diora.hp = 100;
   g.action(diora, 'a5', null, [diora.id], true);
   assert.equal(diora.dioraChannel.targetId, diora.id, 'self-cast Panacea overrides the enemy link');
@@ -249,19 +254,64 @@ function advance(g, ms) {
   assert.equal(diora.dioraStoredPowerup, '');
 }
 
-{
-  const { g, diora, enemy } = scenario({ ally: false });
-  g.update();
+for (const ally of [true, false]) {
+  const { g, diora, friend, enemy } = scenario({ ally });
+  const anchor = friend ?? enemy;
+  const cfg = ABILITY_TUNING.diora;
+  assert.equal(cfg.ampouleDurationMs, 10000);
+  assert.equal(cfg.ampouleTickMs, 1000);
+  assert.equal(cfg.ampouleTickAmount, 5);
+  diora.hp = 100;
+  if (friend) friend.hp = 100;
+  enemy.hp = 200;
+  const outside = g.addPlayer('Outside', 'cleo', { battleTeam: enemy.battleTeam });
+  place(outside, anchor.x + cfg.ampouleRadius + 1, -1);
   g.action(diora, 'a4');
-  assert.equal(enemy.hp, PLAYER.maxHp - ABILITY_TUNING.diora.ampouleDamage);
-  assert.ok(g.fx.some((fx) => fx.k === 'diora_ampoule' && fx.hostile));
+  const cloud = g.dioraAmpouleClouds[0];
+  assert.equal(cloud.x, anchor.x + PLAYER.w / 2);
+  assert.equal(cloud.expiresAt, clock + 10000);
+  assert.equal(enemy.hp, 200, 'casting causes no instant damage');
+  assert.equal(anchor.dioraShieldHp, 0, 'casting grants no barrier');
+  assert.ok(g.fx.some(fx => fx.k === 'diora_ampoule' && fx.hostile === !ally && fx.durationMs === 10000));
+  advance(g, 999);
+  assert.equal(enemy.hp, 200, 'no tick before one second');
+  advance(g, 1);
+  assert.equal(enemy.hp, 195, 'the first tick damages an enemy');
+  assert.equal(diora.hp, 105, 'the same cloud heals its caster');
+  if (friend) {
+    assert.equal(friend.hp, 105, 'the same tick heals an ally');
+    assert.ok(g.events.some(e => e.k === 'heal' && e.abilityId === 'shockAmpoule' && e.amount === 5));
+  }
+  assert.equal(outside.hp, PLAYER.maxHp, 'enemies outside the radius are unaffected');
+  const initialX = cloud.x;
+  const anchorX = anchor.x;
+  anchor.x = 1300;
+  advance(g, 1000);
+  assert.equal(cloud.x, initialX, 'the cloud remains at its cast position');
+  assert.equal(anchor.hp, ally ? 105 : 195, 'the cloud does not follow its target');
+  anchor.x = anchorX;
+  const beforeLast = enemy.hp;
+  advance(g, 7999);
+  assert.equal(enemy.hp, beforeLast - 7 * 5, 'ticks repeat through second nine');
+  advance(g, 1);
+  assert.equal(enemy.hp, beforeLast - 8 * 5, 'the final tick occurs at ten seconds');
+  assert.equal(g.dioraAmpouleClouds.length, 0, 'the cloud expires after its final tick');
+  const after = enemy.hp;
+  advance(g, 1000);
+  assert.equal(enemy.hp, after, 'no tick occurs after expiry');
 }
 
 {
-  const { g, diora, friend } = scenario();
-  g.update();
-  g.action(diora, 'a4');
-  assert.ok(g.fx.some((fx) => fx.k === 'diora_barrier' && fx.abilityId === 'shockAmpoule'), 'Shock Ampoule barrier does not trigger the Barrier Blend sound');
+  const { g, diora, friend, enemy } = scenario();
+  enemy.x = 360;
+  g.action(diora, 'a3');
+  assert.equal(ABILITY_TUNING.diora.tonicMs, 20000);
+  advance(g, 19999);
+  g.damage(enemy, friend, 10, 0, 0, clock, { cause: 'test', noKnockback: true });
+  assert.equal(enemy.hp, PLAYER.maxHp - 11, 'Tonic remains effective just before 20 seconds');
+  advance(g, 1);
+  g.damage(enemy, friend, 10, 0, 0, clock, { cause: 'test', noKnockback: true });
+  assert.equal(enemy.hp, PLAYER.maxHp - 21, 'Tonic expires exactly at 20 seconds');
 }
 
 {

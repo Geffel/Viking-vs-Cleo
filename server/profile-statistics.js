@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, evaluateAchievements } from '../shared/achievements.js';
+import { achievementDefinition, evaluateAchievements } from '../shared/achievements.js';
 import { GAME_MODES } from '../shared/constants.js';
 import { normalizeProfileId, resolveProfileReference } from './profile-ids.js';
 import { addContribution, freshContribution, sanitizeContribution, seasonAt } from './contribution-points.js';
@@ -13,6 +13,7 @@ export function freshProfileAchievements() {
 export function freshProfileStats() {
   return {
     seasons: {},
+    seasonPlacements: {},
     matches: {
       played: 0, wins: 0, losses: 0, draws: 0, bestKills: 0, bestCritHits: 0,
       bestPowerups: 0, flawless3KillMatches: 0, byMap: {}, mapVotes: {}, unanimousMapVotes: 0,
@@ -49,6 +50,9 @@ export function ensureProfileAchievements(profile) {
 export function sanitizeProfileStats(raw) {
   const stats = freshProfileStats();
   mergeStats(stats, raw);
+  for (const [id, place] of Object.entries(raw?.seasonPlacements ?? {})) {
+    if (/^\d+$/.test(id) && Number(id) >= 2 && [1, 2, 3].includes(place)) stats.seasonPlacements[id] = place;
+  }
   for (const [id, value] of Object.entries(raw?.seasons ?? {})) {
     if (!/^\d+$/.test(id) || Number(id) < 2) continue;
     const counters = sanitizeContribution(value);
@@ -74,11 +78,10 @@ export function sanitizeProfileStats(raw) {
 
 export function sanitizeProfileAchievements(raw) {
   const achievements = freshProfileAchievements();
-  const allowed = new Set(ACHIEVEMENTS.map((def) => def.id));
   for (const [id, value] of Object.entries(raw?.unlocked ?? {})) {
     const cleanId = cleanKey(id, 64);
     const unlockedAt = Math.max(0, Number(value) || 0);
-    if (allowed.has(cleanId) && unlockedAt) achievements.unlocked[cleanId] = unlockedAt;
+    if (achievementDefinition(cleanId) && unlockedAt) achievements.unlocked[cleanId] = unlockedAt;
   }
   return achievements;
 }
@@ -182,7 +185,7 @@ export class ProfileStatistics {
     const unlocks = [];
     for (const profile of changedProfiles ?? []) {
       const achievements = ensureProfileAchievements(profile);
-      const states = evaluateAchievements(profileViewForAchievements(profile));
+      const states = evaluateAchievements(profileViewForAchievements(profile), this.now());
       const ids = [];
       for (const state of states) {
         if (!state.unlocked || achievements.unlocked[state.id]) continue;

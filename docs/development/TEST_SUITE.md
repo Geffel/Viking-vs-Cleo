@@ -1,6 +1,15 @@
 # Running the test suite
 
-Run `npm test` with the Node.js version in `.nvmrc`. The runner prints the
+Run `npm test`. The launcher uses the Node.js version in `.nvmrc`, selecting
+the existing private runtime under `.runtime/` if the global Node version
+differs. It validates that runtime's version and adds its directory to the
+child processes' PATH. If neither runtime matches, it fails before starting
+the suite with instructions to select/install the pinned version. No runtime
+is downloaded and no production server is started by the launcher.
+Individual test scripts invoked directly with `node` still require selecting
+the pinned runtime yourself.
+
+The runner prints the
 duration of every group, the total time, and the five slowest groups.
 Individual `npm run test:*` commands remain available in `package.json`.
 

@@ -1,5 +1,6 @@
 import {
-  ACHIEVEMENTS,
+  visibleAchievements,
+  achievementDefinition,
   ACHIEVEMENT_CATEGORIES,
   ACHIEVEMENT_TONES,
   achievementProgress,
@@ -18,7 +19,8 @@ const MATCH_SUMMARY_SLOT_LIMIT = 5;
 const DATE_FMT = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short' });
 
 export class AchievementsUi {
-  constructor({ playerName = () => '', onBack = () => {}, onViewAll = () => {} } = {}) {
+  constructor({ playerName = () => '', onBack = () => {}, onViewAll = () => {}, now = () => Date.now() } = {}) {
+    this.now = now;
     this.playerName = playerName;
     this.onBack = onBack;
     this.onViewAll = onViewAll;
@@ -195,7 +197,7 @@ export class AchievementsUi {
 
   items() {
     const unlockedMap = this.profile?.achievements?.unlocked ?? {};
-    return ACHIEVEMENTS.map((def) => {
+    return visibleAchievements(this.now()).map((def) => {
       const progress = achievementProgress(def, this.profile ?? {});
       const unlockedAt = Math.max(0, Number(unlockedMap[def.id]) || 0);
       const unlocked = !!unlockedAt || progress.unlocked;
@@ -218,8 +220,9 @@ export class AchievementsUi {
   }
 
   decorateUnlock(raw) {
-    const def = ACHIEVEMENTS.find((a) => a.id === raw?.id) ?? raw;
+    const def = achievementDefinition(raw?.id) ?? raw;
     if (!def?.id) return null;
+    if (def.seasonId && !visibleAchievements(this.now()).some((visible) => visible.id === def.id)) return null;
     const pub = publicAchievement(def);
     const pct = this.globalPctFor(def);
     const rarity = rarityForPct(pct);

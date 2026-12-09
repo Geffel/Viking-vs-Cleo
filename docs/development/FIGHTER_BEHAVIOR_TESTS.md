@@ -96,6 +96,27 @@ ally, enemy and self-casts, including the last impact at 3130 ms after channel
 end, movement recovery and an early target respawn. `test/bot-ai.mjs` checks
 five-orb healing and both retreat/hold decisions at the expanded ally range.
 
+The 2026-12-09 test repair updates only 11 reviewed Diora scenarios for gameplay
+already present in the committed implementation. Her three `a3` casts and
+stored-powerup/tonic scenario now record the 20000 ms Tonic duration. Her seven
+`a4` cases (three team/FFA casts and four defensive interactions) now record a
+stationary 10000 ms cloud with 1000 ms healing/damage ticks of 5 HP, instead of
+instant damage, knockback and an ally barrier. The reviewed phases reflect
+delayed hits, protection consumption, healing, HP and corresponding statistics,
+events and FX; normal damage modifiers still apply to cloud ticks. All sampling
+points and scenario names remain fixed. The other 163 scenarios are unchanged.
+`test/diora.mjs` independently checks tick boundaries, the final tick, expiry,
+range, stationary placement, simultaneous friendly healing/enemy damage, no
+instant damage/barrier, and Tonic's damage bonus immediately before/at its
+20-second expiry. `test/bot-ai.mjs` checks a real bot cast and the first delayed
+healing/damage tick. All 174 baseline cases and independent replay pass, and all
+five mutation probes are still detected. Combat source/tuning were not changed
+as part of this test repair.
+
+The follow-up `npm test` run passed all 74 groups, including smoke, using the
+private Node.js 24.22.2 runtime. Profile/storage, account/migration/admin,
+statistics, assets, browser gameplay and shared-screen checks all passed.
+
 This captures current behavior, including existing defects. It does not
 certify that balance, descriptions or visuals are correct, or replace browser,
 network, persistence, migration and performance checks. No module extraction
