@@ -79,17 +79,35 @@ function shockAmpoule(g, p, target, hostile, t) {
   const anchor = target ?? p;
   const from = center(p);
   const at = center(anchor);
-  if (!hostile) barrier(g, p, anchor, cfg.ampouleFriendlyBarrier, t, cfg.barrierMs, 'shockAmpoule');
-  g.fx.push({ k: 'diora_ampoule', id: anchor.id, by: p.id, sx: from.x, sy: from.y, x: at.x, y: at.y, r: cfg.ampouleRadius, hostile, team: p.team });
+  const cloud = {
+    source: p,
+    x: at.x,
+    y: at.y,
+    expiresAt: t + cfg.ampouleDurationMs,
+    nextTickAt: t + cfg.ampouleTickMs,
+  };
+  g.dioraAmpouleClouds.push(cloud);
+  g.fx.push({ k: 'diora_ampoule', id: anchor.id, by: p.id, sx: from.x, sy: from.y, x: at.x, y: at.y, r: cfg.ampouleRadius, durationMs: cfg.ampouleDurationMs, hostile, team: p.team });
+  return { targetId: anchor.id, hostile, durationMs: cfg.ampouleDurationMs };
+}
 
-  let hits = 0;
-  for (const enemy of g.players.values()) {
-    if (enemy.dead || !g.isEnemy(p, enemy) || distance(anchor, enemy) > cfg.ampouleRadius) continue;
-    const direction = Math.sign(enemy.x - anchor.x) || p.facing;
-    g.damage(enemy, p, cfg.ampouleDamage, direction * 4, -2, t, { cause: 'shockAmpoule', abilityId: 'shockAmpoule' });
-    hits++;
+export function updateDioraAmpouleClouds(g, t) {
+  for (let i = g.dioraAmpouleClouds.length - 1; i >= 0; i--) {
+    const cloud = g.dioraAmpouleClouds[i];
+    while (cloud.nextTickAt <= t && cloud.nextTickAt <= cloud.expiresAt) {
+      const tickAt = cloud.nextTickAt;
+      cloud.nextTickAt += cfg.ampouleTickMs;
+      for (const target of g.players.values()) {
+        if (target.dead || distance({ x: target.x + PLAYER.w / 2, y: target.y + PLAYER.h / 2 }, cloud) > cfg.ampouleRadius) continue;
+        if (g.isEnemy(cloud.source, target)) {
+          g.damage(target, cloud.source, cfg.ampouleTickAmount, 0, 0, tickAt, { cause: 'shockAmpoule', abilityId: 'shockAmpoule', noKnockback: true });
+        } else {
+          heal(g, cloud.source, target, cfg.ampouleTickAmount, 'shockAmpoule');
+        }
+      }
+    }
+    if (t >= cloud.expiresAt) g.dioraAmpouleClouds.splice(i, 1);
   }
-  return { targetId: anchor.id, hostile, hits };
 }
 
 function startPanacea(g, p, target, hostile, t) {

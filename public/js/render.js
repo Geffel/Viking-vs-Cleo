@@ -28,6 +28,7 @@ import {
   SAKURA_TRAINING_CYCLE_MS,
 } from '/js/sakura-weather.js';
 import { corvinCastPose, drawCorvinBolts, drawCorvinPose, drawCorvinSpectralChamber, drawViperStatus, VIPER_FX } from '/js/corvin-render.js';
+import { dioraCloudAtlas, drawDioraCloud } from '/js/diora-cloud.js';
 
 // Filnamnen ar stabila mellan releaser. Versionsparametern hindrar en gammal
 // manifest-/bildkombination fran att leva kvar i webblasar- eller proxycache.
@@ -760,6 +761,7 @@ export class Renderer {
         if (sprite.fx[`tonic${frame}`]) this.dioraScaledSprite(sprite.fx[`tonic${frame}`], 32, 32);
       }
       for (const color of [DIORA_FX.lifeCore, DIORA_FX.gold, DIORA_FX.enemy]) this.dioraFlashSprite(color);
+      dioraCloudAtlas();
     }
   }
 
@@ -863,7 +865,7 @@ export class Renderer {
         if (hasTravel) {
           this.effects.push({ kind: 'diora_projectile', x: fx.sx, y: fx.sy, tx: fx.x, ty: fx.y, born: t, life: travelMs, prefix: 'ampoule', count: 1, w: 72, h: 72 });
         }
-        this.effects.push({ kind: 'diora_sheet', x: fx.x, y: fx.y + 10, born: impactAt, life: 650, prefix: 'ampoule_cloud', count: 3, w: 180, h: 100 });
+        this.effects.push({ kind: 'diora_cloud', x: fx.x, y: fx.y + PLAYER.h / 2, born: impactAt, life: fx.durationMs ?? 10000, r: fx.r ?? 105, essential: true });
         const ampouleColor = fx.hostile ? DIORA_FX.enemy : DIORA_FX.gold;
         this.effects.push({ kind: 'diora_flash', x: fx.x, y: fx.y, born: impactAt, life: 320, r: fx.r ?? 105, color: ampouleColor });
         this.effects.push({ kind: 'ring', x: fx.x, y: fx.y, born: impactAt, life: 620, r0: 9, r1: fx.r ?? 105, color: ampouleColor });
@@ -4992,6 +4994,8 @@ export class Renderer {
       ctx.beginPath();
       ctx.ellipse(e.x, e.y, 36 + k * 45, 13 + k * 13, 0, 0, Math.PI * 2);
       ctx.fill();
+    } else if (e.kind === 'diora_cloud') {
+      drawDioraCloud(ctx, e, t - e.born);
     } else if (e.kind === 'diora_sheet' || e.kind === 'diora_orb' || e.kind === 'diora_projectile') {
       this.drawDioraSheet(ctx, e, k);
     } else if (e.kind === 'kaida_sheet') {

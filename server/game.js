@@ -37,7 +37,7 @@ import { FIGHTER_IMPLEMENTATIONS } from './fighters.js';
 import { driveCombatBot, useBotAbility } from './bot-ai.js';
 import { clamp, overlaps, randInt, round, LONG_RANGE_FRAC, FULL_CHARGE_FRAC } from './combat-utils.js';
 import { updateKaida, parryKaida } from './kaida.js';
-import { updateDiora, updateDioraImpacts, updateDioraLink } from './diora.js';
+import { updateDiora, updateDioraAmpouleClouds, updateDioraImpacts, updateDioraLink } from './diora.js';
 import * as Corvin from './corvin.js';
 import { addContribution, freshContribution, contributionPoints, seasonAt } from './contribution-points.js';
 
@@ -104,6 +104,7 @@ export class Game {
     this.projectiles = []; // kastade vapen: { id, ownerId, team, x, y, vx, vy, born }
     this.iceSpikeWaves = []; // aktiva Ice spikes-vagor; varje spik traffar nar den skjuter upp
     this.dioraPanaceaImpacts = []; // avfyrade klot som delar ut effekt vid visuell traff
+    this.dioraAmpouleClouds = []; // stationara skade/heal-moln fran Shock Ampoule
     this.nextPowerupId = 1;
     this.nextProjectileId = 1;
     this.nextBoltId = 1;
@@ -127,6 +128,7 @@ export class Game {
     this.projectiles = [];
     this.iceSpikeWaves = [];
     this.dioraPanaceaImpacts = [];
+    this.dioraAmpouleClouds = [];
     this.nextPowerupId = 1;
     this.nextProjectileId = 1;
     this.nextPowerupAt = this.now() + POWERUP.firstSpawnMs;
@@ -685,6 +687,7 @@ export class Game {
     }
 
     updateDioraImpacts(this, t);
+    updateDioraAmpouleClouds(this, t);
     this.updateProjectiles(t);
     this.updateIceSpikes(t);
     this.updatePowerups(t);

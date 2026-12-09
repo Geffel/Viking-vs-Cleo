@@ -424,8 +424,14 @@ ABILITIES.kaida = {
 ABILITIES.diora = {
   a1: { id: 'lifeSerum', name: 'Life serum', icon: 'LS', iconImage: '/assets/diora/icons/life_serum.png', cooldown: 7000, desc: 'Heal the linked ally for 50 HP, or heal Diora when no ally is linked.' },
   a2: { id: 'barrierBlend', name: 'Barrier blend', icon: 'BB', iconImage: '/assets/diora/icons/barrier_blend.png', cooldown: 10000, desc: 'Give the linked ally, or Diora, a temporary 30 HP barrier.' },
-  a3: { id: 'battleTonic', name: 'Battle tonic', icon: 'BT', iconImage: '/assets/diora/icons/battle_tonic.png', cooldown: 14000, desc: 'Give the linked ally, or Diora, 10% more speed and damage for 5 seconds. A stored powerup is delivered with the tonic.' },
-  a4: { id: 'shockAmpoule', name: 'Shock ampoule', icon: 'SA', iconImage: '/assets/diora/icons/shock_ampoule.png', cooldown: 12000, desc: 'Pulse around the linked target: damage enemies and protect a friendly anchor.' },
+  a3: { id: 'battleTonic', name: 'Battle tonic', icon: 'BT', iconImage: '/assets/diora/icons/battle_tonic.png', cooldown: 14000, desc: 'Give the linked ally, or Diora, 10% more speed and damage for 20 seconds. A stored powerup is delivered with the tonic.' },
+  a4: {
+    id: 'shockAmpoule', name: 'Shock ampoule', icon: 'SA', iconImage: '/assets/diora/icons/shock_ampoule.png', cooldown: 12000,
+    get desc() {
+      const cfg = ABILITY_TUNING.diora;
+      return `Leave a cloud for ${cfg.ampouleDurationMs / 1000} seconds. Each second, enemies in it take ${cfg.ampouleTickAmount} damage and allies recover ${cfg.ampouleTickAmount} HP.`;
+    },
+  },
   a5: {
     id: 'panacea', name: 'Panacea', icon: 'PA', iconImage: '/assets/diora/icons/panacea.png', cooldown: 60000,
     get desc() {
@@ -701,11 +707,12 @@ export const ABILITY_TUNING = {
     lifeSerumHeal: 50,
     barrierHp: 30,
     barrierMs: 5000,
-    tonicMs: 5000,
+    tonicMs: 20000,
     tonicMul: 1.1,
     ampouleRadius: 105,
-    ampouleDamage: 18,
-    ampouleFriendlyBarrier: 18,
+    ampouleDurationMs: 10000,
+    ampouleTickMs: 1000,
+    ampouleTickAmount: 5,
     panaceaDurationMs: 3000,
     panaceaOrbTimes: [300, 900, 1500, 2100, 2700],
     panaceaOrbTravelMs: 430,

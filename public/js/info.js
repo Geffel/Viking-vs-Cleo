@@ -287,7 +287,7 @@ export function abilityText(id) {
     case 'battleTonic':
       return `Give the linked ally, or Diora, ${Math.round((t.diora.tonicMul - 1) * 100)}% more movement speed and damage for ${sec(t.diora.tonicMs)}. When Battle tonic is ready, Diora can store one collected powerup and deliver it with the tonic. If no ally is available, she uses it herself.`;
     case 'shockAmpoule':
-      return `Release a pulse in a ${reach(t.diora.ampouleRadius)} area around the linked target. It deals ${t.diora.ampouleDamage} damage to enemies and gives a friendly anchor a small barrier.`;
+      return `Leave a cloud for ${sec(t.diora.ampouleDurationMs)} in a ${reach(t.diora.ampouleRadius)} area around the linked target. Each second, enemies in it take ${t.diora.ampouleTickAmount} damage and allies recover ${t.diora.ampouleTickAmount} HP.`;
     case 'panacea':
       return `Stand still and channel ${t.diora.panaceaOrbTimes.length} light orbs over ${sec(t.diora.panaceaDurationMs)}. Each orb heals ${t.diora.panaceaHeal} HP through a green link or deals ${t.diora.panaceaDamage} damage through a red link.`;
     default:

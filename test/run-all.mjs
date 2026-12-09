@@ -56,6 +56,7 @@ const logicTests = [
 // These suites inspect rendering with explicit fixtures, without driving a
 // real-time match. Only these may overlap with other browser suites.
 const renderTests = [
+  ['browser-diora-cloud', 'test/browser-diora-cloud.mjs'],
   ['browser-fonts', 'test/browser-fonts.mjs'],
   ['browser-leaderboard-team-icons', 'test/browser-leaderboard-team-icons.mjs'],
   ['browser-camera', 'test/browser-camera.mjs'],
