@@ -57,6 +57,7 @@ const logicTests = [
 // real-time match. Only these may overlap with other browser suites.
 const renderTests = [
   ['browser-fonts', 'test/browser-fonts.mjs'],
+  ['browser-leaderboard-team-icons', 'test/browser-leaderboard-team-icons.mjs'],
   ['browser-camera', 'test/browser-camera.mjs'],
   ['browser-sakura-weather', 'test/browser-sakura-weather.mjs'],
   ['browser-powerup-render', 'test/browser-powerup-render.mjs'],
