@@ -14,6 +14,7 @@
     "manager:desktop": "npm --prefix apps/server-manager start",
     "manager:build": "npm --prefix apps/server-manager run build",
     "test:manager-desktop": "node test/server-manager-desktop.mjs",
+    "test:resources": "node test/resource-monitor.mjs",
     "check:runtime": "node tools/check-runtime.mjs",
     "prestart": "npm run check:runtime",
     "start": "node server/index.js",

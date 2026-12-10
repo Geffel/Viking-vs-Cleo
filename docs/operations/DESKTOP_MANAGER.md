@@ -28,7 +28,7 @@ Stäng den gamla panelen kontrollerat innan du växlar mellan konsol och GUI.
 ## Funktioner
 
 - **Översikt:** start, kontrollerat stopp, omstart, serverport, drifttid,
-  installerad version, datakatalog och senaste händelser.
+  installerad version, CPU, RAM, nätverk, datakatalog och senaste händelser.
 - **Uppdateringar:** kontrollera och installera publicerade stabila GitHub
   Releases. Bevakning och automatisk installation kan ändras för sessionen.
 - **Prestanda:** öppna en separat prestandaserver med testdata eller kör
@@ -40,6 +40,18 @@ När fönstret stängs sparas och stoppas de servrar som programmet äger.
 Vid en pågående operation hålls fönstret öppet; stäng det igen när arbetet är
 klart. Ett sparfel hindrar automatisk avslutning. Programmet tvångsavslutar
 inte spelservern. Ett avbrutet uppdateringsförlopp visas med återställningsläge.
+
+Resursmätarna gäller spelserverns process. CPU visas som andel av datorns totala
+logiska CPU-kapacitet, RAM som resident processminne i MB och nätverk som
+inkommande/utgående kB/s för serverns HTTP- och WebSocket-anslutningar, inklusive
+protokolldata men utan TCP/IP-huvuden. Andra programs trafik ingår inte.
+Mätvärden hämtas via den privata processkanalen ungefär varannan sekund.
+När managerfönstret minimeras eller döljs stoppas hämtningen och servern gör inga
+CPU-, RAM- eller nätverksavläsningar. Endast en lätt lista över anslutna sockets
+behålls. Fokus påverkar inte mätningen: den fortsätter med spelet aktivt bredvid.
+När fönstret återställs tas en ny basmätning; RAM visas direkt och CPU/nätverk
+efter nästa mätning. Vila räknas därför inte in i hastigheterna.
+Äldre serverversioner utan mätstöd visas med ett tydligt meddelande.
 
 Port, datakatalog, repository och nattlig omstart läses från serverns
 `manager.config.json`. `VVC_DATA_DIR` har företräde. För privata GitHub-repon
@@ -76,7 +88,7 @@ npm run manager:build
 Bygget använder Node-runtime från `.runtime/node-v24.22.2-win-x64/`. Den ska
 finnas före paketeringen, och versionen ska matcha spelets runtime. Resultat:
 
-- `tmp/server-manager-dist/VVC-Server-Manager-0.1.1-Setup.exe`.
+- `tmp/server-manager-dist/VVC-Server-Manager-0.1.2-Setup.exe`.
 - `tmp/server-manager-dist/win-unpacked/VVC Server Manager.exe`, för lokal
   verifiering. Hela `win-unpacked`-mappen behövs om den varianten flyttas.
 
@@ -93,12 +105,14 @@ Avinstallation av managern raderar inte serverkatalogen eller spelardata.
 
 ```powershell
 npm run test:manager
+npm run test:resources
 npm run test:manager-desktop
 ```
 
 Desktoptestet använder Playwright mot ett riktigt Electron-fönster och en
 egen temporär serverinstallation. Det provar katalogval, start/omstart/stopp,
-releaseinställningar, loggfilter, renderer-isolering och slutsparning vid
+releaseinställningar, loggfilter, renderer-isolering, resursvärden, fortsatt
+mätning utan fokus, paus vid minimering/döljning, nya basvärden vid återställning och slutsparning vid
 fönsterstängning. Testet öppnar ett tillfälligt fönster och stänger det när det
 är klart. Produktionsdata används inte.
 

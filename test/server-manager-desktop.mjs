@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import net from 'node:net';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const scratch = await mkdtemp(path.join(os.tmpdir(), 'vvc-desktop-test-'));
@@ -26,21 +26,41 @@ await put('server/index.js', `
   import http from 'node:http';
   import path from 'node:path';
   import { mkdir, appendFile } from 'node:fs/promises';
+  import { appendFileSync } from 'node:fs';
+  import { ResourceMonitor } from ${JSON.stringify(pathToFileURL(path.join(root, 'server/resource-monitor.js')).href)};
   const data = process.env.VVC_DATA_DIR;
   await mkdir(data, {recursive:true});
   const server = http.createServer((req,res) => res.end('Test arena'));
-  server.listen(Number(process.env.PORT), '127.0.0.1', () => process.send({type:'vvc:ready',protocol:1,pid:process.pid,port:server.address().port}));
+  const monitor = new ResourceMonitor(server);
+  server.listen(Number(process.env.PORT), '127.0.0.1', () => process.send({type:'vvc:ready',protocol:1,resources:1,pid:process.pid,port:server.address().port}));
   async function stop() {
     await appendFile(path.join(data, 'stops.txt'), 'saved\\n');
     server.close(() => process.connected ? process.send({type:'vvc:stopped',ok:true}, () => process.exit(0)) : process.exit(0));
   }
-  process.on('message', (message) => { if (message.type === 'vvc:shutdown') void stop(); });
+  process.on('message', (message) => {
+    if (message.type === 'vvc:shutdown') void stop();
+    if (message.type === 'vvc:metrics-pause') monitor.pause();
+    if (message.type === 'vvc:metrics') {
+      appendFileSync(path.join(data, 'samples.txt'), String(message.reset) + '\\n');
+      process.send({type:'vvc:metrics',id:message.id,...monitor.sample(message.reset)});
+    }
+  });
   process.on('disconnect', stop);
 `);
 
 let application;
 async function capture(name) {
   await (await application.firstWindow()).screenshot({ path: path.join(output, name) });
+}
+async function waitResources(predicate) {
+  const page = await application.firstWindow();
+  const deadline = Date.now() + 10000;
+  while (Date.now() < deadline) {
+    const r = (await page.evaluate(() => window.manager.invoke('snapshot'))).state?.resources;
+    if (r && predicate(r)) return r;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error('Timed out waiting for resource state');
 }
 try {
   const packaged = process.env.VVC_DESKTOP_EXE;
@@ -71,6 +91,40 @@ try {
   await page.locator('[data-command="start"]').click();
   await page.waitForFunction(() => document.querySelector('#server-status').textContent === 'Servern är igång');
   await page.waitForSelector('[data-command="restart"]:not([disabled])');
+  await waitResources((r) => r.status === 'live' && Number.isFinite(r.cpuPercent));
+  assert.match(await page.locator('#metric-cpu').textContent(), /%/);
+  assert.match(await page.locator('#metric-memory').textContent(), /MB/);
+  assert.match(await page.locator('#metric-network').textContent(), /↓.*↑/);
+  // Another focused window must not pause a visible manager.
+  const beforeBlur = (await page.evaluate(() => window.manager.invoke('snapshot'))).state.resources.sampledAt;
+  await application.evaluate(async ({ BrowserWindow }) => {
+    const other = new BrowserWindow({ width: 300, height: 200, show: false });
+    await other.loadURL('about:blank');
+    other.show();
+    other.focus();
+  });
+  await waitResources((r) => r.sampledAt > beforeBlur);
+  assert.equal(await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL() === 'vvc://manager/index.html').isFocused()), false);
+  await application.evaluate(({ BrowserWindow }) => {
+    for (const w of BrowserWindow.getAllWindows()) if (w.webContents.getURL() !== 'vvc://manager/index.html') w.destroy();
+  });
+  // Both minimize and hide stop requests, while the owned game server stays up.
+  for (const mode of ['minimize', 'hide']) {
+    await application.evaluate(({ BrowserWindow }, method) => { BrowserWindow.getAllWindows()[0][method](); }, mode);
+    await waitResources((r) => r.status === 'paused');
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const samples = await readFile(path.join(data, 'samples.txt'), 'utf8');
+    await new Promise((resolve) => setTimeout(resolve, 2300));
+    assert.equal(await readFile(path.join(data, 'samples.txt'), 'utf8'), samples, `${mode} pauses server sampling`);
+    assert.equal((await fetch(`http://127.0.0.1:${port}/`)).status, 200);
+    await application.evaluate(({ BrowserWindow }, method) => {
+      const manager = BrowserWindow.getAllWindows()[0];
+      if (method === 'minimize') manager.restore(); else manager.show();
+    }, mode);
+    await waitResources((r) => r.status === 'live' && r.cpuPercent === null && r.memoryBytes > 0);
+    assert.equal((await readFile(path.join(data, 'samples.txt'), 'utf8')).trim().split('\n').at(-1), 'true', 'resume resets the baseline');
+    await waitResources((r) => Number.isFinite(r.cpuPercent));
+  }
   await capture(packaged ? 'packaged-running.png' : 'running.png');
   assert.equal((await fetch(`http://127.0.0.1:${port}/`)).status, 200);
   await page.locator('[data-command="restart"]').click();
@@ -78,6 +132,8 @@ try {
   assert.equal(await readFile(path.join(data, 'stops.txt'), 'utf8'), 'saved\n');
   await page.locator('[data-command="stop"]').click();
   await page.waitForSelector('[data-command="start"]:not([disabled])');
+  assert.equal(await page.locator('#metric-cpu').textContent(), '—');
+  assert.equal((await page.evaluate(() => window.manager.invoke('snapshot'))).state.resources.status, 'stopped');
   assert.equal(await readFile(path.join(data, 'stops.txt'), 'utf8'), 'saved\nsaved\n');
   await page.locator('[data-page="releases"]').click();
   await page.locator('#auto-toggle').check();
@@ -103,7 +159,7 @@ try {
   assert.equal(await readFile(path.join(data, 'stops.txt'), 'utf8'), 'saved\nsaved\nsaved\n', 'closing the desktop app gracefully saves its server');
   await assert.rejects(readFile(path.join(installation, '.server-manager/manager.lock')), { code: 'ENOENT' });
   assert.deepEqual(failures, []);
-  console.log(`DESKTOP MANAGER OK (${packaged ? 'packaged EXE' : 'development'}): folder selection, isolated renderer, start/restart/stop, release controls, log filter, graceful window close and lock release.`);
+  console.log(`DESKTOP MANAGER OK (${packaged ? 'packaged EXE' : 'development'}): resource values, unfocused sampling, minimize/hide pause, resume baseline, folder selection, isolated renderer, start/restart/stop, release controls, log filter, graceful window close and lock release.`);
 } catch (error) {
   console.error('Desktop test failed:', error);
   if (application) {

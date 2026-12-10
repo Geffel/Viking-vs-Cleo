@@ -70,6 +70,7 @@ function log(message) {
   logging = logging.then(() => appendFile(path.join(home, 'manager.log'), `${line}\n`)).catch((error) => console.error(`Loggfel: ${error.message}`));
 }
 const server = new ManagedServer({ root, dataDir, port: config.port, log });
+server.on('resources', (resources) => send('resources', { resources }));
 let performanceServer = null;
 const updater = new Updater({ root, dataDir, server, repository: config.repository, log });
 if (config.branch) log('Inställningen branch används inte längre. Panelen bevakar publicerade stabila GitHub Releases.');
@@ -98,6 +99,7 @@ async function snapshot() {
     running: server.running, ready: Boolean(server.ready), pid: server.running ? server.child.pid : null,
     startedAt: server.running ? startedAt : null, busy, operation, watch, autoUpdate,
     nightlyRestart: config.nightlyRestart, release, lastError,
+    resources: server.resources,
     performance: { running: Boolean(performanceServer?.running), port: performanceServer?.ready?.port ?? null },
     pending: pending ? { phase: pending.phase, backup: pending.backup } : null,
     dependenciesReady: await exists(path.join(root, 'node_modules/express/package.json')) && await exists(path.join(root, 'node_modules/ws/package.json')),
@@ -319,6 +321,10 @@ await exclusive(async () => {
 });
 if (ipcMode) {
   process.on('message', (message) => {
+    if (message?.type === 'metrics-visibility' && typeof message.visible === 'boolean') {
+      server.setMonitoringVisible(message.visible);
+      return;
+    }
     if (message?.type !== 'command' || typeof message.id !== 'string' || typeof message.command !== 'string' || message.command.length > 100) return;
     void exclusive(() => command(message.command), message.id, message.command);
   });

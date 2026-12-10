@@ -41,6 +41,12 @@ function current() {
 }
 function publish() { push('snapshot', { snapshot: current() }); }
 
+function syncMetricsVisibility() {
+  if (worker?.connected) worker.send({ type: 'metrics-visibility',
+    visible: Boolean(window && !window.isDestroyed() && window.isVisible() && !window.isMinimized()),
+  }, () => {});
+}
+
 async function savePreferences() {
   const file = path.join(app.getPath('userData'), 'preferences.json');
   await fs.mkdir(path.dirname(file), { recursive: true });
@@ -93,12 +99,16 @@ async function connect(selected) {
       child.stderr.on('data', (chunk) => { output = (output + chunk.toString()).slice(-8000); log(chunk.toString().trim()); });
       child.on('message', (message) => {
         if (worker !== child) return;
+        if (message.type === 'resources') {
+          if (state) state.resources = message.resources;
+          push('resources', { resources: message.resources });
+        }
         if (message.type === 'log') log(message.message);
         if (message.type === 'state' || message.type === 'ready') {
           state = message.state;
           publish();
         }
-        if (message.type === 'ready') { ready = true; resolve(); }
+        if (message.type === 'ready') { ready = true; syncMetricsVisibility(); resolve(); }
         if (message.type === 'result') {
           const pending = requests.get(message.id);
           requests.delete(message.id);
@@ -191,6 +201,7 @@ async function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), nodeIntegration: false, contextIsolation: true, sandbox: true, webviewTag: false },
   });
   window.setMenu(null);
+  for (const event of ['show', 'hide', 'minimize', 'restore']) window.on(event, syncMetricsVisibility);
   window.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   window.webContents.session.setPermissionCheckHandler(() => false);
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));

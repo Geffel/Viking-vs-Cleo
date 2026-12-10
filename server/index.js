@@ -30,6 +30,7 @@ import {
   sanitizeProfileStats as cleanProfileStats,
 } from './profile-statistics.js';
 import { TickMetrics } from './tick-metrics.js';
+import { ResourceMonitor } from './resource-monitor.js';
 import { visibleAchievements, achievementUnlockStats, publicAchievements } from '../shared/achievements.js';
 import {
   TICK_MS,
@@ -104,6 +105,7 @@ app.get('/api/performance-test', (_req, res) => {
 });
 
 const server = http.createServer(app);
+const resourceMonitor = process.send ? new ResourceMonitor(server) : null;
 const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES });
 const leaderboardWss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES });
 
@@ -2346,7 +2348,7 @@ server.listen(PORT, process.env.VVC_HOST || '0.0.0.0', () => {
   console.log(`  On this computer:  http://localhost:${port}`);
   for (const url of lanUrls(port)) console.log(`  On the network:    ${url}`);
   console.log('');
-  if (process.send) process.send({ type: 'vvc:ready', protocol: 1, port, pid: process.pid });
+  if (process.send) process.send({ type: 'vvc:ready', protocol: 1, resources: 1, port, pid: process.pid });
 });
 
 async function requestShutdown() {
@@ -2363,6 +2365,10 @@ process.on('SIGTERM', requestShutdown);
 // IPC works on Windows too, where child.kill() would bypass the save handlers.
 process.on('message', (message) => {
   if (message?.type === 'vvc:shutdown') void requestShutdown();
+  else if (message?.type === 'vvc:metrics-pause') resourceMonitor?.pause();
+  else if (message?.type === 'vvc:metrics' && typeof message.id === 'string' && resourceMonitor && process.connected) {
+    process.send({ type: 'vvc:metrics', id: message.id, ...resourceMonitor.sample(message.reset === true) }, () => {});
+  }
   else if (message?.type === 'vvc:announcement' && typeof message.text === 'string') broadcastMaintenanceNotice(message.text);
 });
 if (process.send) process.on('disconnect', requestShutdown);

@@ -20,6 +20,23 @@ function uptime(start) {
   return `${String(Math.floor(seconds / 3600)).padStart(2, '0')}:${String(Math.floor(seconds / 60) % 60).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 }
 function notice(message) { text('#notice-copy', message); visible('#notice', Boolean(message)); }
+function renderResources() {
+  const resources = model.state?.resources;
+  const number = (value) => Number.isFinite(value) ? value.toLocaleString('sv-SE', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) : null;
+  text('#metric-cpu', number(resources?.cpuPercent) === null ? '—' : `${number(resources.cpuPercent)} %`);
+  text('#metric-memory', number(resources?.memoryBytes) === null ? '—' : `${number(resources.memoryBytes / 1000000)} MB`);
+  text('#metric-network', number(resources?.receivedBytesPerSecond) === null ? '—'
+    : `↓ ${number(resources.receivedBytesPerSecond / 1000)} · ↑ ${number(resources.sentBytesPerSecond / 1000)}`);
+  const messages = {
+    stopped: 'Starta servern för att se resursanvändning.',
+    paused: 'Mätningen vilar medan fönstret är minimerat eller dolt.',
+    sampling: 'Samlar färska mätvärden…',
+    live: resources?.cpuPercent === null ? 'RAM visas nu. CPU och nätverk visas efter nästa mätning.' : 'Spelserverns användning · Uppdateras varannan sekund när fönstret visas.',
+    unsupported: 'Den här serverversionen saknar resursmätning. Uppdatera spelservern för att visa värden.',
+    unavailable: 'Mätvärden kunde inte hämtas. Dölj och visa fönstret igen för ett nytt försök.',
+  };
+  text('#resource-status', messages[resources?.status] || messages.stopped);
+}
 function navigate(next) {
   if (!pageCopy[next]) return;
   page = next;
@@ -70,6 +87,7 @@ function render() {
   text('#metric-uptime', uptime(s?.startedAt));
   text('#metric-version', s?.release.current || 'Ej versionsmärkt');
   text('#metric-release-note', s?.release.current?.startsWith('Git ') ? 'Git-installation' : 'GitHub Releases');
+  renderResources();
   text('#data-path', s?.dataDir || 'Ingen server vald');
   $('#data-path').title = s?.dataDir || '';
   text('#overview-release', s?.release.error ? 'Kontrollen misslyckades. Se Uppdateringar för detaljer.'
@@ -180,6 +198,10 @@ $('#restart-time').addEventListener('input', () => render());
 $('#log-filter').addEventListener('input', renderLogs);
 $('#autoscroll').addEventListener('change', renderLogs);
 window.manager.subscribe((event) => {
+  if (event.type === 'resources') {
+    if (model.state) model.state.resources = event.resources;
+    renderResources();
+  }
   if (event.type === 'snapshot') {
     if (event.snapshot.state?.lastError && event.snapshot.state.lastError !== model.state?.lastError) notice(event.snapshot.state.lastError);
     model = event.snapshot;

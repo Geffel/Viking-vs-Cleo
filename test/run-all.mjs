@@ -5,6 +5,7 @@ import { startSharedTestBrowser } from './test-browser.mjs';
 const node = process.execPath;
 const logicTests = [
   ['server-manager', 'test/server-manager.mjs'],
+  ['resource-monitor', 'test/resource-monitor.mjs'],
   ['fighter-behavior', 'test/fighter-behavior.mjs'],
   ['fighter-modules', 'test/fighter-modules.mjs'],
   ['kaida', 'test/kaida.mjs'],

@@ -1,6 +1,6 @@
 {
   "name": "vvc-server-manager",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Windows-panel för Viking vs Cleo-servrar",
   "author": "Viking vs Cleo",

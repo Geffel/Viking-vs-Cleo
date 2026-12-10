@@ -778,6 +778,14 @@ code {
   color:#5e7493
 }
 
+.resource-metrics strong {
+  font-size:22px
+}
+
+#metric-network {
+  font-size:19px
+}
+
 .main-footer {
   display:flex;
   justify-content:space-between;

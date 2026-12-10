@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import net from 'node:net';
+import { randomUUID } from 'node:crypto';
 
 export async function assertPortAvailable(port, host = '0.0.0.0') {
   if (!port) return;
@@ -18,9 +19,64 @@ export class ManagedServer extends EventEmitter {
     this.child = null;
     this.stopping = false;
     this.ready = null;
+    this.monitoringVisible = false;
+    this.resources = { status: 'stopped' };
   }
 
   get running() { return !!this.child?.pid && this.child.exitCode === null && this.child.signalCode === null; }
+
+  setResources(value) {
+    this.resources = value;
+    this.emit('resources', value);
+  }
+
+  setMonitoringVisible(visible) {
+    if (this.monitoringVisible === visible) return;
+    this.monitoringVisible = visible;
+    this.refreshMonitoring();
+  }
+
+  refreshMonitoring() {
+    clearTimeout(this.metricsTimer);
+    this.metricsRequest = null;
+    if (!this.running || !this.ready || this.stopping) return this.setResources({ status: 'stopped' });
+    if (!this.monitoringVisible) {
+      if (this.child.connected) this.child.send({ type: 'vvc:metrics-pause' }, () => {});
+      return this.setResources({ status: 'paused' });
+    }
+    if (this.ready.resources !== 1) return this.setResources({ status: 'unsupported' });
+    this.setResources({ status: 'sampling' });
+    this.requestMetrics(true);
+  }
+
+  requestMetrics(reset = false) {
+    if (!this.monitoringVisible || !this.running || !this.ready || this.stopping) return;
+    const id = randomUUID();
+    this.metricsRequest = id;
+    const fail = () => {
+      if (this.metricsRequest !== id) return;
+      clearTimeout(this.metricsTimer);
+      this.metricsRequest = null;
+      this.setResources({ status: 'unavailable' });
+    };
+    this.metricsTimer = setTimeout(fail, 4000);
+    if (!this.child.connected) return fail();
+    this.child.send({ type: 'vvc:metrics', id, reset }, (error) => { if (error) fail(); });
+  }
+
+  receiveMetrics(message) {
+    if (message?.type !== 'vvc:metrics' || !this.metricsRequest || message.id !== this.metricsRequest) return;
+    clearTimeout(this.metricsTimer);
+    this.metricsRequest = null;
+    const fields = ['cpuPercent', 'memoryBytes', 'receivedBytesPerSecond', 'sentBytesPerSecond', 'sampledAt'];
+    if (!fields.every((key) => (message[key] === null && !['memoryBytes', 'sampledAt'].includes(key))
+      || (Number.isFinite(message[key]) && message[key] >= 0))) {
+      this.setResources({ status: 'unavailable' });
+      return;
+    }
+    this.setResources({ status: 'live', ...Object.fromEntries(fields.map((key) => [key, message[key]])) });
+    this.metricsTimer = setTimeout(() => this.requestMetrics(), 2000);
+  }
 
   async start({ performance = false } = {}) {
     if (this.running) throw new Error('Serverprocessen kör redan.');
@@ -42,12 +98,14 @@ export class ManagedServer extends EventEmitter {
     }
     child.on('message', (message) => {
       if (message?.type === 'vvc:stopped' && message.ok === true) this.stoppedCleanly = true;
+      this.receiveMetrics(message);
     });
     // Install this before waiting for readiness, including on spawn errors.
     this.closed = new Promise((resolve) => {
       child.once('error', (error) => { this.spawnError = error; });
       child.once('close', (code, signal) => {
         this.ready = null;
+        this.refreshMonitoring();
         this.lastExit = { code, signal, clean: this.stoppedCleanly };
         resolve(this.lastExit);
         this.emit('exit', { code, signal, expected: this.stopping });
@@ -73,12 +131,14 @@ export class ManagedServer extends EventEmitter {
     const response = await fetch(`http://127.0.0.1:${info.port}/`, { signal: AbortSignal.timeout(this.timeoutMs) });
     await response.arrayBuffer();
     if (!response.ok || !this.running) throw new Error(`Serverns startkontroll misslyckades (HTTP ${response.status}).`);
+    this.refreshMonitoring();
     return info;
   }
 
   async stop() {
     if (!this.running) return;
     this.stopping = true;
+    this.refreshMonitoring();
     if (!this.child.connected) throw new Error('Processkanalen saknas. Ingen tvångsavslutning eller patchning utförs.');
     await new Promise((resolve, reject) => this.child.send({ type: 'vvc:shutdown' }, (error) => error ? reject(error) : resolve()));
     let timer;
