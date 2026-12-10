@@ -72,8 +72,10 @@ try {
     const target = layout.platforms.find(p => p.id === id);
     await page.waitForTimeout(120);
     const key = direction > 0 ? 'ArrowRight' : 'ArrowLeft';
-    if (direction) await page.keyboard.down(key);
     await page.keyboard.press('Space');
+    await page.waitForFunction(y => window.vvc.net.self()?.y + 44 <= y,
+      target.y);
+    if (direction) await page.keyboard.down(key);
     await page.waitForFunction(y => {
       const p = window.vvc.net.self();
       return p?.g && Math.abs(p.y + 44 - y) < 1;
@@ -86,8 +88,8 @@ try {
   for (const side of ['west', 'east']) {
     const direction = side === 'west' ? 1 : -1;
     const mirror = x => side === 'west' ? x : layout.world.w - x;
-    await walkTo(mirror(640), 900);
-    await jumpTo(`${side}-low`);
+    await walkTo(mirror(425), 900);
+    await jumpTo(`${side}-low`, direction);
     await walkTo(mirror(790), 760);
     await jumpTo(`house-${side}-high`, direction);
     await walkTo(mirror(1100), 630);
@@ -96,10 +98,10 @@ try {
       await page.waitForFunction(initialX => window.vvc.renderer.camera?.x > initialX + 150, initial.camera.x);
       await page.screenshot({ path: `${output}/playing-roof.png` });
     }
-    await walkTo(mirror(1380), 575);
-    await jumpTo(`roof-${side}-upper`);
+    await walkTo(mirror(1225), 575);
+    await jumpTo(`roof-${side}-upper`, direction);
     await page.screenshot({ path: `${output}/playing-${side}-upper.png` });
-    await walkTo(mirror(1475), 420);
+    await walkTo(mirror(1445), 420);
     await jumpTo('fortress-summit', direction);
     await page.screenshot({ path: `${output}/playing-${side}-summit.png` });
     if (side === 'west') {

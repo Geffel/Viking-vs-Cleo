@@ -50,28 +50,42 @@ try {
     });
     const layout = mapLayoutFor(map.id);
     const [first, second] = layout.platforms.filter(p => !p.ground);
-    const startX = Math.max(first.x + 45, Math.min(second.x + 35, first.x + first.w - PLAYER.w - 25));
-    await page.keyboard.down('ArrowRight');
-    await page.waitForFunction(x => window.vvc.net.self()?.x >= x, startX);
-    await page.keyboard.up('ArrowRight');
-    await page.waitForFunction(() => Math.abs(window.vvc.net.self()?.vx ?? 1) < 0.1);
     const initialCamera = await page.evaluate(() => window.vvc.renderer.camera.x);
-    await page.keyboard.press('Space');
-    await page.waitForFunction(y => {
-      const p = window.vvc.net.self();
-      return p?.g && Math.abs(p.y + 44 - y) < 1;
-    }, first.y);
-    await page.waitForTimeout(120);
-    const jumpStart = await page.evaluate(() => window.vvc.net.self());
-    const needsRight = jumpStart.x + PLAYER.w <= second.x;
-    if (needsRight) await page.keyboard.down('ArrowRight');
-    await page.keyboard.press('Space');
-    await page.waitForFunction(y => {
-      const p = window.vvc.net.self();
-      return p?.g && Math.abs(p.y + 44 - y) < 1;
-    }, second.y);
-    await page.keyboard.up('ArrowRight');
-    await page.waitForFunction(() => Math.abs(window.vvc.net.self()?.vx ?? 1) < 0.1);
+    async function walkTo(center) {
+      const current = await page.evaluate(() => window.vvc.net.self().x + 15);
+      const direction = Math.sign(center - current);
+      if (Math.abs(center - current) > 8) {
+        const key = direction > 0 ? 'ArrowRight' : 'ArrowLeft';
+        await page.keyboard.down(key);
+        await page.waitForFunction(({ stop, direction }) => {
+          const x = window.vvc.net.self().x + 15;
+          return direction > 0 ? x >= stop : x <= stop;
+        }, { stop: center - direction * Math.min(24, Math.abs(center - current) / 2), direction });
+        await page.keyboard.up(key);
+        await page.waitForFunction(() => Math.abs(window.vvc.net.self()?.vx ?? 1) < 0.1);
+      }
+    }
+    async function jumpTo(target) {
+      await page.waitForTimeout(120);
+      // Take off beside the platform and clear its solid underside before
+      // moving across the edge. All actions go through real keyboard input.
+      await page.keyboard.press('Space');
+      await page.waitForFunction(y => window.vvc.net.self()?.y + 44 <= y, target.y);
+      await page.keyboard.down('ArrowRight');
+      await page.waitForFunction(y => {
+        const p = window.vvc.net.self();
+        return p?.g && Math.abs(p.y + 44 - y) < 1;
+      }, target.y);
+      await page.keyboard.up('ArrowRight');
+      await page.waitForFunction(() => Math.abs(window.vvc.net.self()?.vx ?? 1) < 0.1);
+      const p = await page.evaluate(() => window.vvc.net.self());
+      assert.ok(p.x >= target.x && p.x + PLAYER.w <= target.x + target.w,
+        `${map.id}: the whole fighter lands on ${target.id}`);
+    }
+    await walkTo(first.x - 35);
+    await jumpTo(first);
+    await walkTo(Math.max(first.x + 35, Math.min(second.x - 35, first.x + first.w - 35)));
+    await jumpTo(second);
     await page.screenshot({ path: `${output}/${map.id}-playing-west.png` });
     // Drop to the ground, then cross the full width using real keyboard input.
     for (let i = 0; i < 3; i++) {

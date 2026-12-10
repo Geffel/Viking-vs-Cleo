@@ -70,16 +70,19 @@ for (const side of ['west', 'east']) {
   const mirror = x => side === 'west' ? x : layout.world.w - x;
   stand(ground, layout.spawns[side === 'west' ? 'cleo' : 'viking'][0].x);
   const route = [
-    [ground, low, 640, 640], [low, high, 790, 920],
-    [high, roof, 1100, 1260], [roof, upper, 1380, 1380],
-    [upper, summit, 1475, 1550],
+    [ground, low, 425, 540], [low, high, 790, 920],
+    [high, roof, 1100, 1260], [roof, upper, 1225, 1340],
+    [upper, summit, 1445, 1550],
   ];
   for (const [from, target, takeoff, landing] of route) {
     walkOn(from, mirror(takeoff));
     game.action(player, 'jump');
     let landed = false;
+    let cleared = false;
     for (let frame = 0; frame < 100; frame++) {
-      moveToward(mirror(landing));
+      // Rise beside the solid underside before moving over the deck.
+      cleared ||= player.y + PLAYER.h <= target.y;
+      if (cleared) moveToward(mirror(landing));
       tick();
       if (onSurface(player, target)) {
         landed = true;

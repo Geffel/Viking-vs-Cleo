@@ -93,17 +93,18 @@
   "powerupRule": "Sex möjliga slumpplatser, inte sex garanterade samtidiga föremål. Inga punkter på tornen eller vid lagspawns. Marktorget och portgången har var sin central punkt; befintliga typer och timers behålls.",
   "routes": {
     "west": [
-      { "from": "ground", "takeoffCenterX": 520, "to": "west-garden", "landingCenterX": 520 },
-      { "from": "west-garden", "takeoffCenterX": 640, "to": "aqueduct", "landingCenterX": 800 },
-      { "from": "aqueduct", "takeoffCenterX": 1080, "to": "city-gate", "landingCenterX": 1200 }
+      { "from": "ground", "takeoffCenterX": 325, "to": "west-garden", "landingCenterX": 430 },
+      { "from": "west-garden", "takeoffCenterX": 650, "to": "aqueduct", "landingCenterX": 800 },
+      { "from": "aqueduct", "takeoffCenterX": 1065, "to": "city-gate", "landingCenterX": 1200 }
     ],
     "east": [
-      { "from": "ground", "takeoffCenterX": 2680, "to": "east-garden", "landingCenterX": 2680 },
-      { "from": "east-garden", "takeoffCenterX": 2560, "to": "market-roof", "landingCenterX": 2400 },
-      { "from": "market-roof", "takeoffCenterX": 2120, "to": "city-gate", "landingCenterX": 2000 }
+      { "from": "ground", "takeoffCenterX": 2875, "to": "east-garden", "landingCenterX": 2770 },
+      { "from": "east-garden", "takeoffCenterX": 2550, "to": "market-roof", "landingCenterX": 2400 },
+      { "from": "market-roof", "takeoffCenterX": 2135, "to": "city-gate", "landingCenterX": 2000 }
     ]
   },
   "routeRules": [
+    "Vid solida undersidor sker upphoppen bredvid kanten. Flytta in över målytan först när fötterna har nått ovanför den; startpunkterna ovan följer denna väg.",
     "Markvägen löper oavbrutet mellan båda entréerna och genom torget.",
     "Båda uppgångarna kräver tre normala hopp: 140, 140 och 150 i höjd. Inga rörelseförmågor behövs.",
     "De tre angränsande byggdelarna vid y=470 bildar en sammanhängande 1000 bred portgång, x=1100–2100. De använder en gemensam city-gate-kollision så att nedsläpp fungerar vid skarvarna. Kapporna måste mötas utan glapp eller dubbla visuella kanter.",

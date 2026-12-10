@@ -60,8 +60,11 @@ for(const side of ['west','east']) {
     const from=surface(step.from), to=surface(step.to);
     walk(from,step.takeoffCenterX); game.action(player,'jump');
     let landed=false;
+    let cleared=false;
     for(let frame=0;frame<100;frame++) {
-      aim(step.landingCenterX); tick();
+      cleared ||= player.y+PLAYER.h<=to.y;
+      if(cleared) aim(step.landingCenterX);
+      tick();
       if(on(to)) { landed=true; break; }
       if(player.onGround) break;
     }

@@ -1,6 +1,7 @@
 import { ABILITIES, ABILITY_TUNING, COMBO, MELEE, PERFORMANCE_TEST, PLAYER, platformSurfaceY } from '../shared/constants.js';
 import * as Corvin from './corvin.js';
 import { iceSpikeGroundCount } from './viking.js';
+import { flightDirection, routeStep, steerTo } from './platform-navigation.js';
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -8,7 +9,6 @@ const shielded = (p, t) => p.dioraShieldUntil > t && p.dioraShieldHp > 0;
 const critical = p => p.hp <= PLAYER.maxHp * 0.3;
 const stop = p => { p.input.left = p.input.right = false; };
 const move = (p, direction) => { p.input.left = direction < 0; p.input.right = direction > 0; };
-const routes = new WeakMap();
 const navigation = new WeakMap();
 const skirmishes = new WeakMap();
 const skirmishStyles = {
@@ -218,68 +218,33 @@ function safeTravel(g, p, direction, length) {
     && platformSurfaceY(pl, x + PLAYER.w / 2) < feet + 220);
 }
 
-// Cache platform routes per layout; no path search for every bot on every tick.
-function platformRoute(g, start, end) {
-  let cache = routes.get(g.layout);
-  if (!cache) { cache = new Map(); routes.set(g.layout, cache); }
-  const platforms = g.layout.platforms;
-  const key = `${platforms.indexOf(start)}:${platforms.indexOf(end)}`;
-  if (cache.has(key)) return cache.get(key);
-  const queue = [[start]], visited = new Set([start]);
-  for (let i = 0; i < queue.length; i++) {
-    const path = queue[i], from = path.at(-1);
-    if (from === end) { cache.set(key, path[1] ?? end); return path[1] ?? end; }
-    for (const to of platforms) {
-      if (visited.has(to)) continue;
-      const x = clamp(to.x + to.w / 2 - PLAYER.w / 2, from.x + 12, from.x + from.w - PLAYER.w - 12);
-      const tx = clamp(x, to.x + 12, to.x + to.w - PLAYER.w - 12);
-      const dy = platformSurfaceY(to, tx + PLAYER.w / 2) - platformSurfaceY(from, x + PLAYER.w / 2);
-      const discriminant = PLAYER.jumpVel ** 2 + 2 * PLAYER.gravity * dy;
-      if (discriminant < 25) continue;
-      const ticks = (-PLAYER.jumpVel + Math.sqrt(discriminant)) / PLAYER.gravity;
-      if (Math.abs(tx - x) > ticks * PLAYER.maxSpeed - 40) continue;
-      visited.add(to); queue.push([...path, to]);
-    }
-  }
-  cache.set(key, null);
-  return null;
-}
-
 function navigate(g, p, goal, desiredDistance, t) {
   if (!goal) { stop(p); return; }
   const flight = navigation.get(p);
   if (flight && flight.life === p.life && !p.onGround) {
     // Keep aiming for the stepping stone during the whole jump, rather than
     // reverting to the final target and flying past an intermediate ledge.
-    const dx = flight.x - p.x;
-    const braking = p.vx ** 2 / (2 * PLAYER.airAccel * PLAYER.reverseAccelMul);
-    const dir = Math.abs(dx) < 8 || Math.sign(dx) === Math.sign(p.vx) && Math.abs(dx) < braking + 8
-      ? Math.abs(p.vx) > 0.4 ? -Math.sign(p.vx) : 0 : Math.sign(dx);
-    move(p, dir);
+    move(p, flightDirection(p, flight));
     return;
   }
   navigation.delete(p);
-  let dx = goal.x - p.x;
+  const dx = goal.x - p.x;
   let dir = Math.abs(dx) > desiredDistance ? Math.sign(dx) : 0;
   const from = g.platformAtFeet(p), to = g.platformAtFeet(goal);
-  const next = from && to && from !== to && platformRoute(g, from, to);
+  const next = from && to && from !== to && routeStep(g, from, to);
   if (next) {
-    // Land near the approaching edge. Aiming at the far end of a broad
-    // platform can put the takeoff point beyond the current ledge.
-    const landingX = clamp(p.x, next.x + 12, next.x + next.w - PLAYER.w - 12);
-    dx = landingX - p.x;
-    dir = Math.abs(dx) > 12 ? Math.sign(dx) : 0;
-    const dy = platformSurfaceY(next, landingX + PLAYER.w / 2) - (p.y + PLAYER.h);
-    const disc = PLAYER.jumpVel ** 2 + 2 * PLAYER.gravity * dy;
-    const reach = disc > 0 ? PLAYER.maxSpeed * (-PLAYER.jumpVel + Math.sqrt(disc)) / PLAYER.gravity - 40 : 0;
-    if (p.onGround && dy > 1 && Math.abs(dx) < 12) {
-      g.action(p, 'drop');
-      if (!p.onGround) navigation.set(p, { x: landingX, life: p.life });
-    } else if (p.onGround && Math.abs(dx) < reach) {
-      if (t < p.nextJumpAt) dir = Math.abs(p.vx) > 0.4 ? -Math.sign(p.vx) : 0;
-      else {
-        g.action(p, 'jump');
-        if (!p.onGround) navigation.set(p, { x: landingX, life: p.life });
+    const dropHere = next.kind === 'drop' && p.x >= next.to.x && p.x + PLAYER.w <= next.to.x + next.to.w
+      && !g.layout.platforms.some(pl => pl !== from && pl !== next.to && g.overlapsPlatformX(p, pl)
+        && pl.y > from.y && pl.y < next.to.y);
+    const takeoff = dropHere ? p.x : next.takeoff;
+    dir = steerTo(p, next.kind === 'walk' ? next.x : takeoff, PLAYER.accel);
+    if (next.kind !== 'walk' && p.onGround && Math.abs(p.x - takeoff) < 6
+      && Math.abs(p.vx) < 0.5 && t >= p.nextJumpAt) {
+      g.action(p, next.kind);
+      if (!p.onGround) {
+        const flight = { ...next, x: dropHere ? p.x : next.x, life: p.life, cleared: !next.waitForClear };
+        navigation.set(p, flight);
+        dir = flightDirection(p, flight);
       }
     }
   } else if (goal.y < p.y - PLAYER.h) {

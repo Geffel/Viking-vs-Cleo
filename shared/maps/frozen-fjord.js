@@ -2,7 +2,8 @@ import { terrainFloor, terrainPiece } from './wide-map.js';
 
 // Separate backdrop, foreground sprites and collision data, as on Sakura Bridge.
 // Stone belongs to the courtyard; timber belongs to the longhouse structure.
-// The longhouse retains its v1 roof anchor. All raised surfaces are one-way.
+// The longhouse retains its v1 roof anchor. Raised surfaces have solid
+// undersides and still allow deliberate downward drops.
 const ASSET = '/assets/fjord/v1/';
 const ground = { id: 'courtyard', x: 0, y: 900, w: 3200, h: 200, ground: true };
 const ledges = [

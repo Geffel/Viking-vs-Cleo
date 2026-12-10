@@ -6,7 +6,9 @@ export const SAKURA_BRIDGE_MAP = {
   camera: true,
   platforms: [
     { id: 'west-bank', x: 0, y: 820, w: 1350, h: 280, ground: true },
-    { id: 'bridge', x: 1350, y: 820, w: 500, h: 20, ground: true, bridge: true, archRise: 25 },
+    // Invisible collision depth follows the same arch below the walking deck.
+    // The bridge artwork is positioned independently in terrain below.
+    { id: 'bridge', x: 1350, y: 820, w: 500, h: 100, ground: true, bridge: true, archRise: 25 },
     { id: 'east-bank', x: 1850, y: 820, w: 1350, h: 280, ground: true },
     { id: 'west-low', x: 160, y: 680, w: 260, h: 18 },
     { id: 'west-step', x: 485, y: 560, w: 270, h: 18 },

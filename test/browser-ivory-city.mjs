@@ -71,8 +71,9 @@ try {
     const target = layout.platforms.find(p=>p.id===id);
     await page.waitForTimeout(120);
     const key = direction>0?'ArrowRight':'ArrowLeft';
-    if(direction) await page.keyboard.down(key);
     await page.keyboard.press('Space');
+    await page.waitForFunction(y=>window.vvc.net.self()?.y+44<=y,target.y);
+    if(direction) await page.keyboard.down(key);
     await page.waitForFunction(y=>{
       const p=window.vvc.net.self();
       return p?.g && Math.abs(p.y+44-y)<1;
@@ -84,11 +85,11 @@ try {
   }
   async function ascent(side) {
     const west=side==='west', mirror=x=>west?x:3200-x, direction=west?1:-1;
-    await walkTo(mirror(520),900);
-    await jumpTo(west?'west-garden':'east-garden');
-    await walkTo(mirror(640),760);
+    await walkTo(mirror(325),900);
+    await jumpTo(west?'west-garden':'east-garden',direction);
+    await walkTo(mirror(650),760);
     await jumpTo(west?'aqueduct':'market-roof',direction);
-    await walkTo(mirror(1080),620);
+    await walkTo(mirror(1065),620);
     await jumpTo('city-gate',direction);
   }
   // Real keyboard -> client prediction -> websocket -> authoritative server.

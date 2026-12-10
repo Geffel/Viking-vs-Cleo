@@ -23,6 +23,7 @@ const logicTests = [
   ['bot-ai', 'test/bot-ai.mjs'],
   ['abilities', 'test/abilities.mjs'],
   ['harpoon-bridge', 'test/harpoon-bridge.mjs'],
+  ['sakura-bridge', 'test/sakura-bridge.mjs'],
   ['powerup', 'test/powerup.mjs'],
   ['platforms', 'test/platforms.mjs'],
   ['movement', 'test/movement.mjs'],
@@ -76,6 +77,7 @@ const renderTests = [
 // rendering pool above has spare capacity.
 const browserTests = [
   ['browser-platform-ceiling', 'test/browser-platform-ceiling.mjs'],
+  ['browser-sakura-bridge', 'test/browser-sakura-bridge.mjs'],
   ['browser-frozen-fjord', 'test/browser-frozen-fjord.mjs'],
   ['browser-ivory-city', 'test/browser-ivory-city.mjs'],
   ['browser-wide-arenas', 'test/browser-wide-arenas.mjs'],

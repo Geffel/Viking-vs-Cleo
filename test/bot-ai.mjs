@@ -455,6 +455,24 @@ check('Bots stop before fatal ledges and never blink beyond a safe landing', () 
   advance(2000); assert.equal(bot.deaths, 0); assert.ok(bot.x + PLAYER.w <= cliff.w);
 });
 
+check('Planning a route under a solid ceiling leaves match effects and statistics unchanged', () => {
+  const overhead = { x: 300, y: 560, w: 400, h: 18 };
+  const { game, bot, enemy, act } = arena({ fighter: 'viking', platforms: [overhead, floor] });
+  const foe = enemy(450); foe.y = overhead.y - PLAYER.h;
+  reserve(bot); bot.nextBotActionAt = Infinity;
+  const effects = structuredClone({ fx: game.fx, feed: game.feed, events: game.events, score: game.score });
+  const stats = [...game.players.values()].map(p => structuredClone(p.stats));
+  const targetPosition = { x: foe.x, y: foe.y };
+  act();
+  assert.equal(game.players.size, 2);
+  assert.deepEqual({ fx: game.fx, feed: game.feed, events: game.events, score: game.score }, effects,
+    'route probes cannot emit match effects, kills, events or points');
+  assert.deepEqual([...game.players.values()].map(p => p.stats), stats, 'route probes cannot record statistics');
+  assert.deepEqual({ x: foe.x, y: foe.y }, targetPosition);
+  assert.equal(bot.onGround, true, 'walk out from under the ceiling before jumping');
+  assert.equal(bot.input.left, true);
+});
+
 check('Bots reach every raised platform on every arena from both sides', () => {
   for (const map of MAPS) {
     const layout = mapLayoutFor(map.id);
@@ -471,7 +489,7 @@ check('Bots reach every raised platform on every arena from both sides', () => {
       let reached = false;
       for (let tick = 0; tick < 1500 && !reached; tick++) {
         t += TICK_MS; game.update();
-        reached = Math.hypot(bot.x - target.x, bot.y - target.y) < 85;
+        reached = bot.onGround && game.platformAtFeet(bot) === platform && Math.abs(bot.x - target.x) < 85;
       }
       assert.ok(reached, `${map.id}: ${platform.id} from ${fromRight ? 'right' : 'left'}; bot ${bot.x}, ${bot.y}`);
     }

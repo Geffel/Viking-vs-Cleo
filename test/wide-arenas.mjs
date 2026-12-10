@@ -71,17 +71,28 @@ for (const map of selectedMaps) {
   const reached = new Set(layout.platforms.filter(p => p.ground));
   function canJump(from, to) {
     if (from === to || from.y - to.y > 195) return false;
-    const center = clamp(to.x + to.w / 2, from.x + 32, from.x + from.w - 32);
-    const goal = clamp(center, to.x + 55, to.x + to.w - 55);
-    if (Math.abs(goal - center) > (from.y < to.y ? 400 : 230)) return false;
-    stand(from, center - PLAYER.w / 2);
-    game.action(player, from.y < to.y ? 'drop' : 'jump');
-    for (let frame = 0; frame < 85; frame++) {
-      const dx = goal - (player.x + PLAYER.w / 2);
-      player.input.left = dx < -5;
-      player.input.right = dx > 5;
-      tick();
-      if (player.onGround) return Math.abs(player.y + PLAYER.h - to.y) < 0.01 && player.x + PLAYER.w > to.x && player.x < to.x + to.w;
+    const takeoffs = [to.x - 35, to.x + to.w + 35, from.x + 32, from.x + from.w - 32,
+      clamp(to.x + to.w / 2, from.x + 32, from.x + from.w - 32)];
+    for (const center of takeoffs) for (const waitForClear of [false, true]) {
+      if (center < from.x + PLAYER.w / 2 || center > from.x + from.w - PLAYER.w / 2) continue;
+      const goal = clamp(center, to.x + 55, to.x + to.w - 55);
+      if (Math.abs(goal - center) > (from.y < to.y ? 400 : 230)) continue;
+      stand(from, center - PLAYER.w / 2);
+      game.action(player, from.y < to.y ? 'drop' : 'jump');
+      let cleared = !waitForClear || from.y < to.y;
+      for (let frame = 0; frame < 85; frame++) {
+        // Independently exercise side approaches with real jump/drop input;
+        // do not reuse the bot route planner to validate map reachability.
+        cleared ||= player.y + PLAYER.h <= to.y;
+        const dx = goal - (player.x + PLAYER.w / 2);
+        player.input.left = cleared && dx < -5;
+        player.input.right = cleared && dx > 5;
+        tick();
+        if (player.onGround) {
+          if (Math.abs(player.y + PLAYER.h - to.y) < 0.01 && player.x + PLAYER.w > to.x && player.x < to.x + to.w) return true;
+          break;
+        }
+      }
     }
     return false;
   }

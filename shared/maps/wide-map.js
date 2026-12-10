@@ -30,7 +30,8 @@ export function terrainFloor(theme, ground, regions, depth = 224) {
   });
 }
 
-// Raised surfaces are one-way. Collision and spawn heights share the same
+// Raised surfaces stop upward movement and allow deliberate downward drops.
+// Collision and spawn heights share the same
 // named surfaces, while the artwork can have its own footprint and depth.
 export function wideMap({ theme, ledges, spawns, pickups, groundY = 900, floorRegions }) {
   const ground = { id: 'ground', x: 0, y: groundY, w: 3200, h: 1100 - groundY, ground: true };

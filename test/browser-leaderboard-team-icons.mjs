@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import sharp from 'sharp';
 import { launchTestBrowser } from './test-browser.mjs';
@@ -59,7 +58,8 @@ try {
     const box = await icon.boundingBox();
     icons[team] = {
       area: { left: Math.floor(box.x), top: Math.floor(box.y), width: 46, height: 46 },
-      hashes: [],
+      frames: [],
+      box,
     };
   }
 
@@ -71,14 +71,20 @@ try {
     // Crop the full viewport image. Chromium's direct clip screenshot can
     // itself vary at fractional element coordinates.
     const frame = await page.screenshot({ animations: 'allow' });
-    for (const icon of Object.values(icons)) {
-      const pixels = await sharp(frame).extract(icon.area).png().toBuffer();
-      icon.hashes.push(createHash('sha256').update(pixels).digest('hex'));
+    for (const [team, icon] of Object.entries(icons)) {
+      assert.deepEqual(await page.locator(`.gl-team.${team} .gl-team-icon`).boundingBox(), icon.box,
+        `${team} team icon must not move as the clock updates`);
+      const pixels = await sharp(frame).extract(icon.area).raw().toBuffer();
+      icon.frames.push(pixels);
     }
   }
 
   for (const [team, icon] of Object.entries(icons)) {
-    assert.equal(new Set(icon.hashes).size, 1, `${team} team icon should remain pixel-identical as the clock updates`);
+    // Chromium's GPU compositor can round a color channel by one between
+    // repaints. Still reject movement, sprite changes and visible flicker.
+    const first = icon.frames[0];
+    for (const frame of icon.frames.slice(1)) assert.ok(frame.every((value, i) => Math.abs(value - first[i]) <= 1),
+      `${team} team icon should remain visually stable as the clock updates`);
   }
   console.log('BROWSER LEADERBOARD TEAM ICONS OK');
 } finally {

@@ -18,7 +18,7 @@ const gatePieces = [
   { id: 'watchtower', x: 1900, y: 470, w: 200, kind: 'tower' },
 ];
 // All three caps share ONE collider: dropping across an artwork seam must
-// not catch the fighter on a neighboring one-way platform at the same y.
+// not catch the fighter on a neighboring platform at the same y.
 function art(span, surfaceId = span.id, flipX = false) {
   return {
     ...terrainPiece(theme, span, span.kind, { flipX }),

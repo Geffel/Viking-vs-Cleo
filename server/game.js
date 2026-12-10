@@ -1101,6 +1101,9 @@ export class Game {
 
   movePlayer(p, t) {
     const wasOnGround = p.onGround;
+    const prevX = p.x;
+    // Damage clears onGround even if the feet still touch a bank or deck.
+    const prevSupport = this.platformAtFeet(p);
     const dashing = t < p.dashUntil;
     const charging = t < p.chargeUntil;
     const stunned = t < p.stunnedUntil;
@@ -1201,22 +1204,30 @@ export class Game {
       p.uppercutLaunchedBy = 0;
     }
 
-    if (p.vy >= 0) {
-      for (const pl of this.layout.platforms) {
-        if (!this.overlapsPlatformX(p, pl)) continue;
-        if (this.ignoresLandingOn(p, pl, t, prevBottom)) continue;
-        const surfaceY = platformSurfaceY(pl, p.x + PLAYER.w / 2);
-        const followsArch = pl.archRise && wasOnGround && Math.abs(prevBottom - surfaceY) <= Math.max(5, Math.abs(p.vx) * 0.25);
-        if ((prevBottom <= surfaceY + 0.5 && bottom >= surfaceY) || followsArch) {
-          p.y = surfaceY - PLAYER.h;
-          p.vy = 0;
-          p.onGround = true;
-          if (!wasOnGround) p.nextJumpAt = t + PLAYER.jumpRecoveryMs;
-          this.clearDropThrough(p);
-          if (p.slamming) this.landSlam(p, t);
-          break;
-        }
+    let landingY = Infinity;
+    for (const pl of this.layout.platforms) {
+      // On an uphill arch, horizontal knockback can drive the feet into
+      // the deck while the fighter still has upward world-space velocity.
+      if (p.vy < 0 && !pl.bridge) continue;
+      if (!this.overlapsPlatformX(p, pl)) continue;
+      if (this.ignoresLandingOn(p, pl, t, prevBottom)) continue;
+      const surfaceY = platformSurfaceY(pl, p.x + PLAYER.w / 2);
+      const prevSurfaceY = platformSurfaceY(pl, prevX + PLAYER.w / 2);
+      const entersFromBank = pl.bridge && prevSupport?.ground && prevBottom <= pl.y + 0.5;
+      const followsArch = pl.archRise && wasOnGround && Math.abs(prevBottom - surfaceY) <= Math.max(5, Math.abs(p.vx) * 0.25);
+      if (((prevBottom <= prevSurfaceY + 0.5 || entersFromBank) && bottom >= surfaceY) || followsArch) {
+        // The bank and arch overlap under a fighter at the attachment.
+        // Keep the upper contact, independent of platform array order.
+        landingY = Math.min(landingY, surfaceY);
       }
+    }
+    if (landingY < Infinity) {
+      p.y = landingY - PLAYER.h;
+      p.vy = 0;
+      p.onGround = true;
+      if (!wasOnGround) p.nextJumpAt = t + PLAYER.jumpRecoveryMs;
+      this.clearDropThrough(p);
+      if (p.slamming) this.landSlam(p, t);
     }
 
     // Utan plattformstraff slapper uppercutens las forst vid markkontakt
