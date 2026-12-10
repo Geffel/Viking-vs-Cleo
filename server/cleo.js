@@ -251,17 +251,6 @@ export function releaseSunFire(g, p, channel, t) {
   });
 }
 
-/** First platform underside crossed while an uppercut victim travels up. */
-export function uppercutPlatformHit(g, p, prevTop) {
-  let hit = null;
-  for (const pl of g.layout.platforms) {
-    if (pl.ground || !g.overlapsPlatformX(p, pl)) continue;
-    const underside = pl.y + pl.h;
-    if (prevTop >= underside && p.y <= underside && (!hit || underside > hit.y + hit.h)) hit = pl;
-  }
-  return hit;
-}
-
 export function hasPowerShield(g, p, t) {
   expirePowerShield(g, p, t);
   return p.shieldCharges > 0;

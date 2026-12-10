@@ -1175,26 +1175,28 @@ export class Game {
       p.vx = 0;
     }
 
-    // Y - alla plattformar ar one-way, man landar bara uppifran. Det enda
-    // undantaget ar Charged uppercut: ett offer som skjuts upp i en plattform
-    // slar i undersidan, faller ner igen och stunnas.
+    // Y - plattformarnas undersida stoppar uppatfarten. Nedatdropp fungerar
+    // fortfarande; bara offer for Charged uppercut stunnas av taktraffen.
     const prevTop = p.y;
     const prevBottom = p.y + PLAYER.h;
     p.y += p.vy;
     const bottom = p.y + PLAYER.h;
     p.onGround = false;
 
-    if (p.uppercutLaunchUntil > t && p.vy < 0) {
-      const platform = this.uppercutPlatformHit(p, prevTop);
+    if (p.vy < 0) {
+      const platform = this.platformCeilingHit(p, prevTop);
       if (platform) {
-        p.y = platform.y + platform.h;
+        p.y = platformSurfaceY(platform, p.x + PLAYER.w / 2) + platform.h;
         p.vy = 0;
-        p.uppercutLaunchUntil = 0;
-        const source = this.players.get(p.uppercutLaunchedBy);
-        this.stun(p, ABILITY_TUNING.chargedUppercut.platformStunMs, t, { source, cause: 'chargedUppercutPlatform' });
-        this.fx.push({ k: 'stun', id: p.id, x: p.x + PLAYER.w / 2, y: p.y + PLAYER.h * 0.18 });
+        if (uppercutLaunched) {
+          p.uppercutLaunchUntil = 0;
+          const source = this.players.get(p.uppercutLaunchedBy);
+          this.stun(p, ABILITY_TUNING.chargedUppercut.platformStunMs, t, { source, cause: 'chargedUppercutPlatform' });
+          this.fx.push({ k: 'stun', id: p.id, x: p.x + PLAYER.w / 2, y: p.y + PLAYER.h * 0.18 });
+        }
       }
-    } else if (p.uppercutLaunchUntil && t >= p.uppercutLaunchUntil) {
+    }
+    if (p.uppercutLaunchUntil && t >= p.uppercutLaunchUntil) {
       p.uppercutLaunchUntil = 0;
       p.uppercutLaunchedBy = 0;
     }
@@ -1231,8 +1233,18 @@ export class Game {
     }
   }
 
-  uppercutPlatformHit(p, prevTop) {
-    return Cleo.uppercutPlatformHit(this, p, prevTop);
+  platformCeilingHit(p, prevTop) {
+    let hit = null;
+    let nearestUnderside = -Infinity;
+    for (const pl of this.layout.platforms) {
+      if (!this.overlapsPlatformX(p, pl)) continue;
+      const underside = platformSurfaceY(pl, p.x + PLAYER.w / 2) + pl.h;
+      if (prevTop >= underside && p.y <= underside && underside > nearestUnderside) {
+        hit = pl;
+        nearestUnderside = underside;
+      }
+    }
+    return hit;
   }
 
   landSlam(p, t) {

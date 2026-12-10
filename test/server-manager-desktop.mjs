@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { _electron as electron } from 'playwright-core';
-import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, rename, realpath, rm } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import net from 'node:net';
@@ -49,6 +49,19 @@ await put('server/index.js', `
 `);
 
 let application;
+const failures = [];
+async function launch() {
+  const { ELECTRON_RUN_AS_NODE: _nodeMode, ...environment } = process.env;
+  application = await electron.launch({
+    executablePath: process.env.VVC_DESKTOP_EXE || path.join(root, 'apps/server-manager/node_modules/electron/dist/electron.exe'),
+    args: process.env.VVC_DESKTOP_EXE ? [] : [path.join(root, 'apps/server-manager')],
+    env: { ...environment, VVC_MANAGER_TEST_HOME: path.join(scratch, 'app-settings'), VVC_DATA_DIR: '', VVC_BOOTSTRAP_ADMIN: '' },
+    timeout: 30000,
+  });
+  const page = await application.firstWindow();
+  page.on('pageerror', (error) => failures.push(error.message));
+  return page;
+}
 async function capture(name) {
   await (await application.firstWindow()).screenshot({ path: path.join(output, name) });
 }
@@ -64,19 +77,17 @@ async function waitResources(predicate) {
 }
 try {
   const packaged = process.env.VVC_DESKTOP_EXE;
-  const { ELECTRON_RUN_AS_NODE: _nodeMode, ...environment } = process.env;
-  application = await electron.launch({
-    executablePath: packaged || path.join(root, 'apps/server-manager/node_modules/electron/dist/electron.exe'),
-    args: packaged ? [] : [path.join(root, 'apps/server-manager')],
-    env: { ...environment, VVC_MANAGER_TEST_HOME: path.join(scratch, 'app-settings'), VVC_DATA_DIR: '', VVC_BOOTSTRAP_ADMIN: '' },
-    timeout: 30000,
-  });
-  const page = await application.firstWindow();
+  let page = await launch();
   // Windows needs a composited window for reliable native screenshots.
   await application.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].show(); });
-  const failures = [];
-  page.on('pageerror', (error) => failures.push(error.message));
   await page.waitForSelector('#welcome-select:not([disabled])');
+  const firstRun = await page.evaluate(() => window.manager.invoke('snapshot'));
+  assert.equal(firstRun.selectedRoot, null);
+  assert.equal(firstRun.connected, false);
+  assert.equal(firstRun.loading, false);
+  assert.equal(firstRun.state, null);
+  assert.equal(await page.locator('#reconnect').isVisible(), false);
+  await assert.rejects(readFile(path.join(installation, '.server-manager/manager.lock')), { code: 'ENOENT' });
   await page.evaluate(() => document.fonts.ready);
   await capture(packaged ? 'packaged-welcome.png' : 'welcome.png');
   assert.equal(await page.evaluate(() => typeof window.require), 'undefined');
@@ -158,8 +169,44 @@ try {
   application = null;
   assert.equal(await readFile(path.join(data, 'stops.txt'), 'utf8'), 'saved\nsaved\nsaved\n', 'closing the desktop app gracefully saves its server');
   await assert.rejects(readFile(path.join(installation, '.server-manager/manager.lock')), { code: 'ENOENT' });
+
+  // Reopening uses the saved folder without a dialog or an extra click.
+  page = await launch();
+  await page.waitForSelector('#server-panel:not([hidden])');
+  await page.waitForSelector('[data-command="start"]:not([disabled])');
+  const reconnected = await page.evaluate(() => window.manager.invoke('snapshot'));
+  assert.equal(reconnected.selectedRoot, await realpath(installation));
+  assert.equal(reconnected.state.root, reconnected.selectedRoot);
+  assert.equal(reconnected.connected, true);
+  assert.equal(reconnected.state.running, false, 'automatic connection never starts the game server');
+  assert.equal(reconnected.state.performance.running, false);
+  assert.equal(await page.locator('#server-status').textContent(), 'Servern är stoppad');
+  await assert.rejects(fetch(`http://127.0.0.1:${port}/`));
+  await application.close();
+  application = null;
+  await assert.rejects(readFile(path.join(installation, '.server-manager/manager.lock')), { code: 'ENOENT' });
+
+  // A moved/deleted folder keeps the app usable and the saved choice retryable.
+  const moved = `${installation}-moved`;
+  await rename(installation, moved);
+  page = await launch();
+  await page.waitForFunction(() => document.querySelector('#notice-copy').textContent.includes('Kunde inte ansluta till den senaste serverkatalogen'));
+  await page.waitForSelector('#welcome-select:not([disabled])');
+  const missing = await page.evaluate(() => window.manager.invoke('snapshot'));
+  assert.equal(missing.connected, false);
+  assert.equal(missing.loading, false);
+  assert.equal(missing.selectedRoot, reconnected.selectedRoot);
+  assert.equal(await page.locator('#reconnect').isVisible(), true);
+  await rename(moved, installation);
+  await page.locator('#reconnect').click();
+  await page.waitForSelector('#server-panel:not([hidden])');
+  await page.waitForSelector('[data-command="start"]:not([disabled])');
+  assert.equal((await page.evaluate(() => window.manager.invoke('snapshot'))).state.running, false);
+  await application.close();
+  application = null;
+  await assert.rejects(readFile(path.join(installation, '.server-manager/manager.lock')), { code: 'ENOENT' });
   assert.deepEqual(failures, []);
-  console.log(`DESKTOP MANAGER OK (${packaged ? 'packaged EXE' : 'development'}): resource values, unfocused sampling, minimize/hide pause, resume baseline, folder selection, isolated renderer, start/restart/stop, release controls, log filter, graceful window close and lock release.`);
+  console.log(`DESKTOP MANAGER OK (${packaged ? 'packaged EXE' : 'development'}): first run, automatic reconnection without starting servers, missing-folder recovery, resource values, unfocused sampling, minimize/hide pause, resume baseline, folder selection, isolated renderer, start/restart/stop, release controls, log filter, graceful window close and lock release.`);
 } catch (error) {
   console.error('Desktop test failed:', error);
   if (application) {

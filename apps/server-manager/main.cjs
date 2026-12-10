@@ -233,5 +233,13 @@ app.whenReady().then(async () => {
   try { preferences = JSON.parse(await fs.readFile(path.join(app.getPath('userData'), 'preferences.json'), 'utf8')); }
   catch { preferences = {}; }
   await createWindow();
+  if (preferences.root) {
+    try { await connect(preferences.root); }
+    catch (error) {
+      const message = `Kunde inte ansluta till den senaste serverkatalogen. Välj en serverkatalog eller försök ansluta igen. ${error.message}`;
+      log(message);
+      push('notice', { message });
+    }
+  }
 }).catch((error) => { console.error(error); dialog.showErrorBox('VVC Server Manager', `Programmet kunde inte öppnas: ${error.message}`); app.exit(1); });
 app.on('window-all-closed', () => { if (!worker) app.quit(); });

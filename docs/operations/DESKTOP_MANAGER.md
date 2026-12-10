@@ -21,8 +21,11 @@ separat från Windows-programmets installation.
 4. Klicka på **Starta server**. Att välja eller ansluta en katalog startar
    inte servern automatiskt.
 
-Programmet kommer ihåg katalogvalet. Vid nästa öppning klickar du på
-**Anslut igen**. Det tar inte över en server som startats av en annan panel.
+Programmet kommer ihåg den senast anslutna katalogen och ansluter automatiskt
+till den nästa gång programmet öppnas. Första gången väljer du katalog själv.
+Om anslutningen misslyckas visas ett fel; välj en annan katalog eller klicka på
+**Anslut igen** för ett nytt försök. Spelservern startas fortfarande manuellt.
+Programmet tar inte över en server som startats av en annan panel.
 Stäng den gamla panelen kontrollerat innan du växlar mellan konsol och GUI.
 
 ## Funktioner
@@ -88,7 +91,7 @@ npm run manager:build
 Bygget använder Node-runtime från `.runtime/node-v24.22.2-win-x64/`. Den ska
 finnas före paketeringen, och versionen ska matcha spelets runtime. Resultat:
 
-- `tmp/server-manager-dist/VVC-Server-Manager-0.1.2-Setup.exe`.
+- `tmp/server-manager-dist/VVC-Server-Manager-0.1.3-Setup.exe`.
 - `tmp/server-manager-dist/win-unpacked/VVC Server Manager.exe`, för lokal
   verifiering. Hela `win-unpacked`-mappen behövs om den varianten flyttas.
 
@@ -110,7 +113,8 @@ npm run test:manager-desktop
 ```
 
 Desktoptestet använder Playwright mot ett riktigt Electron-fönster och en
-egen temporär serverinstallation. Det provar katalogval, start/omstart/stopp,
+egen temporär serverinstallation. Det provar första start utan sparad katalog,
+katalogval, automatisk återanslutning, saknad katalog, start/omstart/stopp,
 releaseinställningar, loggfilter, renderer-isolering, resursvärden, fortsatt
 mätning utan fokus, paus vid minimering/döljning, nya basvärden vid återställning och slutsparning vid
 fönsterstängning. Testet öppnar ett tillfälligt fönster och stänger det när det

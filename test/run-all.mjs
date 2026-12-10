@@ -75,6 +75,7 @@ const renderTests = [
 // melee rewind limit. Run all real-time browser checks alone, even when the
 // rendering pool above has spare capacity.
 const browserTests = [
+  ['browser-platform-ceiling', 'test/browser-platform-ceiling.mjs'],
   ['browser-frozen-fjord', 'test/browser-frozen-fjord.mjs'],
   ['browser-ivory-city', 'test/browser-ivory-city.mjs'],
   ['browser-wide-arenas', 'test/browser-wide-arenas.mjs'],
