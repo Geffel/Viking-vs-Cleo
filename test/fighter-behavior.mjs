@@ -134,7 +134,7 @@ for (const fighter of baselineFighters) {
     c.g.action(c.actor, fighter === 'cleo' ? 'a3' : fighter === 'viking' ? 'a3' : 'a5');
     c.advance(200); c.mark('active');
     c.g.kill(c.actor, c.enemy.id, { cause: 'test' }); c.mark('dead');
-    c.advance(3000); c.mark('respawn');
+    c.advance(8000); c.mark('respawn');
     c.g.reset(); c.mark('round-reset');
   });
 }
@@ -314,7 +314,8 @@ async function trace(scenario, mutation = null) {
       const { gameId, ...snapshot } = g.snapshot();
       // Contribution telemetry is covered separately; keep the reviewed combat
       // baseline focused on pre-existing movement, damage, FX and events.
-      snapshot.players = snapshot.players.map(({ cp, ...player }) => player);
+      // The bounded death recap is presentation metadata, verified separately.
+      snapshot.players = snapshot.players.map(({ cp, recap, ...player }) => player);
       snapshot.events = snapshot.events
         .filter((event) => !['heal', 'absorb', 'buff_damage', 'assist'].includes(event.k))
         .map(({ seasonId, ...event }) => event);

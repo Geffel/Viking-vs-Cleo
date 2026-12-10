@@ -40,6 +40,7 @@ import { updateKaida, parryKaida } from './kaida.js';
 import { updateDiora, updateDioraAmpouleClouds, updateDioraImpacts, updateDioraLink } from './diora.js';
 import * as Corvin from './corvin.js';
 import { addContribution, freshContribution, contributionPoints, seasonAt } from './contribution-points.js';
+import { recordRecapHit, buildDeathRecap } from './death-recap.js';
 
 let nextId = 1;
 let nextGameId = 1;
@@ -176,6 +177,7 @@ export class Game {
         if (player.x > strike.x + 34 || player.x + PLAYER.w < strike.x - 34) continue;
         if (player.y + PLAYER.h < 0 || player.y > strike.y + 12) continue;
         const damage = Math.min(28, player.hp);
+        recordRecapHit(player, null, damage, { cause: 'lightning' });
         player.hp -= damage;
         player.stats.damageTaken += damage;
         player.vy = Math.min(player.vy, -7);
@@ -226,6 +228,8 @@ export class Game {
       hp: PLAYER.maxHp,
       dead: false,
       respawnAt: 0,
+      recentDamage: [],
+      deathRecap: null,
       kills: 0,
       legacyKills: 0,
       deaths: 0,
@@ -442,6 +446,8 @@ export class Game {
     p.knockback = null;
     p.hp = PLAYER.maxHp;
     p.dead = false;
+    p.recentDamage = [];
+    p.deathRecap = null;
     p.onGround = false;
     p.nextJumpAt = 0;
     p.dropThroughPlatform = null;
@@ -1626,6 +1632,7 @@ export class Game {
       if (amount <= 0) return 'absorbed';
     }
 
+    recordRecapHit(target, source, amount, meta, crit);
     target.hp -= amount;
     const hpAfter = Math.max(0, target.hp);
     const actualDamage = Math.max(0, Math.min(hpBefore, amount));
@@ -1769,6 +1776,7 @@ export class Game {
     victim.channel = null;
 
     const killer = killerId ? this.players.get(killerId) : null;
+    victim.deathRecap = buildDeathRecap(victim, killerId, killer, meta.cause);
     this.fx.push({ k: 'death', id: victim.id, x: victim.x + PLAYER.w / 2, y: victim.y + PLAYER.h / 2, team: victim.team });
 
     if (this.isEnemy(killer, victim)) {
@@ -1881,6 +1889,7 @@ export class Game {
         cp: this.season ? contributionPoints(p.stats.contribution, this.season.id) : undefined,
         de: p.deaths,
         rs: p.dead ? Math.max(0, p.respawnAt - t) : 0,
+        ...(p.dead && p.deathRecap ? { recap: p.deathRecap } : {}),
         cd: cooldownSnapshot(p, t),
         ...(p.team === 'corvin' ? { cv: Corvin.playerSnapshot(this, p, t) } : {}),
         ...(Corvin.slowUntil(p) > t ? { viperSlowMs: Math.ceil(Corvin.slowUntil(p) - t) } : {}),

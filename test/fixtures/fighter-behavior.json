@@ -11355,7 +11355,7 @@
           "label": "5200ms",
           "at": 5200,
           "frames": 217,
-          "sha256": "fa42d3c7d7a38f982be18fb729188494010608a348259152788f790768cf7720",
+          "sha256": "3f2c2d5cc6c7d8f626c25c2da85e5aae43fe92103b8638c811220bb4c6ca7896",
           "players": [
             {
               "i": 1,
@@ -11365,7 +11365,7 @@
               "k": 1,
               "cd": {"a5":54800}
             },
-            {"i":2,"hp":0,"d":1,"de":1,"rs":333.3333333333285},
+            {"i":2,"hp":0,"d":1,"de":1,"rs":5333.3333333333285},
             {"i":3,"dt":1}
           ],
           "stats": [
@@ -22025,9 +22025,9 @@
           "label": "interrupted",
           "at": 200,
           "frames": 7,
-          "sha256": "45bfa28dd3f93853c255c95574cdffa7b5c9f1735df04e01d594fda4862faa10",
+          "sha256": "1b233f50b4e8cf4ea48c84e124ca075e4ddd7a561a135fef5fd0eb8c4962c8e3",
           "players": [
-            {"i":1,"hp":0,"d":1,"sf":0,"de":1,"rs":2900},
+            {"i":1,"hp":0,"d":1,"sf":0,"de":1,"rs":7900},
             {"i":2},
             {"i":3,"k":1}
           ],
@@ -22072,7 +22072,7 @@
           "label": "input-after-interruption",
           "at": 200,
           "frames": 1,
-          "sha256": "b9c670b63c5d6da98b96c25bc24bd46c67e2513c6f9ca1d409901b4cde215cea",
+          "sha256": "8baf1e5754358df37a8e71eeab564f319212efbc61d9bd87101993ed75aa17ad",
           "players": [
             {"i":1},
             {"i":2},
@@ -22091,9 +22091,9 @@
           "label": "recovered",
           "at": 5300,
           "frames": 307,
-          "sha256": "c863bbced3dc5e08f031e3854741edf7f3c18576e3a612c03d485454d645d939",
+          "sha256": "866e89591c54b9d6d272b9604c9a86b1877380472531f1cfd3526a86284b2ff3",
           "players": [
-            {"i":1,"life":2,"x":200,"hp":300,"d":0,"rs":0},
+            {"i":1,"rs":2800},
             {"i":2},
             {"i":3}
           ],
@@ -22612,7 +22612,7 @@
           "label": "interrupted",
           "at": 200,
           "frames": 7,
-          "sha256": "99b558fa00e4070e853b5f3a61cc00ae89dea7214ae409c7a24bf5d5d2d74b6b",
+          "sha256": "cbbd283a17c6c6d822f0482650ea7da611ffc80efb2fbddc58216937e020ac90",
           "players": [
             {
               "i": 1,
@@ -22621,7 +22621,7 @@
               "ka": null,
               "ds": 0,
               "de": 1,
-              "rs": 2900,
+              "rs": 7900,
               "cd": {"a5":29800}
             },
             {"i":2},
@@ -22668,7 +22668,7 @@
           "label": "input-after-interruption",
           "at": 200,
           "frames": 1,
-          "sha256": "1bb025e7f312bee50a069e1fa087caee229a5b4a735af669c1ae34c2b5fa9df9",
+          "sha256": "00508e8cdf6b3ebfaf669a46dadb39049cb35230ffe6e28a92ee40632d527af6",
           "players": [
             {"i":1},
             {"i":2},
@@ -22687,17 +22687,9 @@
           "label": "recovered",
           "at": 5300,
           "frames": 307,
-          "sha256": "f09c39a6ee7152e1f39e071f84d71b66536a9fcea955d5e4724af0b29e589431",
+          "sha256": "4cf41a97245e24c8b4bd6a0cca0ebdf96f2e1e52e8c5c6df25920bae4ae637a2",
           "players": [
-            {
-              "i": 1,
-              "life": 2,
-              "x": 200,
-              "hp": 300,
-              "d": 0,
-              "rs": 0,
-              "cd": {"a5":24700}
-            },
+            {"i":1,"rs":2800,"cd":{"a5":24700}},
             {"i":2},
             {"i":3}
           ],
@@ -23241,7 +23233,7 @@
           "label": "interrupted",
           "at": 200,
           "frames": 7,
-          "sha256": "4ddea9f45899d8a6209bcf5ea181e2ed8621c2e0b5b289fc65870d9ef3833802",
+          "sha256": "6a30b4d74fc08973a5081868fcf9a2965f1fc93344eefb562fdcc1d4f27eaa3e",
           "players": [
             {
               "i": 1,
@@ -23249,7 +23241,7 @@
               "d": 1,
               "dp": 0.06666666666666667,
               "de": 1,
-              "rs": 2900,
+              "rs": 7900,
               "cd": {"a5":59800}
             },
             {"i":2},
@@ -23296,7 +23288,7 @@
           "label": "input-after-interruption",
           "at": 200,
           "frames": 1,
-          "sha256": "99a54629abe281a6f5148c8a5b602b97df368da2feb5cbd051f59cbffbf2d13f",
+          "sha256": "d5af388dbbe1e9304352d4d5e908b2c930d68c8c1df060be73610bdfad519645",
           "players": [
             {"i":1},
             {"i":2},
@@ -23315,19 +23307,9 @@
           "label": "recovered",
           "at": 5300,
           "frames": 307,
-          "sha256": "84a088c0acb98e0f5db9fc98ba895765f12dc4e606904a0632ff0a67c1a04aa6",
+          "sha256": "5980f625dac4d70c8bce0069d02a5a60c3b280fe92879eca4a0ca4eee23894a1",
           "players": [
-            {
-              "i": 1,
-              "life": 2,
-              "x": 200,
-              "hp": 300,
-              "d": 0,
-              "dp": 0,
-              "dpt": 0,
-              "rs": 0,
-              "cd": {"a5":54700}
-            },
+            {"i":1,"dp":1,"rs":2800,"cd":{"a5":54700}},
             {"i":2},
             {"i":3}
           ],
@@ -23389,9 +23371,9 @@
           "label": "dead",
           "at": 200,
           "frames": 1,
-          "sha256": "908520e30c1c45f7177a5d3bf6432023fa7511dab846378a31f10e626075c0fe",
+          "sha256": "4116eb795c30c85dd89427d43bad4c03c71da99096525765d2800cb7d404d20d",
           "players": [
-            {"i":1,"hp":0,"d":1,"de":1,"rs":3000},
+            {"i":1,"hp":0,"d":1,"de":1,"rs":8000},
             {"i":2},
             {"i":3,"k":1}
           ],
@@ -23434,9 +23416,9 @@
         },
         {
           "label": "respawn",
-          "at": 3200,
-          "frames": 181,
-          "sha256": "6e6e919515b6fd3c44c5cd201d87b7f59d3d68f982a9ff870f6979960c3da99e",
+          "at": 8200,
+          "frames": 481,
+          "sha256": "def0686300da51a17ab749ef65b2514cc0c6975817ebe9c945aee1980fb51ea1",
           "players": [
             {
               "i": 1,
@@ -23448,7 +23430,7 @@
               "iv": 1,
               "ps": 0,
               "rs": 0,
-              "cd": {"a3":56800}
+              "cd": {"a3":51800}
             },
             {"i":2},
             {"i":3}
@@ -23464,9 +23446,9 @@
         },
         {
           "label": "round-reset",
-          "at": 3200,
+          "at": 8200,
           "frames": 1,
-          "sha256": "ea0acafbbee2e1feb679a692a798496df54912fc06efca9d5fed4a154496f2e4",
+          "sha256": "8c64886bdf6609844234134a545b9d705bcea8ef4f5cbac968a5885547084943",
           "players": [],
           "stats": [],
           "events": [],
@@ -23522,9 +23504,9 @@
           "label": "dead",
           "at": 200,
           "frames": 1,
-          "sha256": "eee8b849898f0416592177b0e12b704b578517fe3120d97b0ced9554b27f899a",
+          "sha256": "0862fafc84c65d48fd3d4c73e18aeb3c403be57166b4462a50d77664506f8980",
           "players": [
-            {"i":1,"hp":0,"d":1,"de":1,"rs":3000},
+            {"i":1,"hp":0,"d":1,"de":1,"rs":8000},
             {"i":2},
             {"i":3,"k":1}
           ],
@@ -23567,9 +23549,9 @@
         },
         {
           "label": "respawn",
-          "at": 3200,
-          "frames": 181,
-          "sha256": "5a55782b94b8ccb0862b43e2e34876796868d81c2a9d4c6df0789ca5bf94d96a",
+          "at": 8200,
+          "frames": 481,
+          "sha256": "a2bf9514b61475d0ebee6583c178ee6baca5201d5a88a0f72ca66825308e0e46",
           "players": [
             {
               "i": 1,
@@ -23581,7 +23563,7 @@
               "iv": 1,
               "bz": 0,
               "rs": 0,
-              "cd": {"a3":56800}
+              "cd": {"a3":51800}
             },
             {"i":2},
             {"i":3}
@@ -23597,9 +23579,9 @@
         },
         {
           "label": "round-reset",
-          "at": 3200,
+          "at": 8200,
           "frames": 1,
-          "sha256": "ea0acafbbee2e1feb679a692a798496df54912fc06efca9d5fed4a154496f2e4",
+          "sha256": "8c64886bdf6609844234134a545b9d705bcea8ef4f5cbac968a5885547084943",
           "players": [],
           "stats": [],
           "events": [],
@@ -23655,9 +23637,9 @@
           "label": "dead",
           "at": 200,
           "frames": 1,
-          "sha256": "ff9c95d4c3dafe3beb7351c5e663a5d97ea8a34c15ce837d342aded067cc166a",
+          "sha256": "fd5520a118345ffa7a865b9c1e19d31b3fca73f2c867e59be6d5245e04ed056b",
           "players": [
-            {"i":1,"hp":0,"d":1,"ka":null,"de":1,"rs":3000},
+            {"i":1,"hp":0,"d":1,"ka":null,"de":1,"rs":8000},
             {"i":2},
             {"i":3,"k":1}
           ],
@@ -23700,9 +23682,9 @@
         },
         {
           "label": "respawn",
-          "at": 3200,
-          "frames": 181,
-          "sha256": "d8269c17205e306413786e0430e0bbf816227ed21e461ececf0910b57285d309",
+          "at": 8200,
+          "frames": 481,
+          "sha256": "1b435ea31ddccb44b3d0eb61dd172a222320ab5354406dcdf0e1c2ae4410de50",
           "players": [
             {
               "i": 1,
@@ -23714,7 +23696,7 @@
               "iv": 1,
               "ds": 0,
               "rs": 0,
-              "cd": {"a5":26800}
+              "cd": {"a5":21800}
             },
             {"i":2},
             {"i":3}
@@ -23730,9 +23712,9 @@
         },
         {
           "label": "round-reset",
-          "at": 3200,
+          "at": 8200,
           "frames": 1,
-          "sha256": "ea0acafbbee2e1feb679a692a798496df54912fc06efca9d5fed4a154496f2e4",
+          "sha256": "8c64886bdf6609844234134a545b9d705bcea8ef4f5cbac968a5885547084943",
           "players": [],
           "stats": [],
           "events": [],
@@ -23793,9 +23775,9 @@
           "label": "dead",
           "at": 200,
           "frames": 1,
-          "sha256": "7bdebec51499e8da45ea184c29c7674687b4f4ea3f46c47a5c474fb262ff07ca",
+          "sha256": "04801487c63844292517f82d611ee3130667a75ef9defab71c8eeb0cfe7d7d18",
           "players": [
-            {"i":1,"hp":0,"d":1,"de":1,"rs":3000},
+            {"i":1,"hp":0,"d":1,"de":1,"rs":8000},
             {"i":2},
             {"i":3,"k":1}
           ],
@@ -23838,9 +23820,9 @@
         },
         {
           "label": "respawn",
-          "at": 3200,
-          "frames": 181,
-          "sha256": "bcfbc800ef2b8394fe18e14d0a41463daa8c1f62442d4a5009a1389538b2359a",
+          "at": 8200,
+          "frames": 481,
+          "sha256": "f52154b5599c3730e62aa833c49ce5c362314ac9940aecfb6766cb111f656232",
           "players": [
             {
               "i": 1,
@@ -23855,7 +23837,7 @@
               "dp": 0,
               "dpt": 0,
               "rs": 0,
-              "cd": {"a5":56800}
+              "cd": {"a5":51800}
             },
             {"i":2},
             {"i":3,"dt":0,"dl":0}
@@ -23871,9 +23853,9 @@
         },
         {
           "label": "round-reset",
-          "at": 3200,
+          "at": 8200,
           "frames": 1,
-          "sha256": "ea0acafbbee2e1feb679a692a798496df54912fc06efca9d5fed4a154496f2e4",
+          "sha256": "8c64886bdf6609844234134a545b9d705bcea8ef4f5cbac968a5885547084943",
           "players": [],
           "stats": [],
           "events": [],
@@ -24550,13 +24532,13 @@
           "label": "finished",
           "at": 1250,
           "frames": 61,
-          "sha256": "864ff5446f030d249e1259117daf179e4cece13df4f1d373fe84ab224be2ec0f",
+          "sha256": "a8abd7c3b5702d240ccff573f2e55817ab527216c292b7f5adeb00375d6e48b7",
           "players": [
             {
               "i": 1,
               "cd": {"a5":58750}
             },
-            {"i":2,"y":1103.04,"vy":19,"hp":0,"d":1,"de":1,"rs":2366.6666666666715},
+            {"i":2,"y":1103.04,"vy":19,"hp":0,"d":1,"de":1,"rs":7366.6666666666715},
             {"i":3,"y":656,"vy":0,"g":1,"is":3900}
           ],
           "stats": [
@@ -26105,7 +26087,7 @@
           "label": "arrival",
           "at": 930,
           "frames": 27,
-          "sha256": "d9c8657702f4325d207cf3017bcf00870ff408899a1294569b76c5f790776408",
+          "sha256": "db59111c77e2747e86339aff06fcf0f020cb413f6a5550681ae0744cf9ed85be",
           "players": [
             {
               "i": 1,
@@ -26115,7 +26097,7 @@
               "dpt": 0,
               "cd": {"a5":59070}
             },
-            {"i":2,"hp":0,"d":1,"de":1,"rs":2570},
+            {"i":2,"hp":0,"d":1,"de":1,"rs":7570},
             {"i":3,"dt":1,"k":1}
           ],
           "stats": [
@@ -26160,15 +26142,10 @@
           "label": "finished",
           "at": 5230,
           "frames": 259,
-          "sha256": "21ff0fba1401871b0c264f83a1cbc2d1cb51fe1af1952a400f4768ddddf3db29",
+          "sha256": "1c4d95046d2fb94e1e4855d4254ca4e3df05598cd3d975d3553f7b9eb1520d67",
           "players": [
-            {
-              "i": 1,
-              "dt": 2,
-              "dl": 1,
-              "cd": {"a5":54770}
-            },
-            {"i":2,"life":2,"x":200,"hp":300,"d":0,"rs":0},
+            {"i":1,"cd":{"a5":54770}},
+            {"i":2,"rs":3270},
             {"i":3}
           ],
           "stats": [

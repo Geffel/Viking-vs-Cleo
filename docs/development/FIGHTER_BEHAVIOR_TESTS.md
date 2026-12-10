@@ -30,7 +30,9 @@ the original global random function is restored after each case.
   stacked buffs, protection consumption/expiry, and legacy ability helpers.
 
 At every simulation tick and input checkpoint, the test hashes the complete
-network snapshot (except the module's game ID) and player statistics. This
+gameplay snapshot and player statistics. The module's game ID, contribution
+telemetry and the new death-recap presentation field are excluded; their
+separate tests cover those contracts. This
 includes HP, position/velocity, cooldowns, statuses, projectile state, score,
 and the order and contents of events, effects and the kill feed. Named phases
 also store readable changes to player state/statistics and the full ordered
@@ -121,6 +123,54 @@ This captures current behavior, including existing defects. It does not
 certify that balance, descriptions or visuals are correct, or replace browser,
 network, persistence, migration and performance checks. No module extraction
 or gameplay bug fix was included in the baseline capture.
+
+## Respawn timing change, 2026-12-10
+
+Respawn now takes 8000 ms instead of 3000 ms for all fighters. The HUD uses
+the server's remaining respawn time; its initial HTML value is also eight
+seconds. The [centered death recap](DEATH_RECAP.md) adds presentation metadata
+without changing the reviewed combat fixture.
+
+The baseline update is limited to 10 reviewed death-related scenarios; the
+other 164 cases remain identical. The four death/respawn/reset scenarios now
+sample respawn at 8200 ms (200 ms preparation plus 8000 ms dead). The other
+six retain their measuring points and record longer remaining respawn times,
+including players who are still dead when the scenario ends. Cooldowns keep
+counting down during death. No combat damage, kill credit or event order was
+changed.
+
+`test/combat.mjs` independently checks all five fighters in Team Battle and
+FFA at death, after 3000 ms, after 7999 ms and at 8000 ms. It verifies the
+snapshot countdown, rejected attacks while dead, automatic respawn, full HP
+and spawn protection. The WebSocket smoke test uses the configured respawn
+duration for its countdown assertion and timeout.
+Corvin's carrier-reset test now checks that the detached bolt has auto-returned
+and reloaded during the longer wait, instead of assuming it is still deployed.
+
+Applicable fighter integration checks: authoritative death/respawn/reset,
+same-fighter enemies in both game modes, snapshots and HUD countdown, plus
+the existing browser/network/profile/storage regression suites. Registration,
+abilities, art/audio, statistics schema and data migration are not affected.
+Human playtesting of the longer pause remains outstanding. No production
+data, deployment or running production server was changed.
+
+Verification with the private Node.js 24.22.2 runtime:
+
+- `test/combat.mjs` passed, including all 40 respawn boundary assertions.
+- All 174 baseline cases and independent replay passed. All five mutation
+  probes still detected their intentional changes, before and after the edit.
+- `npm test` passed 75 of 77 groups on the first run, including fighter
+  profiles, SQLite storage, round statistics, accounts/migrations/admin,
+  network, browser gameplay, match flow, shared screen and training bots.
+  Corvin's old deployed-bolt assertion failed and was corrected as described
+  above; all 38 Corvin scenarios then passed. The unrelated leaderboard icon
+  pixel-stability check failed once and passed when rerun alone, with no
+  leaderboard changes. There was no second full-suite run.
+- Smoke, skipped by the runner after those initial failures, passed separately
+  against an isolated temporary test server, including death, countdown, kill
+  credit, automatic respawn and disconnect. `git diff --check` passed.
+- Logs: `tmp/respawn-full-test.log`, `tmp/respawn-icons-retry.log` and
+  `tmp/respawn-smoke.log` (ignored local artifacts).
 
 ## Capture verification, 2026-11-26
 

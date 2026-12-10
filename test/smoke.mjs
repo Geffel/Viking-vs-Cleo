@@ -148,8 +148,11 @@ check('spelare dor vid 0 hp', died);
 if (died) {
   check('killfeed registrerar', a.feed.some((f) => f.victim === 'Bjorn'), JSON.stringify(a.feed.at(-1) ?? {}));
   check('poang till Cleo', a.state.score.cleo >= 1, JSON.stringify(a.state.score));
-  check('respawn-timer racknar ned', b.me.rs > 0 && b.me.rs <= 3000, `${Math.round(b.me.rs)} ms`);
-  check('respawnar automatiskt', await until(() => b.me.d === 0 && b.me.hp === PLAYER.maxHp, 5000));
+  check('respawn-timer racknar ned', b.me.rs > 0 && b.me.rs <= PLAYER.respawnMs, `${Math.round(b.me.rs)} ms`);
+  check('death recap arrives over WebSocket', b.me.recap?.killer?.name === 'Katten' && b.me.recap.attacks.length === 5);
+  check('death recap includes final hit', b.me.recap?.attacks.at(-1)?.attacker?.name === 'Katten' && b.me.recap.attacks.at(-1).damage > 0);
+  check('respawnar automatiskt', await until(() => b.me.d === 0 && b.me.hp === PLAYER.maxHp, PLAYER.respawnMs + 2000));
+  check('death recap clears on respawn', b.me.recap === undefined);
 }
 
 // --- disconnect

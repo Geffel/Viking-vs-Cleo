@@ -5,7 +5,7 @@
 // ar garanterad eller omojlig. Da gar varje siffra att rakna ut for hand.
 
 import { Game } from '../server/game.js';
-import { PLAYER, MELEE, TICK_MS, MAP, COMBO, CRIT, ENRAGE, DAMAGE_BUFF, PERFORMANCE_TEST } from '../shared/constants.js';
+import { PLAYER, FIGHTER_IDS, GAME_MODES, MELEE, TICK_MS, MAP, COMBO, CRIT, ENRAGE, DAMAGE_BUFF, PERFORMANCE_TEST } from '../shared/constants.js';
 
 const GROUND_Y = MAP.platforms.find((pl) => pl.ground).y - PLAYER.h;
 const CRUSHER = COMBO.list.find((c) => c.id === 'crusher');
@@ -347,6 +347,28 @@ for (const combo of COMBO.list) {
   a.facing = 1;
   const last = hit(g, a, b, 'm1');
   check('kedjan overlever inte doden', last === MELEE_HIT, `${last} skada`);
+}
+
+// --------------------------------------------------------------- respawn
+
+for (const gameMode of Object.values(GAME_MODES)) {
+  for (const fighter of FIGHTER_IDS) {
+    clock = 100000;
+    const g = new Game({ clock: () => clock, rng: () => 0.5, layout: MAP, gameMode });
+    const victim = g.addPlayer('Victim', fighter, { battleTeam: 'cleo' });
+    const killer = g.addPlayer('Killer', fighter, { battleTeam: 'viking' });
+    const state = () => g.snapshot().players.find(p => p.i === victim.id);
+    g.kill(victim, killer.id);
+    check(`${gameMode}/${fighter}: respawn starts at eight seconds`, state().rs === 8000);
+    advance(g, 3000);
+    check(`${gameMode}/${fighter}: no respawn at the former three-second boundary`, victim.dead && state().rs === 5000);
+    advance(g, 4999);
+    g.action(victim, 'm1');
+    check(`${gameMode}/${fighter}: stays dead until eight seconds`, victim.dead && state().rs === 1 && !victim.swing);
+    advance(g, 1);
+    check(`${gameMode}/${fighter}: respawns at eight seconds with full HP and protection`,
+      !victim.dead && victim.hp === PLAYER.maxHp && state().rs === 0 && victim.invulnUntil > clock);
+  }
 }
 
 // -------------------------------------------------------------- combo-ursinne

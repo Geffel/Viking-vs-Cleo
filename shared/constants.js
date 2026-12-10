@@ -34,7 +34,7 @@ export const PLAYER = {
   gravity: 0.68,
   maxFall: 19,
   maxHp: 300,
-  respawnMs: 3000,
+  respawnMs: 8000,
   spawnProtectionMs: 1500,
 };
 

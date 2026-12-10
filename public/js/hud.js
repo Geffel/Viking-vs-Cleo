@@ -1,6 +1,7 @@
 import { ABILITIES, ABILITY_BINDS, ABILITY_TUNING, COMBO, FIGHTERS, MELEE_ATTACKS, MELEE_BINDS, POWERUP_KINDS, TEAMS } from '/shared/constants.js';
 import { inputCap, keycapFor, onBindingsChange, padCap } from '/js/keybinds.js';
 import { abilityForPosition, moveAbility, onAbilityOrderChange, positionForAbility } from '/js/ability-layout.js';
+import { DeathRecap } from '/js/death-recap.js';
 
 // Tva melee-rutor foljs av abilities. Har ett lag ingen formaga i en ruta doljs
 // rutan helt.
@@ -142,7 +143,7 @@ export class Hud {
     };
     this.feed = document.getElementById('killfeed');
     this.respawn = document.getElementById('respawn');
-    this.respawnTimer = document.getElementById('respawn-timer');
+    this.deathRecap = new DeathRecap(this.respawn);
 
     this.showKeycaps();
     onBindingsChange(() => this.showKeycaps());
@@ -221,13 +222,15 @@ export class Hud {
   }
 
   setSharedMode(on) {
+    const changed = this.sharedMode !== !!on;
+    this.sharedMode = !!on;
     if (on) this.exitAbilityEditMode();
     if (this.shared) this.shared.hidden = !on;
     if (this.personal) this.personal.hidden = !!on;
     this.root.hidden = false;
     if (on) {
       this.hideTooltip();
-      this.respawn.hidden = true;
+      if (changed) this.deathRecap.hide();
     }
   }
 
@@ -235,7 +238,7 @@ export class Hud {
     this.exitAbilityEditMode();
     this.root.hidden = true;
     this.hideTooltip();
-    this.respawn.hidden = true;
+    this.deathRecap.hide();
   }
 
   /** Servern ar facit: sätt kvarvarande cooldown vid varje ognapsbild. */
@@ -386,15 +389,18 @@ export class Hud {
       }
       this.lastContributionPoints = points;
     } else if (!contributionActive) this.lastContributionPoints = null;
-    const dead = !!me?.d;
-    this.respawn.hidden = !dead;
-    if (dead) this.respawnTimer.textContent = (me.rs / 1000).toFixed(1);
+    this.deathRecap.sync(me);
   }
 
   updateShared(players, seats, isSelfCasting) {
     this.setSharedMode(true);
     if (!this.shared) return;
-    this.respawn.hidden = true;
+    // A central recap must not cover the arena while another local seat is
+    // fighting. When everyone is down, show the next player due to respawn.
+    const next = players.length && players.every(player => player.d)
+      ? [...players].sort((a, b) => a.rs - b.rs)[0] : null;
+    const nextSeat = next && seats.find(seat => Number(seat.playerId) === next.i);
+    this.deathRecap.sync(next, nextSeat ? `${nextSeat.id} · ${next.n}` : '');
 
     const byId = new Map(players.map((player) => [player.i, player]));
     let anySelfCasting = false;

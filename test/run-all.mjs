@@ -20,6 +20,7 @@ const logicTests = [
   ['achievements', 'test/achievements.mjs'],
   ['hitreg', 'test/hitreg.mjs'],
   ['combat', 'test/combat.mjs'],
+  ['death-recap', 'test/death-recap.mjs'],
   ['bot-ai', 'test/bot-ai.mjs'],
   ['abilities', 'test/abilities.mjs'],
   ['harpoon-bridge', 'test/harpoon-bridge.mjs'],
@@ -76,6 +77,7 @@ const renderTests = [
 // melee rewind limit. Run all real-time browser checks alone, even when the
 // rendering pool above has spare capacity.
 const browserTests = [
+  ['browser-death-recap', 'test/browser-death-recap.mjs'],
   ['browser-platform-ceiling', 'test/browser-platform-ceiling.mjs'],
   ['browser-sakura-bridge', 'test/browser-sakura-bridge.mjs'],
   ['browser-frozen-fjord', 'test/browser-frozen-fjord.mjs'],

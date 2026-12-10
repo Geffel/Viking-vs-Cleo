@@ -137,7 +137,7 @@ check('Missed bolts stick to the nearest ground and Recall has no distance cap',
 
 for (const mode of [GAME_MODES.teamBattle, GAME_MODES.freeForAll]) {
   check('Team/FFA ownership, carrier tracking, slowdown and reset ' + mode, () => {
-    const { game, actor, add, cast, advance, bolts } = arena({ mode });
+    const { game, actor, add, cast, advance, bolts, cv } = arena({ mode });
     const ally = add('Other fighter', 'cleo', 300, 'cleo');
     const foe = add('Mirror fighter', 'corvin', 450);
     cast('a1', 300);
@@ -159,7 +159,9 @@ for (const mode of [GAME_MODES.teamBattle, GAME_MODES.freeForAll]) {
     assert.equal(bolts()[0].carrierId, 0);
     assert.ok(Math.abs(bolts()[0].x - deathX) < 0.1);
     advance(PLAYER.respawnMs + 50);
-    assert.equal(bolts()[0].carrierId, 0);
+    assert.deepEqual(bolts(), [], 'the detached bolt auto-returns during the eight-second respawn');
+    assert.deepEqual(cv().chamber, allLoaded);
+    assert.equal(carrier.dead, false);
     assert.equal(game.snapshot().players.find(p => p.i === carrier.id).viperSlowMs, undefined);
   });
 }

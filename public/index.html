@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Viking vs Cleo</title>
     <link rel="stylesheet" href="/css/fonts.css?v=1" />
-    <link rel="stylesheet" href="/css/style.css?v=19" />
+    <link rel="stylesheet" href="/css/style.css?v=20" />
   </head>
   <body>
     <div id="stage">
@@ -25,8 +25,25 @@
         <div id="killfeed"></div>
 
         <div id="respawn" hidden>
-          <div class="big">You died</div>
-          <div class="small">Respawning in <span id="respawn-timer">3.0</span>s</div>
+          <section class="defeat-card" aria-labelledby="defeat-title">
+            <header class="defeat-heading">
+              <span class="defeat-eyebrow">DEATH RECAP</span>
+              <h2 id="defeat-title">You are defeated</h2>
+              <span class="defeat-seat" hidden></span>
+            </header>
+            <div class="defeat-killer">
+              <div class="defeat-portrait"><img alt="" hidden /><span class="defeat-portrait-fallback" aria-hidden="true">×</span></div>
+              <div class="defeat-killer-copy"><span class="defeat-eyebrow">DEFEATED BY</span><strong class="defeat-player-name"></strong><span class="defeat-fighter-name"></span></div>
+            </div>
+            <div class="defeat-history">
+              <div class="defeat-list-heading"><span>Last 5 attacks</span><span>Damage</span><span>Hit</span></div>
+              <ol class="defeat-attacks" aria-label="Last five attacks, most recent first"></ol>
+            </div>
+            <footer class="defeat-timer">
+              <span>Back in the fight</span><strong><span id="respawn-timer">8.0</span><small>s</small></strong>
+              <div class="defeat-timer-track" aria-hidden="true"><div class="defeat-timer-fill"></div></div>
+            </footer>
+          </section>
         </div>
 
         <div id="fight-overlay" hidden>
