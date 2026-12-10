@@ -15,6 +15,7 @@ import path from 'node:path';
 import fs from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { PLAYER } from '../shared/constants.js';
+import { prepareFighterPortrait } from './prepare-fighter-ui.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE_ROOT = path.join(ROOT, 'source-images');
@@ -305,4 +306,5 @@ for (const name of wanted) {
 for (const team of wanted.length ? wanted : Object.keys(CHARACTERS)) {
   await build(team, CHARACTERS[team]);
   if (team === 'viking') await import('./prepare-viking-axe-melee.mjs');
+  await prepareFighterPortrait(team);
 }

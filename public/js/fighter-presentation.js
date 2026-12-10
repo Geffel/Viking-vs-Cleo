@@ -2,7 +2,7 @@ import { FIGHTERS, FIGHTER_IDS } from '/shared/constants.js';
 
 export function fighterPresentationAsset(character) {
   if (character === 'kaida') return '/assets/kaida/ui-v2/showcase.png';
-  if (character === 'diora' || character === 'corvin') return `/assets/${character}/showcase.png`;
+  if (FIGHTER_IDS.includes(character)) return `/assets/${character}/showcase.png`;
   return `/assets/${character}/idle.png`;
 }
 

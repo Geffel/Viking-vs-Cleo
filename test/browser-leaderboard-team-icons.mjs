@@ -1,10 +1,17 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { mkdir } from 'node:fs/promises';
 import sharp from 'sharp';
 import { launchTestBrowser } from './test-browser.mjs';
 import { startTestServer } from './test-server.mjs';
 
-const server = await startTestServer();
+const server = await startTestServer({
+  env: { VVC_TEST_NOW: String(Date.parse('2026-12-15T12:00:00Z')) },
+  authenticatedProfiles: ['cleo', 'viking', 'diora'].map((fighter) => ({
+    name: `${fighter} fan`,
+    stats: { seasons: { 2: { matches: 1, playMs: 2000, fighterPlayMs: { [fighter]: 2000 } } } },
+  })),
+});
 let browser;
 try {
   browser = await launchTestBrowser();
@@ -12,6 +19,38 @@ try {
   await page.goto(`${server.origin}/leaderboard.html`);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForFunction(() => window.vvcLeaderboard?.state.lastUpdateAt > 0);
+
+  // Measure the visible figure, not just its centered <img> box. Gameplay
+  // canvases can contain asymmetric transparent padding around an idle pose.
+  const portraits = page.locator('.gl-avatar img, .gl-team-icon img');
+  assert.equal(await page.locator('.gl-avatar img').count(), 3);
+  for (const img of await portraits.all()) {
+    const result = await img.evaluate(async (image) => {
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(image, 0, 0);
+      const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      let left = canvas.width, right = -1;
+      for (let y = 0; y < canvas.height; y++) {
+        for (let x = 0; x < canvas.width; x++) {
+          if (data[(y * canvas.width + x) * 4 + 3] < 16) continue;
+          left = Math.min(left, x);
+          right = Math.max(right, x);
+        }
+      }
+      const box = image.getBoundingClientRect();
+      const parent = image.parentElement.getBoundingClientRect();
+      const center = box.left + (left + right + 1) / 2 * box.width / canvas.width;
+      return { src: image.getAttribute('src'), offset: center - (parent.left + parent.width / 2) };
+    });
+    assert.ok(Math.abs(result.offset) <= 1,
+      `${result.src}: visible portrait is ${result.offset.toFixed(2)}px off center (max 1px)`);
+  }
+  await mkdir('tmp/previews', { recursive: true });
+  await page.screenshot({ path: 'tmp/previews/fighter-centering.png' });
 
   const icons = {};
   for (const team of ['cleo', 'viking']) {

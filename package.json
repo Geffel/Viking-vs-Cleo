@@ -45,6 +45,7 @@
     "profiles:restore": "node tools/import-profiles.mjs restore",
     "peek": "node test/peek.mjs",
     "sprites": "node tools/prepare-sprites.mjs",
+    "sprites:ui": "node tools/prepare-fighter-ui.mjs",
     "sprites:run": "node tools/prepare-run-sprites.mjs cleo && node tools/prepare-run-sprites.mjs viking",
     "sprites:cleo-run": "node tools/prepare-run-sprites.mjs cleo",
     "sprites:viking-run": "node tools/prepare-run-sprites.mjs viking",

@@ -1369,7 +1369,7 @@ function instructionMoveArt(team, id) {
   const art = {
     cleo: {
       punch: '/assets/cleo/punch2.png', kick: '/assets/cleo/kick2.png',
-      sandBlast: '/assets/cleo/sand_blast3.png', blink: '/assets/cleo/idle.png',
+      sandBlast: '/assets/cleo/sand_blast3.png', blink: fighterPresentationAsset('cleo'),
       powerShield: '/assets/cleo_shield_icon.png', sunFire: '/assets/cleo/sun_fire_ball.png',
       chargedUppercut: '/assets/cleo/punch2.png',
     },

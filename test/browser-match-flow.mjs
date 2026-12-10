@@ -90,7 +90,7 @@ try {
   assert.equal(await cleo.locator('#fighter-profile-tabs [role="tab"]').count(), 5);
   await cleo.locator('#fighter-profile-tabs [data-profile-period="4"]').click();
   assert.equal(await profileMain.textContent(), 'Cleo');
-  assert.equal(await profilePortrait.getAttribute('src'), '/assets/cleo/idle.png');
+  assert.equal(await profilePortrait.getAttribute('src'), '/assets/cleo/showcase.png');
   assert.match(await cleo.locator('#fighter-profile-tiles').textContent(), /all-time favorite/);
   await cleo.locator('#fighter-profile-tabs [data-profile-period="2"]').click();
   assert.match(await cleo.locator('#fighter-profile-tiles').textContent(), /3[\s\S]*Assists|Assists[\s\S]*3/);
@@ -108,7 +108,7 @@ try {
   await cleo.locator('#fighter-profile-tabs [data-profile-period="total"]').click();
   assert.match(await cleo.locator('#fighter-profile-tiles').textContent(), /All-time points/);
   assert.equal(await profileMain.textContent(), 'Cleo');
-  assert.equal(await profilePortrait.getAttribute('src'), '/assets/cleo/idle.png');
+  assert.equal(await profilePortrait.getAttribute('src'), '/assets/cleo/showcase.png');
   await cleo.locator('#fighter-profile-back').click();
 
   await cleo.locator('#create-match').click();

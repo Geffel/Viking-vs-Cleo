@@ -41,6 +41,10 @@ Read this before implementation. Use the approved design under
   rendering, result podium and audio. Some art/selection markup remains manual.
 - [ ] Supply manifests, movement, attacks, hurt/stun, KO/victory, effects, icons
   and audio. Verify paths, alpha, baseline, orientation and browser loading.
+- [ ] Use presentation images with balanced transparent margins in UI portraits.
+  Gameplay canvases can contain asymmetric attack padding. Keep
+  `public/js/fighter-presentation.js` and static selection/help markup aligned;
+  check visible centering in profiles and both leaderboard views.
 
 ## Persistence and statistics
 
